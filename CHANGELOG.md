@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.8
+
+- Bundle paths may contain `&`, `+`, `,`, `=`, `@`, `~` and `!` besides ASCII letters, digits
+  and `._-()`. Global 1.1.0 ships `stamp_rare_uika&mutsumi&umiri&nyamu&sakiko_001_<hash>.bundle`.
+  Before, the whole catalog failed planning with `invalid_asset_path`: every HK/EN/KR job failed
+  at once, and a selection `exclude` did not help because verification plans the full catalog.
+  - Each added character is used verbatim in an RFC 3986 path (the bundle URL is
+    `{bundle_base_url}/{path}`) and is portable in file names. `%`, `?`, `#`, `\`, `:`, `*`,
+    quotes, `$`, `;`, whitespace and control characters stay rejected, as do `.`/`..` segments.
+  - Storage keys already percent-encode such characters, as they do for the spaces, brackets
+    and non-ASCII names published today.
+  - No configuration or cache change: existing downloads, exports and receipts stay valid.
+
 ## 1.2.7
 
 - The JP default `protocol_version` is 1.0.4, matching API 1.3.2 and later (JP protocol 1.0.4;

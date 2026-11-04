@@ -77,6 +77,12 @@ pub struct Plan {
     pub embedded_locations: usize,
     pub logical_locations: usize,
 }
+/// Bundle path characters besides ASCII letters and digits. Every one is used verbatim in an
+/// RFC 3986 path (the CDN URL is `{remote_dir}/{path}`) and is portable in file names; `%`, `?`,
+/// `#`, `\`, `:`, `*`, quotes, whitespace and controls stay rejected. Global 1.1.0 ships
+/// `stamp_rare_uika&mutsumi&…_001_<hash>.bundle`.
+const BUNDLE_PATH_PUNCTUATION: &[u8] = b"._-()&+,=@~!";
+
 pub(crate) fn safe_relative(path: &str) -> bool {
     path.len() <= 2048
         && !path.is_empty()
@@ -87,7 +93,7 @@ pub(crate) fn safe_relative(path: &str) -> bool {
                 && part.len() <= 255
                 && part
                     .bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || b"._-()".contains(&c))
+                    .all(|c| c.is_ascii_alphanumeric() || BUNDLE_PATH_PUNCTUATION.contains(&c))
         })
 }
 impl Catalog {

@@ -98,8 +98,10 @@ client layout is:
   `https://dummy.net/asset/Android/<file>`, and the client substitutes its CDN root. The
   updater maps exactly that prefix onto `bundle_base_url`. Any other absolute URL is rejected
   with `invalid_asset_path`. That includes other hosts, `http`, ports, user info, other
-  platforms, case variants and unsafe relative paths. `{…RuntimePath}/Android/…` entries are
-  embedded in the app and are counted but not downloaded.
+  platforms, case variants and unsafe relative paths. A safe relative path has non-empty
+  segments other than `.`/`..` made of ASCII letters, digits and `._-()&+,=@~!` (`&` and the
+  others since 1.2.8; Global 1.1.0 names a stamp bundle `…uika&mutsumi&…`).
+  `{…RuntimePath}/Android/…` entries are embedded in the app and are counted but not downloaded.
 - **Anonymous CDN.** The Global resource CDN serves `.hash`, catalogs and bundles without
   authorization (verified 2026-09-26). Configure the root with `authorization: none` and no
   `username_env`/`credential_env`. No Authorization header is sent, and `check` needs no CDN

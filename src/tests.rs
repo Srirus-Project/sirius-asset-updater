@@ -1298,9 +1298,73 @@ fn provider_plan_preserves_parenthesized_bundle_names() {
         "profile(1)?x",
         "profile(1)#x",
         "%2e%2e/profile(1)",
+        "profile 1.bundle",
+        "profile%261.bundle",
+        "profile:1.bundle",
+        "profile*1.bundle",
+        "profile\\1.bundle",
+        "profile'1.bundle",
+        "profile\"1.bundle",
+        "profile;1.bundle",
+        "profile$1.bundle",
     ] {
-        assert!(!assets::safe_relative(path));
+        assert!(!assets::safe_relative(path), "{path}");
     }
+    for path in [
+        "stamp_rare_uika&mutsumi&umiri&nyamu&sakiko_001_fd778d59.bundle",
+        "a+b,c=d@e~f!g.bundle",
+    ] {
+        assert!(assets::safe_relative(path), "{path}");
+    }
+}
+
+#[tokio::test]
+async fn global_bundle_names_with_path_punctuation_download_verify_and_export() {
+    // Global 1.1.0 ships a stamp bundle whose name joins character names with `&`.
+    let name = "stamp_rare_uika&mutsumi+umiri,nyamu=sakiko@001~x!_fd778d59.bundle";
+    let root = tempfile::tempdir().unwrap();
+    let mut cfg = global_config(region::Region::Hk, "https://placeholder.example");
+    cfg.output = root.path().join("downloads");
+    enable_assets(&mut cfg, true);
+    let catalog = catalog_fixture(
+        &[
+            (
+                &format!("https://dummy.net/asset/Android/{name}"),
+                UNITY_PROVIDER,
+            ),
+            (
+                "https://dummy.net/asset/Android/plain.bundle",
+                UNITY_PROVIDER,
+            ),
+        ],
+        true,
+    );
+    let (client, cdn, task) = serve_global(cfg, &[("catalog_1.0.0.104.bin", catalog)]).await;
+    cdn.files
+        .lock()
+        .unwrap()
+        .insert(name.into(), b"UnityFS\0stamp".to_vec());
+    let path = client.fetch().await.unwrap();
+    assert_eq!(
+        std::fs::read(path.join("assets").join(name)).unwrap(),
+        b"UnityFS\0stamp"
+    );
+    assert!(cdn.seen.lock().unwrap().iter().any(|(p, _)| p == name));
+    let report = crate::verify::verify(&path).await.unwrap();
+    assert!(report.full_catalog);
+    assert_eq!(report.asset_files_verified, 2);
+    let output = root.path().join("export");
+    let yaml = format!(
+        "input: {path:?}\noutput: {output:?}\nretain_outputs: true\nraw_bundles:\n  mode: only\n  include: ['bundle$']\n"
+    );
+    let export: crate::export::ExportConfig = yaml_serde::from_str(&yaml).unwrap();
+    let summary = export.run().await.unwrap();
+    assert!(summary.complete);
+    assert_eq!(summary.catalog_files, 2);
+    crate::export_verify::verify(&output, region::Region::Hk)
+        .await
+        .unwrap();
+    task.abort();
 }
 
 #[tokio::test]
