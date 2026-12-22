@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.9
+
+- Bundle paths may contain spaces inside a path segment. Global 1.3.0 ships two sounds named
+  `sound_se_adv_alarm _clock_…`, and the whole catalog failed planning with `invalid_asset_path`, so
+  every HK/EN/KR job failed at once. The space is sent as `%20` in the bundle URL. Leading and
+  trailing spaces of a segment and all other whitespace stay rejected.
+  - No configuration or cache change: existing downloads, exports and receipts stay valid.
+
 ## 1.2.8
 
 - Bundle paths may contain `&`, `+`, `,`, `=`, `@`, `~` and `!` besides ASCII letters, digits

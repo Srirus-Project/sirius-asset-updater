@@ -79,9 +79,12 @@ pub struct Plan {
 }
 /// Bundle path characters besides ASCII letters and digits. Every one is used verbatim in an
 /// RFC 3986 path (the CDN URL is `{remote_dir}/{path}`) and is portable in file names; `%`, `?`,
-/// `#`, `\`, `:`, `*`, quotes, whitespace and controls stay rejected. Global 1.1.0 ships
+/// `#`, `\`, `:`, `*`, quotes and controls stay rejected. Global 1.1.0 ships
 /// `stamp_rare_uika&mutsumi&…_001_<hash>.bundle`.
-const BUNDLE_PATH_PUNCTUATION: &[u8] = b"._-()&+,=@~!";
+/// The one exception is a space inside a segment, which the URL parser sends as `%20`: Global 1.3.0
+/// ships `sound_se_adv_alarm _clock_<hash>`. Leading and trailing spaces stay rejected because file
+/// systems and HTTP stacks may drop them.
+const BUNDLE_PATH_PUNCTUATION: &[u8] = b"._-()&+,=@~! ";
 
 pub(crate) fn safe_relative(path: &str) -> bool {
     path.len() <= 2048
@@ -91,6 +94,8 @@ pub(crate) fn safe_relative(path: &str) -> bool {
                 && part != "."
                 && part != ".."
                 && part.len() <= 255
+                && !part.starts_with(' ')
+                && !part.ends_with(' ')
                 && part
                     .bytes()
                     .all(|c| c.is_ascii_alphanumeric() || BUNDLE_PATH_PUNCTUATION.contains(&c))

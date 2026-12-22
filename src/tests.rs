@@ -1298,7 +1298,13 @@ fn provider_plan_preserves_parenthesized_bundle_names() {
         "profile(1)?x",
         "profile(1)#x",
         "%2e%2e/profile(1)",
-        "profile 1.bundle",
+        " profile1.bundle",
+        "profile1.bundle ",
+        "folder /profile1.bundle",
+        "folder/ profile1.bundle",
+        " ",
+        "profile\t1.bundle",
+        "profile\u{a0}1.bundle",
         "profile%261.bundle",
         "profile:1.bundle",
         "profile*1.bundle",
@@ -1313,6 +1319,7 @@ fn provider_plan_preserves_parenthesized_bundle_names() {
     for path in [
         "stamp_rare_uika&mutsumi&umiri&nyamu&sakiko_001_fd778d59.bundle",
         "a+b,c=d@e~f!g.bundle",
+        "cri_assets_cri/sound/sound_se_adv_alarm _clock_8bdf7ba419a2e9aac21add1c9ea0e32e",
     ] {
         assert!(assets::safe_relative(path), "{path}");
     }
@@ -1320,8 +1327,9 @@ fn provider_plan_preserves_parenthesized_bundle_names() {
 
 #[tokio::test]
 async fn global_bundle_names_with_path_punctuation_download_verify_and_export() {
-    // Global 1.1.0 ships a stamp bundle whose name joins character names with `&`.
-    let name = "stamp_rare_uika&mutsumi+umiri,nyamu=sakiko@001~x!_fd778d59.bundle";
+    // Global 1.1.0 ships a stamp bundle whose name joins character names with `&`; Global 1.3.0
+    // ships sounds with a space in the name. The CDN fixture sees the decoded path.
+    let name = "stamp_rare_uika&mutsumi+umiri,nyamu=sakiko@001~x! _fd778d59.bundle";
     let root = tempfile::tempdir().unwrap();
     let mut cfg = global_config(region::Region::Hk, "https://placeholder.example");
     cfg.output = root.path().join("downloads");
