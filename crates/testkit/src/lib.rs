@@ -7,11 +7,14 @@
 //!
 //! `tests/fixtures/README.md` documents the origin of the data.
 
+pub mod acb;
+pub mod adx;
 pub mod bundle;
 pub mod catalog;
 pub mod cdn;
 pub mod child;
 pub mod env;
+pub mod export_tree;
 pub mod fixtures;
 pub mod game_api;
 pub mod http;
@@ -20,6 +23,7 @@ pub mod s3;
 pub mod snapshot;
 pub mod sts;
 pub mod tls;
+pub mod unity;
 
 use sha2::{Digest, Sha256};
 
