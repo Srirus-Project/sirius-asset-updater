@@ -1,7 +1,10 @@
 //! Verified, region-scoped publication of retained Sirius exports.
+mod journal_reader;
+
 use crate::{
     export_verify::{self, Object},
     region::Region,
+    stable_layout::content_type,
     Error,
 };
 use futures_util::{stream, FutureExt, StreamExt};
@@ -409,31 +412,6 @@ pub(crate) fn secret(name: &str) -> Result<String, Error> {
 }
 /// Multipart part size for streamed writes.
 const WRITE_CHUNK: usize = 8 * 1024 * 1024;
-/// `Content-Type` for an object key, from its extension (served as-is by S3 website endpoints).
-pub(crate) fn content_type(key: &str) -> &'static str {
-    let name = key.rsplit('/').next().unwrap_or(key).to_ascii_lowercase();
-    let ext = name.rsplit_once('.').map_or("", |x| x.1);
-    match ext {
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "webp" => "image/webp",
-        "json" => "application/json",
-        "jsonl" => "application/x-ndjson",
-        "txt" | "shader" | "obj" | "csv" => "text/plain; charset=utf-8",
-        "wav" => "audio/wav",
-        "flac" => "audio/flac",
-        "mp3" => "audio/mpeg",
-        "ogg" => "audio/ogg",
-        "mp4" => "video/mp4",
-        "mkv" => "video/x-matroska",
-        "m2v" => "video/mpeg",
-        "ivf" => "video/x-ivf",
-        "webm" => "video/webm",
-        "ttf" => "font/ttf",
-        "otf" => "font/otf",
-        _ => "application/octet-stream",
-    }
-}
 fn storage_error(error: opendal::Error) -> Error {
     if error.is_temporary() {
         Error::Transport
@@ -575,7 +553,7 @@ impl Config {
                     let plan_input = input.clone();
                     let plan_options = options.clone();
                     let plan = tokio::task::spawn_blocking(move || {
-                        crate::stable_layout::plan(&plan_input, &plan_options)
+                        journal_reader::plan(&plan_input, &plan_options)
                     })
                     .await
                     .map_err(|_| Error::Io)??;

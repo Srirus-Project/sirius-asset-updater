@@ -1904,21 +1904,6 @@ async fn stable_layout_over_s3_treats_a_missing_manifest_as_first_publication() 
     assert_eq!(server.state.puts.load(Ordering::SeqCst) - puts, 3);
 }
 
-#[test]
-fn content_types_follow_the_key_extension() {
-    for (key, expected) in [
-        ("hk/adv/chat/back.png", "image/png"),
-        ("hk/cri/sound/voice/voice_001.cues.json", "application/json"),
-        ("hk/_sirius/files.jsonl", "application/x-ndjson"),
-        ("hk/cri/sound/voice/voice_001.WAV", "audio/wav"),
-        ("hk/cri/video/m/m.mkv", "video/x-matroska"),
-        ("hk/story/story.txt", "text/plain; charset=utf-8"),
-        ("hk/sound/x.acb", "application/octet-stream"),
-        ("hk/noext", "application/octet-stream"),
-    ] {
-        assert_eq!(content_type(key), expected, "{key}");
-    }
-}
 #[tokio::test]
 async fn uploads_carry_content_types_and_old_manifests_are_republished_once() {
     let mut server = server().await;

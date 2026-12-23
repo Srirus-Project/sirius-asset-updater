@@ -1,0 +1,110 @@
+//! Plans the stable keys of an export from its records.
+use super::{
+    claim::Claims,
+    cri_keys::{acb_track, cri_key, CueNames},
+    entry::{Entry, Plan},
+    names::{file_name, join_ext, split_ext},
+    object_keys::ObjectKeys,
+    options::Options,
+};
+use crate::export::{ObjectIdentity, OutputRecord, ResourceReport};
+use crate::Error;
+
+/// Plan stable keys for the records of a verified export, in the order of its journal. Nothing is
+/// read from disk here: `cue_names` supplies the content of the cue files.
+pub(crate) fn plan_resources(
+    resources: &[ResourceReport],
+    options: &Options,
+    cue_names: &CueNames<'_>,
+) -> Result<Plan, Error> {
+    let mut objects = ObjectKeys::new(resources, &options.strip_prefixes);
+    let mut claims = Claims::default();
+    for resource in resources {
+        if !resource.errors.is_empty() {
+            if claims.plan.failed_sources.len() >= options.max_failed_resources {
+                return Err(Error::Verification);
+            }
+            claims.plan.failed_sources.push(resource.source.clone());
+            continue;
+        }
+        for output in &resource.outputs {
+            let mut keys = output_keys(&mut objects, resource, output, cue_names);
+            if output.kind == "cue_metadata" {
+                keys.truncate(1);
+            }
+            for parts in keys {
+                let mut key = parts.join("/");
+                if options.lowercase {
+                    key = key.to_lowercase();
+                }
+                claims.claim(key, entry(resource, output))?;
+            }
+        }
+    }
+    Ok(claims.plan)
+}
+
+/// One primary key per output; ACB tracks referenced by several cues get one alias key
+/// per additional cue, as the original wrote one file per cue.
+fn output_keys(
+    objects: &mut ObjectKeys<'_>,
+    resource: &ResourceReport,
+    output: &OutputRecord,
+    cue_names: &CueNames<'_>,
+) -> Vec<Vec<String>> {
+    match &output.object {
+        Some(object) if output.path.contains('/') => {
+            embedded_keys(objects, resource, output, object, cue_names)
+        }
+        Some(object) => vec![objects.key(resource, output, object)],
+        None => match acb_track(resource, output, cue_names) {
+            Some(names) => names
+                .iter()
+                .map(|name| cri_key(resource, output, Some(name)))
+                .collect(),
+            None => vec![cri_key(resource, output, None)],
+        },
+    }
+}
+
+/// Files extracted from an ACB inside a Unity object: a directory named like the key of the object.
+fn embedded_keys(
+    objects: &mut ObjectKeys<'_>,
+    resource: &ResourceReport,
+    output: &OutputRecord,
+    object: &ObjectIdentity,
+    cue_names: &CueNames<'_>,
+) -> Vec<Vec<String>> {
+    let mut directory = objects.key(resource, output, object);
+    if let Some(last) = directory.pop() {
+        directory.push(split_ext(&last).0.to_string());
+    }
+    let file = file_name(&output.path);
+    let (index, rest) = file.split_once('.').unwrap_or((file, ""));
+    acb_track(resource, output, cue_names)
+        .unwrap_or_else(|| vec![index.to_string()])
+        .iter()
+        .map(|name| {
+            let mut parts = directory.clone();
+            parts.push(join_ext(name, rest));
+            parts
+        })
+        .collect()
+}
+
+/// The manifest entry of an output before it has a key.
+fn entry(resource: &ResourceReport, output: &OutputRecord) -> Entry {
+    let object = output.object.as_ref();
+    Entry {
+        content_type: String::new(),
+        path: String::new(),
+        local: format!("{}/{}", resource.output_directory, output.path),
+        bytes: output.bytes,
+        sha256: output.sha256.clone(),
+        source: resource.source.clone(),
+        kind: output.kind.clone(),
+        class_id: object.map(|o| o.class_id),
+        container: object.and_then(|o| o.container.clone()),
+        name: object.and_then(|o| o.name.clone()),
+    }
+}
