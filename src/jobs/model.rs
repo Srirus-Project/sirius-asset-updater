@@ -1,0 +1,114 @@
+//! What a job is: request, state, progress and result, as clients and `jobs.json` see them.
+use crate::region::Region;
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, thiserror::Error)]
+pub enum JobError {
+    #[error("job state is already owned by another service")]
+    Locked,
+    #[error("invalid job request or service limits")]
+    Invalid,
+    #[error("job queue is full")]
+    Full,
+    #[error("job not found")]
+    NotFound,
+    #[error("job transition conflicts with its current state")]
+    Conflict,
+    #[error("job state could not be read or persisted")]
+    Storage,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Status {
+    Queued,
+    Running,
+    Cancelling,
+    Completed,
+    Failed,
+    Cancelled,
+}
+impl Status {
+    pub fn terminal(self) -> bool {
+        matches!(self, Self::Completed | Self::Failed | Self::Cancelled)
+    }
+    pub(super) fn occupies_slot(self) -> bool {
+        matches!(self, Self::Running | Self::Cancelling)
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Operation {
+    Update,
+    Export,
+    Verify,
+}
+/// Requests select configured profiles; callers cannot supply filesystem paths or credentials.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Request {
+    pub region: Region,
+    pub profile: String,
+    pub operation: Operation,
+}
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct Progress {
+    pub phase: String,
+    pub completed: u64,
+    pub failed: u64,
+    pub total: Option<u64>,
+    pub bytes: u64,
+}
+/// Present only after the complete configured pipeline succeeds.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct Outcome {
+    pub verification: crate::verify::Verification,
+    pub export: Option<ExportOutcome>,
+    pub publication_id: Option<String>,
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ExportOutcome {
+    pub full_export: bool,
+    pub retained: bool,
+    pub files: usize,
+    pub bytes: u64,
+    /// Resources left out of a partial publication (their previous files stay published).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub failed: usize,
+}
+fn is_zero(n: &usize) -> bool {
+    *n == 0
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct Job {
+    pub id: String,
+    pub request: Request,
+    pub status: Status,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+    pub progress: Progress,
+    /// Stable sanitized error code, never a raw upstream response or secret-bearing log.
+    pub failure: Option<String>,
+    pub retry_of: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<Outcome>,
+    /// Digest only: the raw caller key is never stored or returned.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub idempotency_sha256: Option<String>,
+}
+pub(super) fn valid_request(request: &Request) -> bool {
+    request.region != Region::Cn
+        && !request.profile.is_empty()
+        && request.profile.len() <= 64
+        && request
+            .profile
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+}
+/// Lowercase hexadecimal SHA-256, the only form in which caller keys and recipients are stored.
+pub(super) fn sha256_hex(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
