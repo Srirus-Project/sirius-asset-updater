@@ -177,3 +177,6 @@ impl Engine {
         &self.state.store
     }
 }
+
+#[cfg(test)]
+mod tests;
