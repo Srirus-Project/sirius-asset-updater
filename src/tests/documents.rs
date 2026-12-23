@@ -7,9 +7,6 @@ use chrono::Utc;
 
 #[test]
 fn legacy_tw_inputs_and_snapshots_are_read_as_hk_and_never_emitted() {
-    let _lock = region::tests::LEGACY_ALIAS_LOCK
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let base = "https://l12-prod-hk-a.gamerfusiontech.com/prod/hk_fixture";
     let legacy_snapshot = format!(
         r#"{{"stale":false,"snapshot":{{"region":"tw","schema_version":2,"environment":"release",
@@ -18,29 +15,23 @@ fn legacy_tw_inputs_and_snapshots_are_read_as_hk_and_never_emitted() {
         "credential_ref":"P","observed_at":"{}","source":"remote"}}}}"#,
         Utc::now().to_rfc3339()
     );
-    let mut parsed = None;
-    let warnings = region::tests::legacy_warnings(|| {
-        // Download config (YAML), API snapshot, receipt and job request all accept the alias.
-        let yaml = format!(
-            "region: tw\ngame_api_root: http://127.0.0.1:9999\ninternal_token_env: T\n\
-             environment: release\nclient_version: 1.0.1\noutput: out\n\
-             cdn_roots:\n  {base}:\n    username_env: U\n    credential_env: P\n"
-        );
-        let cfg: Config = yaml_serde::from_str(&yaml).unwrap();
-        let snapshot: SnapshotResponse = sonic_rs::from_str(&legacy_snapshot).unwrap();
-        let receipt: Receipt = sonic_rs::from_str(&format!(
-            r#"{{"snapshot":{},"catalog_url":"{base}/c","bytes":1,"sha256":"{}","downloaded_at":"{}"}}"#,
-            sonic_rs::to_string(&snapshot.snapshot).unwrap().replace(r#""hk""#, r#""tw""#),
-            "a".repeat(64),
-            Utc::now().to_rfc3339()
-        ))
-        .unwrap();
-        let request: crate::jobs::Request =
-            sonic_rs::from_str(r#"{"region":"tw","profile":"p","operation":"update"}"#).unwrap();
-        parsed = Some((cfg, snapshot, receipt, request));
-    });
-    assert_eq!(warnings, 1, "the deprecated alias warns once");
-    let (cfg, snapshot, receipt, request) = parsed.unwrap();
+    // Download config (YAML), API snapshot, receipt and job request all accept the alias.
+    let yaml = format!(
+        "region: tw\ngame_api_root: http://127.0.0.1:9999\ninternal_token_env: T\n\
+         environment: release\nclient_version: 1.0.1\noutput: out\n\
+         cdn_roots:\n  {base}:\n    username_env: U\n    credential_env: P\n"
+    );
+    let cfg: Config = yaml_serde::from_str(&yaml).unwrap();
+    let snapshot: SnapshotResponse = sonic_rs::from_str(&legacy_snapshot).unwrap();
+    let receipt: Receipt = sonic_rs::from_str(&format!(
+        r#"{{"snapshot":{},"catalog_url":"{base}/c","bytes":1,"sha256":"{}","downloaded_at":"{}"}}"#,
+        sonic_rs::to_string(&snapshot.snapshot).unwrap().replace(r#""hk""#, r#""tw""#),
+        "a".repeat(64),
+        Utc::now().to_rfc3339()
+    ))
+    .unwrap();
+    let request: crate::jobs::Request =
+        sonic_rs::from_str(r#"{"region":"tw","profile":"p","operation":"update"}"#).unwrap();
     assert_eq!(cfg.region, region::Region::Hk);
     assert!(cfg.validate().is_ok());
     assert_eq!(

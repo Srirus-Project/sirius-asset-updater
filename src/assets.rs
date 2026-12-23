@@ -3,6 +3,7 @@ use crate::{catalog::Catalog, Error};
 use aes::cipher::{KeyIvInit, StreamCipher};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+pub use sirius_asset_core::provider::Provider;
 use std::{collections::BTreeMap, path::Path};
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
@@ -57,13 +58,6 @@ impl AssetConfig {
         }
         Ok(())
     }
-}
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Provider {
-    EncryptedBundle,
-    UnityBundle,
-    Cri,
 }
 #[derive(Debug, Serialize)]
 pub struct Asset {

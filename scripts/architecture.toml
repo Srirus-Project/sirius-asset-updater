@@ -104,7 +104,6 @@ literal_targets = ["root"]
 "src/lib.rs" = 7
 "src/main.rs" = 1
 "src/readiness.rs" = 1
-"src/region.rs" = 1
 "src/update.rs" = 4
 
 [exceptions.long_files]

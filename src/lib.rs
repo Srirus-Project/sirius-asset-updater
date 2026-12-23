@@ -19,6 +19,8 @@ use chrono::{DateTime, Utc};
 use reqwest::{Client, Url};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use sirius_asset_core::{identity::AppIdentity, secret::present as secret};
+pub use sirius_asset_core::{region, Error};
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -26,88 +28,11 @@ use std::{
 };
 use tokio::io::AsyncWriteExt;
 
-#[derive(Debug, thiserror::Error)]
-pub enum Error {
-    #[error("storage publication failed")]
-    Storage,
-    #[error("unknown or empty catalog selection key")]
-    Selection,
-    #[error("cn is reserved; no verified endpoint or protocol is available")]
-    ReservedRegion,
-    #[error("export failed: {0}")]
-    Export(String),
-    #[error("published output failed offline integrity verification")]
-    Verification,
-    #[error("another updater is using this cache directory")]
-    Busy,
-    #[error("preflight failed; run the check command to inspect configuration fields")]
-    Preflight,
-    #[error("game service is unavailable or under maintenance")]
-    Unavailable,
-    #[error("job execution deadline exceeded")]
-    JobTimeout,
-    #[error("operation cancelled")]
-    Cancelled,
-    #[error("unsupported resource provider")]
-    Provider,
-    #[error("unsafe or unrecognized resource path")]
-    AssetPath,
-    #[error("invalid Unity bundle or incorrect decryption configuration")]
-    Bundle,
-    #[error("invalid configuration")]
-    Config,
-    #[error("required secret is unavailable")]
-    Secret,
-    #[error("snapshot is stale or incompatible")]
-    Snapshot,
-    #[error("request failed")]
-    Transport,
-    #[error("upstream HTTP status {0}")]
-    Status(u16),
-    #[error("response exceeds configured size limit")]
-    Size,
-    #[error("unsupported catalog format (expected Addressables binary v2)")]
-    Catalog,
-    #[error("local file operation failed")]
-    Io,
-    #[error("remote configuration source is unavailable")]
-    RemoteConfig,
-}
-impl Error {
-    pub fn code(&self) -> &'static str {
-        match self {
-            Self::Storage => "storage_failed",
-            Self::Selection => "invalid_selection",
-            Self::ReservedRegion => "reserved_region",
-            Self::Export(_) => "export_failed",
-            Self::Verification => "verification_failed",
-            Self::Busy => "cache_busy",
-            Self::Preflight => "preflight_failed",
-            Self::Unavailable => "upstream_unavailable",
-            Self::JobTimeout => "job_timeout",
-            Self::Cancelled => "cancelled",
-            Self::Provider => "unsupported_provider",
-            Self::AssetPath => "invalid_asset_path",
-            Self::Bundle => "invalid_bundle",
-            Self::Config => "invalid_config",
-            Self::Secret => "secret_unavailable",
-            Self::Snapshot => "invalid_snapshot",
-            Self::Transport => "transport_failed",
-            Self::Status(_) => "upstream_http_status",
-            Self::Size => "size_limit",
-            Self::Catalog => "invalid_catalog",
-            Self::Io => "io_failed",
-            Self::RemoteConfig => "remote_config_unavailable",
-        }
-    }
-    pub fn http_status(&self) -> Option<u16> {
-        if let Self::Status(code) = self {
-            Some(*code)
-        } else {
-            None
-        }
-    }
-}
+/// Only this package knows the name and version of the program.
+const IDENTITY: AppIdentity = AppIdentity {
+    name: env!("CARGO_PKG_NAME"),
+    version: env!("CARGO_PKG_VERSION"),
+};
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
@@ -277,12 +202,6 @@ fn root(s: &str, allow_local: bool) -> bool {
                     && u.scheme() == "http"
                     && matches!(u.host_str(), Some("127.0.0.1" | "[::1]"))))
     })
-}
-fn secret(name: &str) -> Result<String, Error> {
-    std::env::var(name)
-        .ok()
-        .filter(|s| !s.is_empty())
-        .ok_or(Error::Secret)
 }
 fn cdn_root(s: &str) -> bool {
     Url::parse(s).is_ok_and(|u| {
@@ -951,8 +870,6 @@ async fn write_receipt(dir: &Path, bytes: &[u8]) -> Result<(), Error> {
 mod test_support;
 #[cfg(test)]
 mod tests;
-
-pub mod region;
 
 pub mod jobs;
 

@@ -1,4 +1,5 @@
 //! Region identity is independent of deployment environment and UI language.
+use crate::log;
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -32,6 +33,7 @@ impl Region {
             LEGACY_HK => {
                 if !LEGACY_HK_WARNED.swap(true, Ordering::Relaxed) {
                     tracing::warn!(
+                        target: log::REGION,
                         region = "hk",
                         "Deprecated region alias accepted as hk; update inputs to use hk"
                     );
@@ -96,7 +98,7 @@ impl Region {
     }
     /// Frozen hash input for identities persisted before 1.2.1 (completion-target digests),
     /// so pending deliveries survive the rename. Never emitted as a region name.
-    pub(crate) fn persisted_digest_tag(self) -> &'static str {
+    pub fn persisted_digest_tag(self) -> &'static str {
         if self == Self::Hk {
             LEGACY_HK
         } else {
@@ -146,17 +148,15 @@ impl Platform {
         }
     }
 }
+
 #[cfg(test)]
-pub(crate) mod tests {
+mod tests {
     use super::*;
     use std::sync::{
         atomic::{AtomicUsize, Ordering},
-        Arc, Mutex,
+        Arc,
     };
     use tracing_subscriber::layer::SubscriberExt;
-
-    /// Serializes tests that parse the legacy alias so the once-only warning is observable.
-    pub(crate) static LEGACY_ALIAS_LOCK: Mutex<()> = Mutex::new(());
 
     struct CountWarnings(Arc<AtomicUsize>);
     impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for CountWarnings {
@@ -165,14 +165,16 @@ pub(crate) mod tests {
             event: &tracing::Event<'_>,
             _: tracing_subscriber::layer::Context<'_, S>,
         ) {
+            assert_eq!(event.metadata().target(), "sirius_asset_updater::region");
             if *event.metadata().level() == tracing::Level::WARN {
                 self.0.fetch_add(1, Ordering::SeqCst);
             }
         }
     }
 
-    /// Runs `f` with the once-only flag reset and returns the number of warnings it logged.
-    pub(crate) fn legacy_warnings(f: impl FnOnce()) -> usize {
+    /// Runs `f` with the once-only flag reset and returns the number of warnings it logged. The flag
+    /// belongs to the process, so only one test of this crate may parse the alias.
+    fn legacy_warnings(f: impl FnOnce()) -> usize {
         let count = Arc::new(AtomicUsize::new(0));
         let subscriber = tracing_subscriber::registry().with(CountWarnings(count.clone()));
         LEGACY_HK_WARNED.store(false, Ordering::SeqCst);
@@ -182,7 +184,6 @@ pub(crate) mod tests {
 
     #[test]
     fn hk_is_canonical_and_tw_is_a_deprecated_input_alias() {
-        let _lock = LEGACY_ALIAS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         assert_eq!(Region::Hk.name(), "hk");
         assert_eq!(sonic_rs::to_string(&Region::Hk).unwrap(), r#""hk""#);
         assert!(!NAMES.contains(&LEGACY_HK));

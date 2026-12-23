@@ -1,6 +1,10 @@
 //! Explicit per-client forward-proxy configuration; never origin default headers.
-use crate::Error;
+use crate::IDENTITY;
 use serde::Deserialize;
+use sirius_asset_core::{
+    secret::{is_env_name, present},
+    Error,
+};
 
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -11,19 +15,16 @@ pub struct ProxyConfig {
 }
 impl ProxyConfig {
     pub fn validate(&self) -> Result<(), Error> {
-        for name in std::iter::once(&self.url_env).chain(self.authorization_env.iter()) {
-            if name.is_empty()
-                || name.len() > 256
-                || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-            {
-                return Err(Error::Config);
-            }
+        let mut names = std::iter::once(&self.url_env).chain(self.authorization_env.iter());
+        if names.all(|name| is_env_name(name)) {
+            Ok(())
+        } else {
+            Err(Error::Config)
         }
-        Ok(())
     }
     pub(crate) fn resolve(&self) -> Result<reqwest::Proxy, Error> {
         self.validate()?;
-        let value = crate::secret(&self.url_env)?;
+        let value = present(&self.url_env)?;
         let url = reqwest::Url::parse(&value).map_err(|_| Error::Config)?;
         if value.len() > 4096
             || value.chars().any(char::is_whitespace)
@@ -40,7 +41,7 @@ impl ProxyConfig {
         }
         let mut proxy = reqwest::Proxy::all(url).map_err(|_| Error::Config)?;
         if let Some(name) = &self.authorization_env {
-            let value = crate::secret(name)?;
+            let value = present(name)?;
             if value.len() > 4096 || value.trim().is_empty() {
                 return Err(Error::Config);
             }
@@ -59,11 +60,7 @@ pub(crate) fn builder(
 ) -> Result<reqwest::ClientBuilder, Error> {
     let mut builder = reqwest::Client::builder()
         .no_proxy()
-        .user_agent(concat!(
-            env!("CARGO_PKG_NAME"),
-            "/",
-            env!("CARGO_PKG_VERSION")
-        ))
+        .user_agent(IDENTITY.user_agent())
         .redirect(reqwest::redirect::Policy::none())
         .timeout(std::time::Duration::from_millis(
             network.download_timeout_ms,
