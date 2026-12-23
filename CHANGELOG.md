@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Security: the locked rustls-webpki (0.103.17), rustls (0.23.49), h2 (0.4.21) and ctutils (0.4.8)
+  are updated. The certificate check no longer accepts chains through distrusted intermediates
+  whose private keys are public (RUSTSEC-2026-0382); on Linux all outgoing HTTPS connections rely
+  on it. h2 now limits empty DATA frames (RUSTSEC-2026-0258). The rustls fix for handshake messages
+  across a key change (RUSTSEC-2026-0285) and the ctutils fix (RUSTSEC-2026-0385) are less severe
+  here. quinn-proto, quinn-udp and chacha20 are updated in the lock file too, but they are not
+  compiled into the binary.
+  - The TLS provider, protocol versions and cipher suites of the HTTPS listener are unchanged.
+- The release archives contain the binary of a build that comes after the tests, so features that
+  only the tests need are no longer compiled into it.
+- The repository is now a Cargo workspace whose crates take over the code step by step. Commands,
+  configuration, routes and files are unchanged.
+
 ## 1.2.9
 
 - Bundle paths may contain spaces inside a path segment. Global 1.3.0 ships two sounds named
