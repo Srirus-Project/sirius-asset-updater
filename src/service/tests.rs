@@ -5,6 +5,7 @@ mod dry_run;
 mod lifecycle;
 mod log_target;
 mod open_order;
+mod refusal;
 
 use super::{Profile, Service, ServiceConfig};
 use crate::{
