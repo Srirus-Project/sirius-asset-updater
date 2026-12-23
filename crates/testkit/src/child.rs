@@ -6,7 +6,7 @@ use std::{
 
 /// Command for `test` in `module`, which the caller passes as `module_path!()` so that the name
 /// follows the test when it moves.
-pub(crate) fn command(module: &str, test: &str) -> Command {
+pub fn command(module: &str, test: &str) -> Command {
     let module = module.split_once("::").map_or("", |(_, path)| path);
     let mut command = Command::new(std::env::current_exe().unwrap());
     command.args([
@@ -20,7 +20,7 @@ pub(crate) fn command(module: &str, test: &str) -> Command {
 
 /// Number of tests the child runs, read from the line libtest prints before the first one. A name
 /// that matches nothing counts 0 although the child succeeds, so every caller asserts 1.
-pub(crate) fn selected_tests(stdout: impl Read) -> usize {
+pub fn selected_tests(stdout: impl Read) -> usize {
     BufReader::new(stdout)
         .lines()
         .find_map(|line| {

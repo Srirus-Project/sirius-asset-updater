@@ -1,6 +1,6 @@
 //! Directories of finished downloads, written without a client, a Game API or a CDN. They have the
 //! files and the receipt of a real JP download; `tests::download::publication` compares the two.
-use super::catalog::{encode, graph, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER};
+use crate::catalog::{encode, graph, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER};
 use sha2::{Digest, Sha256};
 use sonic_rs::{json, JsonValueMutTrait, Value};
 use std::path::{Path, PathBuf};
@@ -8,10 +8,10 @@ use std::path::{Path, PathBuf};
 const CDN_ROOT: &str = "https://static.example";
 
 /// Path below the bundle directory, Addressables provider and downloaded bytes.
-pub(crate) type Resource<'a> = (&'a str, &'a str, &'a [u8]);
+pub type Resource<'a> = (&'a str, &'a str, &'a [u8]);
 
 /// A finished catalog-only run in a new directory below `output`.
-pub(crate) fn catalog_only(output: &Path, catalog: &[u8]) -> PathBuf {
+pub fn catalog_only(output: &Path, catalog: &[u8]) -> PathBuf {
     let directory = create(output);
     std::fs::write(directory.join("catalog_main.bin"), catalog).unwrap();
     write_receipt(&directory, catalog, None);
@@ -20,7 +20,7 @@ pub(crate) fn catalog_only(output: &Path, catalog: &[u8]) -> PathBuf {
 
 /// A finished run in a new directory below `output` whose catalog names exactly `resources`; none
 /// of them was encrypted.
-pub(crate) fn complete(output: &Path, resources: &[Resource]) -> PathBuf {
+pub fn complete(output: &Path, resources: &[Resource]) -> PathBuf {
     let ids: Vec<_> = resources
         .iter()
         .map(|(path, ..)| format!("{{Fwk.Resource.RemoteAssetDir}}/{path}"))

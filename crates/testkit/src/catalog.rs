@@ -2,16 +2,16 @@
 //! and hashes are synthetic.
 use serde::Serialize;
 
-pub(crate) const CRYPT_PROVIDER: &str = "Fwk.Crypt.AssetBundleCryptProvider";
-pub(crate) const UNITY_PROVIDER: &str =
+pub const CRYPT_PROVIDER: &str = "Fwk.Crypt.AssetBundleCryptProvider";
+pub const UNITY_PROVIDER: &str =
     "UnityEngine.ResourceManagement.ResourceProviders.AssetBundleProvider";
-pub(crate) const CRI_PROVIDER: &str = "CriWare.Assets.CriResourceProvider";
+pub const CRI_PROVIDER: &str = "CriWare.Assets.CriResourceProvider";
 
 const PRIMARY_KEY: &str = "fixture";
 
 /// An encoded location; `id` is its offset in the catalog.
 #[derive(Serialize)]
-pub(crate) struct Location {
+pub struct Location {
     id: u32,
     primary_key: &'static str,
     internal_id: String,
@@ -20,7 +20,7 @@ pub(crate) struct Location {
 }
 
 /// The `locations.json` a download stores beside a catalog with these locations.
-pub(crate) fn graph(locations: &[Location]) -> Vec<u8> {
+pub fn graph(locations: &[Location]) -> Vec<u8> {
     #[derive(Serialize)]
     struct Graph<'a> {
         locations: &'a [Location],
@@ -30,7 +30,7 @@ pub(crate) fn graph(locations: &[Location]) -> Vec<u8> {
 
 /// Encodes (internal id, provider) entries under one unnamed key. With `dependency` the first
 /// location depends on the second.
-pub(crate) fn encode(entries: &[(&str, &str)], dependency: bool) -> (Vec<u8>, Vec<Location>) {
+pub fn encode(entries: &[(&str, &str)], dependency: bool) -> (Vec<u8>, Vec<Location>) {
     let mut bytes = vec![0x42, 0x89, 0xe3, 0x0d, 2, 0, 0, 0, 0, 0, 0, 0];
     let mut locations = Vec::new();
     for (internal, provider) in entries {
@@ -75,12 +75,12 @@ fn block(bytes: &mut Vec<u8>, value: &[u8]) -> u32 {
     offset
 }
 
-pub(crate) fn catalog_fixture(entries: &[(&str, &str)], dependency: bool) -> Vec<u8> {
+pub fn catalog_fixture(entries: &[(&str, &str)], dependency: bool) -> Vec<u8> {
     encode(entries, dependency).0
 }
 
 /// One encrypted JP bundle.
-pub(crate) fn catalog() -> Vec<u8> {
+pub fn catalog() -> Vec<u8> {
     catalog_fixture(
         &[(
             "{Fwk.Resource.RemoteAssetDir}/fixture.bundle",
@@ -122,7 +122,7 @@ fn add_catalog_keys(bytes: &mut Vec<u8>, named: &[(&str, Vec<u32>)]) {
 }
 
 /// Three bundles behind the keys `InitialDownload`, `Everything` and `MV`; root needs shared.
-pub(crate) fn labeled_catalog() -> Vec<u8> {
+pub fn labeled_catalog() -> Vec<u8> {
     let (mut bytes, locations) = encode(
         &[
             ("{Fwk.Resource.RemoteAssetDir}/root.bundle", UNITY_PROVIDER),
@@ -147,7 +147,7 @@ pub(crate) fn labeled_catalog() -> Vec<u8> {
 }
 
 /// The Global layout: absolute placeholder URLs, all provider classes and an embedded bundle.
-pub(crate) fn global_catalog() -> Vec<u8> {
+pub fn global_catalog() -> Vec<u8> {
     catalog_fixture(
         &[
             (
