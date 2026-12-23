@@ -2,7 +2,9 @@
 
 The optional `media-ffi` Cargo feature currently compiles a real codec bridge adapted from
 Haruki-Sekai-Asset-Updater commit `3d33ed037f0ef5009e361e0535b3b19f8c239947`, under its retained MIT
-notice. No Sekai account, encryption, model or chart logic is included. Export configuration accepts `media_backend: cli` (default), `ffi`, or `auto`.
+notice. No Sekai account, encryption, model or chart logic is included. The bridge is the `ffi`
+module of `crates/media`, the only crate that depends on rsmpeg.
+Export configuration accepts `media_backend: cli` (default), `ffi`, or `auto`.
 FLAC, MP3 and MP4 encoding uses the selected backend. Stream-copy muxing, ADX decoding and
 independent output verification still require the configured FFmpeg executable.
 
@@ -26,9 +28,9 @@ libraries determine this build's ABI. Default builds do not link FFmpeg librarie
 On macOS with a separately installed FFmpeg 7:
 
 ```sh
-PKG_CONFIG_PATH=/opt/homebrew/opt/ffmpeg@7/lib/pkgconfig cargo test --locked --features media-ffi
-PKG_CONFIG_PATH=/opt/homebrew/opt/ffmpeg@7/lib/pkgconfig cargo clippy --locked --all-targets --all-features -- -D warnings
-PKG_CONFIG_PATH=/opt/homebrew/opt/ffmpeg@7/lib/pkgconfig SIRIUS_TEST_FFMPEG=/opt/homebrew/bin/ffmpeg cargo test --locked --features media-ffi ffi_audio_preserves_pcm_and_native_mp3_shapes -- --ignored
+PKG_CONFIG_PATH=/opt/homebrew/opt/ffmpeg@7/lib/pkgconfig cargo test --workspace --locked --features sirius-asset-updater/media-ffi
+PKG_CONFIG_PATH=/opt/homebrew/opt/ffmpeg@7/lib/pkgconfig cargo clippy --workspace --locked --all-targets --all-features -- -D warnings
+PKG_CONFIG_PATH=/opt/homebrew/opt/ffmpeg@7/lib/pkgconfig SIRIUS_TEST_FFMPEG=/opt/homebrew/bin/ffmpeg cargo test --workspace --locked --features sirius-asset-updater/media-ffi ffi_audio_preserves_pcm_and_native_mp3_shapes -- --ignored
 ```
 
 CI adds a separate Debian trixie job with FFmpeg 7 development libraries; the default job checks
