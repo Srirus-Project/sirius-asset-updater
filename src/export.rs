@@ -1,5 +1,4 @@
 //! Offline, per-resource export. A successful download is not an export receipt.
-#[path = "export_cache.rs"]
 mod cache;
 use crate::{assets::Provider, Error, Receipt};
 use serde::{Deserialize, Serialize};
