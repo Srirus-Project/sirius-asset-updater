@@ -12,6 +12,7 @@ use crate::{
 use axum::http::StatusCode;
 use chrono::Utc;
 use sha2::{Digest, Sha256};
+use sirius_asset_files::digest;
 use std::time::Duration;
 
 #[tokio::test]
@@ -55,7 +56,9 @@ async fn cache_survives_failed_runs_reuses_verified_bytes_and_repairs_corruption
         1
     );
     let snapshot: SnapshotResponse = sonic_rs::from_str(&f.snapshot.lock().unwrap()).unwrap();
-    let url = snapshot.catalog_url(&client.config, Utc::now()).unwrap();
+    let url = snapshot
+        .catalog_url(&client.config.expected(), Utc::now())
+        .unwrap();
     let id = crate::cache::identity(
         &format!("jp:release:iOS:{url}"),
         &hex::encode(Sha256::digest(&bytes)),
@@ -120,7 +123,9 @@ async fn encrypted_cache_preserves_ciphertext_and_can_be_redecrypted_on_rerun() 
         1
     );
     let snapshot: SnapshotResponse = sonic_rs::from_str(&f.snapshot.lock().unwrap()).unwrap();
-    let url = snapshot.catalog_url(&client.config, Utc::now()).unwrap();
+    let url = snapshot
+        .catalog_url(&client.config.expected(), Utc::now())
+        .unwrap();
     let id = crate::cache::identity(
         &format!("jp:release:iOS:{url}"),
         &hex::encode(Sha256::digest(&bytes)),
@@ -204,5 +209,42 @@ fn cache_identity_separates_regions_even_with_shared_cdn_and_catalog() {
             id,
             cache::identity(scope, "same", "a", assets::Provider::Cri)
         );
+    }
+}
+
+#[tokio::test]
+async fn restore_accepts_only_the_recorded_bytes_within_the_limit() {
+    let temp = tempfile::tempdir().unwrap();
+    let (root, source) = (temp.path().join("cache"), temp.path().join("source"));
+    std::fs::write(&source, b"0123456789").unwrap();
+    let downloaded = digest::file(&source, digest::Expect::Any).await.unwrap();
+    let pending = cache::Pending::prepare(&root, "id", &source, &downloaded).await;
+    pending.unwrap().commit().await.unwrap();
+    let target = temp.path().join("restored");
+    let restore = |limit| cache::restore(&root, "id", &target, limit);
+
+    assert_eq!(restore(10).await.unwrap(), Some(downloaded.clone()));
+    assert_eq!(std::fs::read(&target).unwrap(), b"0123456789");
+    assert_eq!(restore(9).await.unwrap(), None);
+    let other = cache::restore(&root, "other", &target, 10).await;
+    assert_eq!(other.unwrap(), None);
+
+    let data = root.join("id/data");
+    for damaged in ["012345678", "01234567890", "0123456780"] {
+        std::fs::write(&data, damaged).unwrap();
+        assert_eq!(restore(10).await.unwrap(), None, "{damaged}");
+    }
+    std::fs::write(&data, b"0123456789").unwrap();
+    let metadata = root.join("id/metadata.json");
+    let valid = std::fs::read_to_string(&metadata).unwrap();
+    for (size, accepted) in [(4096, true), (4097, false)] {
+        std::fs::write(&metadata, format!("{valid:size$}")).unwrap();
+        let restored = restore(10).await.unwrap();
+        assert_eq!(restored.is_some(), accepted, "{size}");
+    }
+    let empty = valid.replace("10", "0");
+    for damaged in ["", "{}", &empty] {
+        std::fs::write(&metadata, damaged).unwrap();
+        assert_eq!(restore(10).await.unwrap(), None, "{damaged}");
     }
 }

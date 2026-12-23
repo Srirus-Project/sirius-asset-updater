@@ -51,7 +51,7 @@ fn legacy_tw_inputs_and_snapshots_are_read_as_hk_and_never_emitted() {
     );
     // A schema-2 Global snapshot names no Global layout; it is never downloaded as JP layout.
     assert!(matches!(
-        snapshot.catalog_url(&cfg, Utc::now()),
+        snapshot.catalog_url(&cfg.expected(), Utc::now()),
         Err(Error::Snapshot)
     ));
     assert_eq!(
@@ -84,7 +84,7 @@ fn legacy_tw_inputs_and_snapshots_are_read_as_hk_and_never_emitted() {
     assert_eq!(
         sonic_rs::from_str::<SnapshotResponse>(&canonical)
             .unwrap()
-            .catalog_url(&anonymous, Utc::now())
+            .catalog_url(&anonymous.expected(), Utc::now())
             .unwrap(),
         format!("{base}/asset/Android/catalog_r1.bin")
     );
@@ -99,7 +99,7 @@ fn legacy_tw_inputs_and_snapshots_are_read_as_hk_and_never_emitted() {
     // An hk snapshot never satisfies another Global region.
     let mut en = cfg.clone();
     en.region = region::Region::En;
-    assert!(snapshot.catalog_url(&en, Utc::now()).is_err());
+    assert!(snapshot.catalog_url(&en.expected(), Utc::now()).is_err());
 }
 
 /// Every shipped example document decodes with its own type (unknown fields rejected) and,

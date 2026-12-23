@@ -1,6 +1,7 @@
 //! Snapshot policy, region identity and the URLs that receipts store.
 use crate::{
-    is_cdn_root, region,
+    download_config::is_cdn_root,
+    region,
     tests::{config, global_config, global_snapshot, snapshot, GLOBAL_BASE_HASH},
     CatalogLayout, CdnAuth, CdnAuthorization, Error, Receipt, CATALOG_LOCALES,
 };
@@ -13,7 +14,7 @@ fn snapshot_policy_rejects_stale_identity_paths_and_secret_substitution() {
     let valid = snapshot();
     let now = Utc::now();
     assert_eq!(
-        valid.catalog_url(&cfg, now).unwrap(),
+        valid.catalog_url(&cfg.expected(), now).unwrap(),
         "https://static.example/asset/r1/iOS/h1/catalog_main.bin"
     );
     for case in 0..10 {
@@ -35,7 +36,7 @@ fn snapshot_policy_rejects_stale_identity_paths_and_secret_substitution() {
             }
             _ => s.snapshot.source = "offline-bundled".into(),
         }
-        assert!(s.catalog_url(&cfg, now).is_err(), "case {case}");
+        assert!(s.catalog_url(&cfg.expected(), now).is_err(), "case {case}");
     }
     // Legacy API (schema 1, JP 1.0.3): accepted only when the profile pins 1.0.3.
     let mut legacy = snapshot();
@@ -45,9 +46,9 @@ fn snapshot_policy_rejects_stale_identity_paths_and_secret_substitution() {
     legacy.snapshot.protocol_version = "1.0.3".into();
     let mut pinned = config();
     pinned.client_version = "1.0.3".into();
-    assert!(legacy.catalog_url(&pinned, now).is_err());
+    assert!(legacy.catalog_url(&pinned.expected(), now).is_err());
     pinned.protocol_version = Some("1.0.3".into());
-    assert!(legacy.catalog_url(&pinned, now).is_ok());
+    assert!(legacy.catalog_url(&pinned.expected(), now).is_ok());
     // The JP default protocol is 1.0.4 (API 1.3.2 and later).
     assert_eq!(cfg.protocol_version(), "1.0.4");
 }
@@ -76,7 +77,7 @@ fn regional_snapshots_require_explicit_identity_and_keep_cdn_prefixes() {
     s.snapshot.effective_cdn_root = base.into();
     s.snapshot.credential_ref = "P".into();
     // Global snapshots must state the Global layout (schema 3); schema 2 is JP layout only.
-    assert!(s.catalog_url(&cfg, Utc::now()).is_err());
+    assert!(s.catalog_url(&cfg.expected(), Utc::now()).is_err());
     s.snapshot.schema_version = 3;
     s.snapshot.platform_hash = "0123456789abcdef0123456789abcdef".into();
     s.snapshot.catalog_layout = Some(CatalogLayout::Global);
@@ -84,7 +85,7 @@ fn regional_snapshots_require_explicit_identity_and_keep_cdn_prefixes() {
     s.snapshot.catalog_url = Some(format!("{base}/asset/Android/catalog_r1.bin"));
     s.snapshot.bundle_base_url = Some(format!("{base}/asset/Android"));
     assert_eq!(
-        s.catalog_url(&cfg, Utc::now()).unwrap(),
+        s.catalog_url(&cfg.expected(), Utc::now()).unwrap(),
         "https://cdn.example/prod/en_fixture/asset/Android/catalog_r1.bin"
     );
     for region in [
@@ -96,11 +97,11 @@ fn regional_snapshots_require_explicit_identity_and_keep_cdn_prefixes() {
     ] {
         let mut wrong = s.clone();
         wrong.snapshot.region = region;
-        assert!(wrong.catalog_url(&cfg, Utc::now()).is_err());
+        assert!(wrong.catalog_url(&cfg.expected(), Utc::now()).is_err());
     }
     s.snapshot.schema_version = 1;
     s.snapshot.region = None;
-    assert!(s.catalog_url(&cfg, Utc::now()).is_err());
+    assert!(s.catalog_url(&cfg.expected(), Utc::now()).is_err());
     cfg.region = region::Region::Cn;
     assert!(cfg.validate().is_err());
     for bad in [
@@ -141,7 +142,7 @@ fn global_snapshot_policy_derives_layout_urls_and_rejects_substitution() {
     assert!(cfg.validate().is_ok());
     let now = Utc::now();
     let valid = global_snapshot(region::Region::Kr, root);
-    let target = valid.target(&cfg, now).unwrap();
+    let target = valid.target(&cfg.expected(), now).unwrap();
     assert_eq!(target.layout, CatalogLayout::Global);
     assert_eq!(
         target.catalog_url,
@@ -162,7 +163,7 @@ fn global_snapshot_policy_derives_layout_urls_and_rejects_substitution() {
         let mut localized = cfg.clone();
         localized.catalog_locale = Some((*locale).into());
         assert!(localized.validate().is_ok());
-        let t = valid.target(&localized, now).unwrap();
+        let t = valid.target(&localized.expected(), now).unwrap();
         assert_eq!(
             t.catalog_url,
             format!("{root}/asset/Android/catalog_1.0.0.104_{locale}.bin")
@@ -199,7 +200,7 @@ fn global_snapshot_policy_derives_layout_urls_and_rejects_substitution() {
             _ => s.snapshot.resource_version = "..".into(),
         }
         assert!(
-            matches!(s.target(&cfg, now), Err(Error::Snapshot)),
+            matches!(s.target(&cfg.expected(), now), Err(Error::Snapshot)),
             "case {case}"
         );
     }
@@ -213,11 +214,11 @@ fn global_snapshot_policy_derives_layout_urls_and_rejects_substitution() {
             credential_env: "P".into(),
         },
     );
-    assert!(valid.target(&basic, now).is_err());
+    assert!(valid.target(&basic.expected(), now).is_err());
     let mut s = valid.clone();
     s.snapshot.cdn_authorization = Some(CdnAuthorization::Basic);
     s.snapshot.credential_ref = "P".into();
-    assert!(s.target(&basic, now).is_ok());
+    assert!(s.target(&basic.expected(), now).is_ok());
     // JP keeps Basic and never selects a locale; `none` is refused there.
     let mut jp = config();
     jp.catalog_locale = Some("en".into());
@@ -242,14 +243,14 @@ fn global_snapshot_policy_derives_layout_urls_and_rejects_substitution() {
     jp_snapshot.snapshot.catalog_url =
         Some("https://static.example/asset/iOS/catalog_r1.bin".into());
     jp_snapshot.snapshot.bundle_base_url = Some("https://static.example/asset/iOS".into());
-    assert!(jp_snapshot.target(&config(), now).is_err());
+    assert!(jp_snapshot.target(&config().expected(), now).is_err());
     // Schema 3 with JP layout is the same URL scheme as schema 2.
     jp_snapshot.snapshot.catalog_layout = Some(CatalogLayout::Jp);
     jp_snapshot.snapshot.catalog_url =
         Some("https://static.example/asset/r1/iOS/h1/catalog_main.bin".into());
     jp_snapshot.snapshot.bundle_base_url = Some("https://static.example/asset/r1/iOS/h1".into());
     assert_eq!(
-        jp_snapshot.catalog_url(&config(), now).unwrap(),
+        jp_snapshot.catalog_url(&config().expected(), now).unwrap(),
         "https://static.example/asset/r1/iOS/h1/catalog_main.bin"
     );
     // Schema 1/2 must not carry schema-3 fields.
@@ -257,9 +258,9 @@ fn global_snapshot_policy_derives_layout_urls_and_rejects_substitution() {
     two.snapshot.observed_at = now;
     two.snapshot.schema_version = 2;
     two.snapshot.region = Some(region::Region::Jp);
-    assert!(two.target(&config(), now).is_ok());
+    assert!(two.target(&config().expected(), now).is_ok());
     two.snapshot.catalog_layout = Some(CatalogLayout::Jp);
-    assert!(two.target(&config(), now).is_err());
+    assert!(two.target(&config().expected(), now).is_err());
 }
 
 #[test]

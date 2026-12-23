@@ -1,5 +1,5 @@
 //! Offline receipt verification; never follows asset symlinks or contacts a server.
-use crate::{catalog::Catalog, Receipt};
+use crate::{catalog::Catalog, receipt::Receipt};
 use serde::{Deserialize, Serialize};
 use sirius_asset_core::{provider::Provider, region::Region, Error};
 use sirius_asset_files::{

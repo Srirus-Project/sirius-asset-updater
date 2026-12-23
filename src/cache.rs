@@ -1,11 +1,12 @@
 //! Version/catalog-scoped ciphertext cache. Cache entries are never publications.
-use crate::{assets::Provider, Error};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use sirius_asset_core::{provider::Provider, Error};
 pub(crate) use sirius_asset_files::lock::Guard;
-use sirius_asset_files::staged;
+use sirius_asset_files::{copy, digest::Digested, staged, FileError};
 use std::path::{Path, PathBuf};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncReadExt;
+
 #[derive(Serialize, Deserialize)]
 struct Metadata {
     bytes: u64,
@@ -38,7 +39,7 @@ pub(crate) async fn restore(
     id: &str,
     destination: &Path,
     limit: u64,
-) -> Result<Option<(u64, String)>, Error> {
+) -> Result<Option<Digested>, Error> {
     let entry = root.join(id);
     if !regular_directory(&entry).await {
         return Ok(None);
@@ -73,29 +74,13 @@ pub(crate) async fn restore(
         return Ok(None);
     }
     let mut target = staged::create_file(destination)?;
-    let mut buffer = vec![0; 65536];
-    let mut digest = Sha256::new();
-    let mut size = 0u64;
-    loop {
-        let read = source.read(&mut buffer).await.map_err(|_| Error::Io)?;
-        if read == 0 {
-            break;
-        }
-        size += read as u64;
-        if size > metadata.bytes {
-            return Ok(None);
-        }
-        digest.update(&buffer[..read]);
-        target
-            .write_all(&buffer[..read])
-            .await
-            .map_err(|_| Error::Io)?;
-    }
-    if size != metadata.bytes || hex::encode(digest.finalize()) != metadata.sha256 {
-        return Ok(None);
-    }
+    let restored = match copy::exact(&mut source, &mut target, metadata.bytes).await {
+        Ok(restored) if restored.sha256 == metadata.sha256 => restored,
+        Ok(_) | Err(FileError::TooLong | FileError::Changed) => return Ok(None),
+        Err(error) => return Err(error.into()),
+    };
     target.sync_all().await.map_err(|_| Error::Io)?;
-    Ok(Some((size, metadata.sha256)))
+    Ok(Some(restored))
 }
 async fn regular_directory(path: &Path) -> bool {
     tokio::fs::symlink_metadata(path)
@@ -118,16 +103,12 @@ impl Pending {
         root: &Path,
         id: &str,
         source: &Path,
-        size: u64,
-        sha256: &str,
+        downloaded: &Digested,
     ) -> Result<Self, Error> {
         tokio::fs::create_dir_all(root)
             .await
             .map_err(|_| Error::Io)?;
-        let directory = tempfile::Builder::new()
-            .prefix(".pending-download-")
-            .tempdir_in(root)
-            .map_err(|_| Error::Io)?;
+        let directory = staged::directory(root, ".pending-download-")?;
         tokio::fs::copy(source, directory.path().join("data"))
             .await
             .map_err(|_| Error::Io)?;
@@ -142,15 +123,11 @@ impl Pending {
             .await
             .map_err(|_| Error::Io)?;
         let metadata = sonic_rs::to_vec(&Metadata {
-            bytes: size,
-            sha256: sha256.into(),
+            bytes: downloaded.bytes,
+            sha256: downloaded.sha256.clone(),
         })
         .map_err(|_| Error::Io)?;
-        let mut file = tokio::fs::File::create(directory.path().join("metadata.json"))
-            .await
-            .map_err(|_| Error::Io)?;
-        file.write_all(&metadata).await.map_err(|_| Error::Io)?;
-        file.sync_all().await.map_err(|_| Error::Io)?;
+        staged::write(&directory.path().join("metadata.json"), &metadata).await?;
         sync_directory(directory.path()).await?;
         Ok(Self {
             directory,
@@ -220,6 +197,8 @@ pub(crate) fn lock(root: &Path) -> Result<Guard, Error> {
 mod guard_tests {
     use super::*;
     use crate::test_support::child;
+    use sirius_asset_files::digest;
+
     #[test]
     fn download_cache_recovers_after_process_kill() {
         const ENV: &str = "SIRIUS_TEST_CACHE_CRASH_DIRECTORY";
@@ -227,15 +206,19 @@ mod guard_tests {
             let root = PathBuf::from(root);
             let _guard = lock(&root).unwrap();
             let source = root.parent().unwrap().join("source");
-            let digest = hex::encode(Sha256::digest(b"verified resource"));
+            let downloaded = Digested {
+                bytes: 17,
+                sha256: digest::sha256(b"verified resource"),
+                prefix: b"verified".to_vec(),
+            };
             tokio::runtime::Runtime::new().unwrap().block_on(async {
-                Pending::prepare(&root, &"a".repeat(64), &source, 17, &digest)
+                Pending::prepare(&root, &"a".repeat(64), &source, &downloaded)
                     .await
                     .unwrap()
                     .commit()
                     .await
                     .unwrap();
-                let _pending = Pending::prepare(&root, &"b".repeat(64), &source, 17, &digest)
+                let _pending = Pending::prepare(&root, &"b".repeat(64), &source, &downloaded)
                     .await
                     .unwrap();
                 std::fs::write(root.parent().unwrap().join("ready"), b"ready").unwrap();
