@@ -11,6 +11,7 @@ pub mod bundle;
 pub mod catalog;
 pub mod cdn;
 pub mod child;
+pub mod env;
 pub mod fixtures;
 pub mod game_api;
 pub mod http;
