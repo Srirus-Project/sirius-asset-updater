@@ -37,13 +37,22 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Check build
-        run: cargo check --locked -p sirius-asset-updater --all-targets
+        run: cargo check --workspace --locked --all-targets
+
+      # A workspace build merges the dependency features of all crates and hides one that a crate forgot to ask for.
+      - name: Check every crate alone
+        shell: bash
+        run: |
+          crates=$(cargo metadata --no-deps --locked --format-version 1 | jq -r '.packages[].name')
+          for crate in $crates; do
+            cargo check --locked -p "$crate"
+          done
 
       - name: Run Clippy
-        run: cargo clippy --locked -p sirius-asset-updater --all-targets -- -D warnings
+        run: cargo clippy --workspace --locked --all-targets -- -D warnings
 
       - name: Run tests
-        run: cargo test --locked -p sirius-asset-updater
+        run: cargo test --workspace --locked
 
   windows-tests:
     name: Windows tests
@@ -60,7 +69,7 @@ jobs:
 
       # Same default-feature suite as Linux; FFmpeg-dependent tests are #[ignore]d there too.
       - name: Run tests
-        run: cargo test --locked -p sirius-asset-updater
+        run: cargo test --workspace --locked
 
   media-ffi:
     name: FFmpeg 7 codec bridge
@@ -77,22 +86,31 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
-      - run: cargo clippy --locked --all-targets --all-features -- -D warnings
-      - run: cargo test --locked --features media-ffi
-      - run: cargo test --locked --features media-ffi real_ffmpeg_usm_mux_is_bit_exact -- --ignored
+      - run: cargo clippy --workspace --locked --all-targets --all-features -- -D warnings
+      - run: cargo test --workspace --locked --features sirius-asset-updater/media-ffi
+      # cargo test succeeds when a name matches nothing, so a renamed or moved test would silently stop running.
+      - name: Verify FFmpeg, FFI export and fallback paths
+        shell: bash
         env:
           SIRIUS_TEST_FFMPEG: /usr/bin/ffmpeg
-      - run: cargo test --locked --features media-ffi ffi_audio_preserves_pcm_and_native_mp3_shapes -- --ignored
-        env:
-          SIRIUS_TEST_FFMPEG: /usr/bin/ffmpeg
-      - run: cargo test --locked --features media-ffi ffi_video_preserves_m2v_ivf_frames_and_muxed_audio -- --ignored
-        env:
-          SIRIUS_TEST_FFMPEG: /usr/bin/ffmpeg
-      - name: Verify actual FFI export and fallback paths
         run: |
-          cargo test --locked --features media-ffi ffi_simultaneous_audio_formats -- --ignored
-          cargo test --locked --features media-ffi ffi_video_formats -- --ignored
-          cargo test --locked --features media-ffi ffi_job_service_exports -- --ignored
-          cargo test --locked --features media-ffi auto_ -- --ignored
-        env:
-          SIRIUS_TEST_FFMPEG: /usr/bin/ffmpeg
+          names=(
+            real_ffmpeg_usm_mux_is_bit_exact
+            ffi_audio_preserves_pcm_and_native_mp3_shapes
+            ffi_video_preserves_m2v_ivf_frames_and_muxed_audio
+            ffi_simultaneous_audio_formats
+            ffi_video_formats
+            ffi_job_service_exports
+            auto_
+          )
+          log=$(mktemp)
+          for name in "${names[@]}"; do
+            echo "::group::$name"
+            cargo test --workspace --locked --features sirius-asset-updater/media-ffi "$name" -- --ignored 2>&1 | tee "$log"
+            echo "::endgroup::"
+            ran=$(awk '/^test result:/ { passed += $4 } END { print passed + 0 }' "$log")
+            if [ "$ran" -eq 0 ]; then
+              echo "::error::No ignored test matches $name"
+              exit 1
+            fi
+          done

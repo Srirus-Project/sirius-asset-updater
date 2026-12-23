@@ -57,11 +57,13 @@ jobs:
         shell: bash
         run: grep -Fx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
 
+      - name: Run regression tests
+        run: cargo test --workspace --release --locked
+
+      # Testing also writes target/release/sirius-asset-updater, with the features that only dev-dependencies ask for.
+      # The packaged binary therefore has to come from this build, and nothing may compile after it.
       - name: Build release binary
         run: cargo build --release --locked -p sirius-asset-updater
-
-      - name: Run regression tests
-        run: cargo test --release --locked
 
       - name: Package complete runtime
         run: python3 scripts/package-release.py --target ${{ matrix.name }}
