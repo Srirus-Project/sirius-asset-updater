@@ -1,4 +1,18 @@
-use super::{fake_s3::crc32c_reference, *};
+use super::*;
+use sirius_asset_testkit::{
+    http::Request,
+    s3::{crc32c, S3},
+};
+
+/// The access policy an object was created with.
+fn acl(s3: &S3, name: &str) -> Option<String> {
+    let creation = s3.creation(name).unwrap();
+    creation.header("x-amz-acl").map(Into::into)
+}
+
+fn paid(request: &Request) -> bool {
+    request.header("x-amz-request-payer") == Some("requester")
+}
 
 #[tokio::test]
 async fn s3_public_read_rules_apply_to_uploads_and_markers() {
@@ -32,7 +46,6 @@ async fn s3_public_read_rules_apply_to_uploads_and_markers() {
             .publish(source.path(), Region::Jp, rx)
             .await
             .unwrap();
-        let acls = server.state.acls.lock().unwrap();
         for path in [
             "00000/payload.bin",
             "summary.json",
@@ -49,13 +62,13 @@ async fn s3_public_read_rules_apply_to_uploads_and_markers() {
                 _ => false,
             };
             assert_eq!(
-                acls.get(&key).unwrap().as_deref(),
+                acl(&server.s3, &key).as_deref(),
                 expected.then_some("public-read"),
                 "mode {mode}, {path}"
             );
         }
         assert!(source.path().exists());
-        assert!(!server.state.unsigned.load(Ordering::SeqCst));
+        assert_eq!(server.s3.rejected(), 0);
     }
     let mut server = server().await;
     for rules in [
@@ -73,7 +86,7 @@ async fn s3_public_read_rules_apply_to_uploads_and_markers() {
         }
         assert!(server.config.validate().is_err());
     }
-    assert_eq!(server.state.puts.load(Ordering::SeqCst), 0);
+    assert_eq!(server.s3.writes(), 0);
     if let Backend::S3 {
         public_read,
         public_read_include,
@@ -83,7 +96,7 @@ async fn s3_public_read_rules_apply_to_uploads_and_markers() {
         *public_read = true;
         public_read_include.clear();
     }
-    server.state.mode.store(3, Ordering::SeqCst);
+    server.s3.set_fault(Fault::WritesDenied);
     server.config.remove_local_after_upload = true;
     let source = fixture();
     let (_tx, rx) = watch::channel(false);
@@ -93,20 +106,12 @@ async fn s3_public_read_rules_apply_to_uploads_and_markers() {
         .await
         .is_err());
     assert!(source.path().exists());
-    assert!(server
-        .state
-        .acls
-        .lock()
-        .unwrap()
-        .values()
-        .all(|acl| acl.as_deref() == Some("public-read")));
-    assert!(!server
-        .state
-        .objects
-        .lock()
-        .unwrap()
-        .keys()
-        .any(|key| key.ends_with("complete.json")));
+    assert!(server.s3.writes() > 0);
+    for request in server.s3.requests() {
+        let created = request.method == "PUT";
+        assert!(!created || request.header("x-amz-acl") == Some("public-read"));
+    }
+    assert!(server.s3.names().is_empty());
 }
 
 #[tokio::test]
@@ -131,16 +136,29 @@ async fn s3_write_options_reach_put_multipart_and_completion_markers() {
         .publish(source.path(), Region::Jp, rx)
         .await
         .unwrap();
-    let headers = server.state.write_headers.lock().unwrap();
-    assert!(headers.iter().any(|(query, ..)| query.contains("uploads")));
-    assert!(headers.iter().any(|(query, ..)| query.is_empty()));
-    assert!(headers.len() >= 3);
-    for (_, class, encryption, key) in headers.iter() {
-        assert_eq!(class, "STANDARD_IA");
-        assert_eq!(encryption, "aws:kms");
-        assert_eq!(key, "alias/synthetic-key");
+    let names = server.s3.names();
+    let creations: Vec<_> = names
+        .iter()
+        .map(|name| server.s3.creation(name).unwrap())
+        .collect();
+    assert!(creations
+        .iter()
+        .any(|request| request.query.contains("uploads")));
+    assert!(creations.iter().any(|request| request.query.is_empty()));
+    assert!(creations.len() >= 3);
+    for request in &creations {
+        for (name, value) in [
+            ("x-amz-storage-class", "STANDARD_IA"),
+            ("x-amz-server-side-encryption", "aws:kms"),
+            (
+                "x-amz-server-side-encryption-aws-kms-key-id",
+                "alias/synthetic-key",
+            ),
+        ] {
+            assert_eq!(request.header(name), Some(value));
+        }
     }
-    assert!(!server.state.unsigned.load(Ordering::SeqCst));
+    assert_eq!(server.s3.rejected(), 0);
     std::env::remove_var(env);
 }
 
@@ -180,7 +198,7 @@ fn s3_write_options_reject_bad_policy_without_echoing_values() {
 #[tokio::test]
 async fn s3_crc32c_and_requester_pays_cover_parts_markers_and_readback() {
     // Independent standard CRC32C check vector: 123456789 -> e3069283.
-    assert_eq!(crc32c_reference(b"123456789"), "4waSgw==");
+    assert_eq!(crc32c(b"123456789"), "4waSgw==");
     let source = large_source();
     let mut server = server().await;
     if let Backend::S3 {
@@ -199,23 +217,19 @@ async fn s3_crc32c_and_requester_pays_cover_parts_markers_and_readback() {
         .await
         .unwrap();
     assert!(publication.files >= 3);
-    let checksums = server.state.checksums.lock().unwrap();
-    assert!(checksums.iter().any(|(_, q, _)| q.contains("partNumber=")));
-    assert!(checksums
+    let requests = server.s3.requests();
+    let checksums: Vec<_> = requests
         .iter()
-        .any(|(p, _, _)| p.ends_with("complete.json")));
-    assert!(checksums
-        .iter()
-        .any(|(p, _, _)| p.ends_with("summary.json")));
-    let headers = server.state.payer_headers.lock().unwrap();
-    assert!(headers
-        .iter()
-        .any(|(method, payer)| method == "GET" && *payer));
-    assert!(headers
-        .iter()
-        .any(|(method, payer)| method == "PUT" && *payer));
-    assert!(headers.iter().all(|(_, payer)| *payer));
-    assert!(!server.state.unsigned.load(Ordering::SeqCst));
+        .filter(|request| request.header("x-amz-checksum-crc32c").is_some())
+        .collect();
+    assert!(checksums.iter().any(|r| r.query.contains("partNumber=")));
+    assert!(checksums.iter().any(|r| r.path.ends_with("complete.json")));
+    assert!(checksums.iter().any(|r| r.path.ends_with("summary.json")));
+    for method in ["GET", "PUT"] {
+        assert!(requests.iter().any(|request| request.method == method));
+    }
+    assert!(requests.iter().all(paid));
+    assert_eq!(server.s3.rejected(), 0);
 }
 
 #[test]
@@ -240,15 +254,10 @@ async fn s3_requester_policy_defaults_off_and_denied_readback_preserves_exports(
         .publish(source.path(), Region::Jp, rx.clone())
         .await
         .unwrap();
-    assert!(server
-        .state
-        .payer_headers
-        .lock()
-        .unwrap()
-        .iter()
-        .all(|(_, payer)| !payer));
-    assert!(server.state.checksums.lock().unwrap().is_empty());
-    server.state.payer_headers.lock().unwrap().clear();
+    let first = server.s3.requests();
+    assert!(!first.iter().any(paid));
+    let checksum = "x-amz-checksum-crc32c";
+    assert!(first.iter().all(|r| r.header(checksum).is_none()));
     if let Backend::S3 {
         request_payer,
         write_options,
@@ -259,20 +268,15 @@ async fn s3_requester_policy_defaults_off_and_denied_readback_preserves_exports(
         write_options.checksum_algorithm = Some("crc32c".into());
     }
     server.config.remove_local_after_upload = true;
-    server.state.mode.store(6, Ordering::SeqCst);
+    server.s3.set_fault(Fault::ReadsDenied);
     assert!(server
         .config
         .publish(source.path(), Region::Jp, rx)
         .await
         .is_err());
     assert!(source.path().join("summary.json").is_file());
-    assert!(server
-        .state
-        .payer_headers
-        .lock()
-        .unwrap()
-        .iter()
-        .all(|(_, payer)| *payer));
+    let requests = server.s3.requests().split_off(first.len());
+    assert!(!requests.is_empty() && requests.iter().all(paid));
 }
 
 #[tokio::test]
@@ -293,21 +297,23 @@ async fn s3_customer_key_reaches_multipart_and_verification_without_receipt_leak
         .publish(source.path(), Region::Jp, rx)
         .await
         .unwrap();
-    assert!(server.state.multipart_puts.load(Ordering::SeqCst) >= 2);
-    let headers = server.state.customer_headers.lock().unwrap();
-    assert!(headers.iter().any(|(method, ..)| method == "GET"));
-    assert!(headers.iter().any(|(method, ..)| method == "PUT"));
-    assert!(headers.iter().any(|(method, ..)| method == "POST"));
-    for (_, algorithm, key, digest) in headers.iter() {
-        assert_eq!(algorithm, "AES256");
-        assert_eq!(key, encoded);
-        assert_eq!(digest, md5);
+    assert!(server.s3.part_writes() >= 2);
+    let requests = server.s3.requests();
+    for method in ["GET", "PUT", "POST"] {
+        assert!(requests.iter().any(|request| request.method == method));
+    }
+    for request in &requests {
+        for (name, value) in [("algorithm", "AES256"), ("key", encoded), ("key-md5", md5)] {
+            let name = format!("x-amz-server-side-encryption-customer-{name}");
+            assert_eq!(request.header(&name), Some(value));
+        }
     }
     let receipt = sonic_rs::to_string(&publication).unwrap();
     assert!(!receipt.contains(encoded) && !receipt.contains(&env));
-    for (path, bytes) in server.state.objects.lock().unwrap().iter() {
-        if path.ends_with(".json") {
-            assert!(!String::from_utf8_lossy(bytes).contains(encoded));
+    for name in server.s3.names() {
+        if name.ends_with(".json") {
+            let bytes = server.s3.object(&name).unwrap();
+            assert!(!String::from_utf8_lossy(&bytes).contains(encoded));
         }
     }
     std::env::remove_var(env);
@@ -401,22 +407,15 @@ async fn s3_default_acl_policies_reach_objects_multipart_and_markers_with_exclus
             };
             let key = format!("/synthetic-bucket/{}/{file}", result.providers[0].prefix);
             assert_eq!(
-                server
-                    .state
-                    .acls
-                    .lock()
-                    .unwrap()
-                    .get(&key)
-                    .unwrap()
-                    .as_deref(),
+                self::acl(&server.s3, &key).as_deref(),
                 Some(expected),
                 "ACL {acl}, file {file}"
             );
         }
         if acl == "bucket-owner-full-control" {
-            assert!(server.state.multipart_puts.load(Ordering::SeqCst) >= 2);
+            assert!(server.s3.part_writes() >= 2);
         }
-        assert!(!server.state.unsigned.load(Ordering::SeqCst));
+        assert_eq!(server.s3.rejected(), 0);
     }
 }
 
@@ -440,7 +439,7 @@ async fn s3_default_acl_rejects_unknown_values_and_preserves_source_on_backend_d
         write_options.default_acl = Some("bucket-owner-full-control".into());
     }
     server.config.remove_local_after_upload = true;
-    server.state.mode.store(3, Ordering::SeqCst);
+    server.s3.set_fault(Fault::WritesDenied);
     let (_tx, rx) = watch::channel(false);
     assert!(server
         .config
@@ -448,18 +447,10 @@ async fn s3_default_acl_rejects_unknown_values_and_preserves_source_on_backend_d
         .await
         .is_err());
     assert!(source.path().join("summary.json").is_file());
-    assert!(server
-        .state
-        .acls
-        .lock()
-        .unwrap()
-        .values()
-        .all(|acl| acl.as_deref() == Some("bucket-owner-full-control")));
-    assert!(!server
-        .state
-        .objects
-        .lock()
-        .unwrap()
-        .keys()
-        .any(|k| k.ends_with("complete.json")));
+    assert!(server.s3.writes() > 0);
+    for request in server.s3.requests() {
+        let created = request.method == "PUT";
+        assert!(!created || request.header("x-amz-acl") == Some("bucket-owner-full-control"));
+    }
+    assert!(server.s3.names().is_empty());
 }

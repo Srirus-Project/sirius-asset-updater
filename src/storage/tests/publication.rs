@@ -44,7 +44,7 @@ async fn multiple_destinations_must_pass_before_markers_or_cleanup() {
         .providers
         .insert(0, local(local_root.path().into()));
     server.config.remove_local_after_upload = true;
-    server.state.mode.store(3, Ordering::SeqCst);
+    server.s3.set_fault(Fault::WritesDenied);
     let (_tx, rx) = watch::channel(false);
     assert!(server
         .config
@@ -68,7 +68,7 @@ async fn upload_progress_counts_only_verified_objects_and_all_destinations() {
     let source = fixture();
     let mut server = server().await;
     server.config.concurrency = 1;
-    server.state.mode.store(8, Ordering::SeqCst);
+    server.s3.set_fault(Fault::LaterWritesHeld);
     let mut second = server.config.providers[0].clone();
     second.name = "second".into();
     second.prefix = "backup".into();
@@ -95,8 +95,7 @@ async fn upload_progress_counts_only_verified_objects_and_all_destinations() {
     assert_eq!(partial.phase, "publish_upload_1_of_2");
     assert_eq!(partial.total, 6);
     assert!(partial.bytes > 0);
-    server.state.mode.store(0, Ordering::SeqCst);
-    server.state.gate.notify_waiters();
+    server.s3.clear_fault();
     let publication = tokio::time::timeout(Duration::from_secs(5), work)
         .await
         .unwrap()
@@ -109,7 +108,7 @@ async fn upload_progress_counts_only_verified_objects_and_all_destinations() {
 
     let mut server = self::server().await;
     server.config.concurrency = 1;
-    server.state.mode.store(2, Ordering::SeqCst); // Corrupt read-back must not count as success.
+    server.s3.set_fault(Fault::ReadsCorrupted); // Corrupt read-back must not count as success.
     let (_stop_tx, stop_rx) = watch::channel(false);
     let (progress_tx, progress_rx) = watch::channel(UploadProgress::default());
     assert!(server
@@ -133,17 +132,12 @@ async fn publication_layout_objects_and_markers_carry_content_types() {
         .await
         .unwrap();
     let prefix = &result.providers[0].prefix;
-    let types = server.state.content_types.lock().unwrap();
-    assert_eq!(
-        types
-            .get(&format!("/synthetic-bucket/{prefix}/complete.json"))
-            .map(String::as_str),
-        Some("application/json")
-    );
-    assert_eq!(
-        types
-            .get(&format!("/synthetic-bucket/{prefix}/00000/payload.bin"))
-            .map(String::as_str),
-        Some("application/octet-stream")
-    );
+    for (file, expected) in [
+        ("complete.json", "application/json"),
+        ("00000/payload.bin", "application/octet-stream"),
+    ] {
+        let name = format!("/synthetic-bucket/{prefix}/{file}");
+        let creation = server.s3.creation(&name).unwrap();
+        assert_eq!(creation.header("content-type"), Some(expected), "{file}");
+    }
 }

@@ -1,25 +1,19 @@
 use super::*;
-use axum::Router;
+use sirius_asset_testkit::sts::{self, Sts};
 
 #[tokio::test]
 async fn s3_assume_role_publishes_with_temporary_keys_and_bounds_stalled_acquisition() {
     for stalled in [false, true] {
-        let hits = Arc::new(AtomicUsize::new(0));
-        let app = Router::new().fallback({ let hits = hits.clone(); move |headers: axum::http::HeaderMap| { let hits = hits.clone(); async move {
-            assert!(headers["authorization"].to_str().unwrap().contains("Credential=synthetic-access/"));
-            hits.fetch_add(1, Ordering::SeqCst);
-            if stalled { tokio::time::sleep(Duration::from_secs(30)).await; }
-            let expiration = (chrono::Utc::now() + chrono::Duration::hours(1)).to_rfc3339();
-            format!("<AssumeRoleResponse><AssumeRoleResult><Credentials><AccessKeyId>ASIAFIXTURE1234567</AccessKeyId><SecretAccessKey>synthetic-role-secret</SecretAccessKey><SessionToken>synthetic-role-token</SessionToken><Expiration>{expiration}</Expiration></Credentials></AssumeRoleResult></AssumeRoleResponse>")
-        }}});
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let origin = format!("http://{}", listener.local_addr().unwrap());
-        let sts_task = tokio::spawn(async move {
-            axum::serve(listener, app).await.unwrap();
-        });
+        let sts = if stalled {
+            Sts::start_stalled().await
+        } else {
+            Sts::start().await
+        };
         let source = fixture();
         let mut storage = server().await;
-        storage.state.role_credentials.store(true, Ordering::SeqCst);
+        storage
+            .s3
+            .require(sts::ACCESS_KEY, Some(sts::SESSION_TOKEN));
         storage.config.attempts = 1;
         storage.config.object_timeout_seconds = if stalled { 1 } else { 5 };
         storage.config.remove_local_after_upload = stalled;
@@ -30,7 +24,7 @@ async fn s3_assume_role_publishes_with_temporary_keys_and_bounds_stalled_acquisi
                 session_name: "sirius-fixture".into(),
                 external_id_env: None,
                 duration_seconds: 3600,
-                test_endpoint: Some(origin),
+                test_endpoint: Some(sts.endpoint().into()),
             }));
         }
         let credential_root = tempfile::tempdir().unwrap();
@@ -59,7 +53,7 @@ async fn s3_assume_role_publishes_with_temporary_keys_and_bounds_stalled_acquisi
             }
         }
         storage.config.plan(Region::Jp).unwrap();
-        assert_eq!(hits.load(Ordering::SeqCst), 0);
+        assert!(sts.requests().is_empty());
         let (_tx, rx) = watch::channel(false);
         let result = tokio::time::timeout(
             Duration::from_secs(4),
@@ -69,15 +63,19 @@ async fn s3_assume_role_publishes_with_temporary_keys_and_bounds_stalled_acquisi
         .unwrap();
         if stalled {
             assert!(result.is_err());
-            assert!(storage.state.objects.lock().unwrap().is_empty());
+            assert!(storage.s3.names().is_empty());
             assert!(source.path().join("summary.json").is_file());
         } else {
             let receipt = sonic_rs::to_string(&result.unwrap()).unwrap();
             assert!(!receipt.contains("synthetic-role") && !receipt.contains("ASIAFIXTURE"));
-            assert_eq!(hits.load(Ordering::SeqCst), 1);
-            assert!(!storage.state.unsigned.load(Ordering::SeqCst));
+            assert_eq!(sts.requests().len(), 1);
+            let authorization = sts.requests()[0]
+                .header("authorization")
+                .unwrap()
+                .to_owned();
+            assert!(authorization.contains("Credential=synthetic-access/"));
+            assert_eq!(storage.s3.rejected(), 0);
         }
-        sts_task.abort();
     }
 }
 
@@ -114,12 +112,12 @@ async fn s3_shared_file_publication_selects_explicit_profile_and_rejects_mixed_s
         .publish(source.path(), Region::Jp, rx)
         .await
         .unwrap();
-    assert!(!server.state.unsigned.load(Ordering::SeqCst));
+    assert_eq!(server.s3.rejected(), 0);
     if let Backend::S3 {
         access_key_id_env, ..
     } = &mut server.config.providers[0].backend
     {
-        *access_key_id_env = server.env[0].clone();
+        *access_key_id_env = server.env[0].name().into();
     }
     assert!(server.config.validate().is_err());
 }

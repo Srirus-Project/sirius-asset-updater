@@ -84,7 +84,7 @@ async fn s3_address_style_changes_signed_request_and_preserves_legacy_default() 
         assert!(signature.contains("/test-region/s3/aws4_request"));
         assert!(signature.contains("host"));
     }
-    let yaml = format!("type: s3\nendpoint: https://objects.example\nbucket: synthetic-bucket\nregion: test-region\naccess_key_id_env: {}\nsecret_access_key_env: {}\n", server.env[0], server.env[1]);
+    let yaml = format!("type: s3\nendpoint: https://objects.example\nbucket: synthetic-bucket\nregion: test-region\naccess_key_id_env: {}\nsecret_access_key_env: {}\n", server.env[0].name(), server.env[1].name());
     let legacy: Backend = yaml_serde::from_str(&yaml).unwrap();
     assert!(matches!(
         legacy,
@@ -218,10 +218,10 @@ async fn storage_region_templates_match_preview_and_actual_local_and_s3_publicat
             region.name(),
             published.providers[0].prefix
         );
-        assert!(server.state.objects.lock().unwrap().contains_key(&key));
+        assert!(server.s3.object(&key).is_some());
     }
     assert!(!destination.path().join("{region}").exists());
-    assert!(!server.state.unsigned.load(Ordering::SeqCst));
+    assert_eq!(server.s3.rejected(), 0);
     assert!(local_config.plan(Region::Cn).is_err());
     let source = fixture();
     let (_tx, rx) = watch::channel(false);
@@ -294,5 +294,5 @@ async fn storage_region_templates_do_not_expand_credentials_or_bypass_overlap_ch
         *access_key_id_env = "SIRIUS_{region}_STORAGE_KEY".into();
     }
     assert!(server.config.validate().is_err());
-    assert!(server.state.objects.lock().unwrap().is_empty());
+    assert!(server.s3.names().is_empty());
 }

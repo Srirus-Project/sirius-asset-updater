@@ -223,20 +223,20 @@ async fn stable_layout_over_s3_treats_a_missing_manifest_as_first_publication() 
         .unwrap();
     assert_eq!(result.providers[0].stable.unwrap().uploaded, 5);
     {
-        let objects = server.state.objects.lock().unwrap();
+        let objects = server.s3.names();
         for key in [
             "/synthetic-bucket/hk/adv/chat/back.png",
             "/synthetic-bucket/hk/cri/sound/voice/voice_001.wav",
             "/synthetic-bucket/hk/_sirius/files.jsonl",
             "/synthetic-bucket/hk/_sirius/version.json",
         ] {
-            assert!(objects.contains_key(key), "{key}");
+            assert!(objects.iter().any(|name| name == key), "{key}");
         }
         assert!(!objects
-            .keys()
+            .iter()
             .any(|k| k.contains("/publications/") || k.ends_with("complete.json")));
     }
-    let puts = server.state.puts.load(Ordering::SeqCst);
+    let puts = server.s3.writes();
     let result = server
         .config
         .publish(source.path(), Region::Hk, rx)
@@ -244,7 +244,7 @@ async fn stable_layout_over_s3_treats_a_missing_manifest_as_first_publication() 
         .unwrap();
     assert_eq!(result.providers[0].stable.unwrap().uploaded, 0);
     // Only the manifest, summary and version objects are rewritten.
-    assert_eq!(server.state.puts.load(Ordering::SeqCst) - puts, 3);
+    assert_eq!(server.s3.writes() - puts, 3);
 }
 
 #[tokio::test]
@@ -260,7 +260,6 @@ async fn uploads_carry_content_types_and_old_manifests_are_republished_once() {
         .await
         .unwrap();
     {
-        let types = server.state.content_types.lock().unwrap();
         for (key, expected) in [
             ("/synthetic-bucket/hk/adv/chat/back.png", "image/png"),
             (
@@ -280,16 +279,15 @@ async fn uploads_carry_content_types_and_old_manifests_are_republished_once() {
                 "application/json",
             ),
         ] {
-            assert_eq!(types.get(key).map(String::as_str), Some(expected), "{key}");
+            let creation = server.s3.creation(key).unwrap();
+            assert_eq!(creation.header("content-type"), Some(expected), "{key}");
         }
     }
     // A manifest from 1.2.3 has no content types: every object is uploaded again, once.
     {
-        let mut objects = server.state.objects.lock().unwrap();
-        let manifest = objects
-            .get_mut("/synthetic-bucket/hk/_sirius/files.jsonl")
-            .unwrap();
-        let old: Vec<u8> = String::from_utf8(manifest.clone())
+        let name = "/synthetic-bucket/hk/_sirius/files.jsonl";
+        let manifest = server.s3.object(name).unwrap();
+        let old = std::str::from_utf8(&manifest)
             .unwrap()
             .lines()
             .map(|line| {
@@ -297,9 +295,8 @@ async fn uploads_carry_content_types_and_old_manifests_are_republished_once() {
                 let end = start + line[start + 17..].find('"').unwrap() + 18;
                 format!("{}{}\n", &line[..start], &line[end..])
             })
-            .collect::<String>()
-            .into_bytes();
-        *manifest = old;
+            .collect::<String>();
+        server.s3.put(name, old);
     }
     let result = server
         .config
@@ -332,7 +329,8 @@ async fn stable_publication_uploads_prunes_and_then_writes_its_state_files_in_or
         "PUT /synthetic-bucket/hk/_sirius/summary.json",
         "PUT /synthetic-bucket/hk/_sirius/version.json",
     ];
-    let mutations = std::mem::take(&mut *server.state.mutations.lock().unwrap());
+    let mutations = server.s3.changes();
+    let earlier = mutations.len();
     assert_eq!(mutations.len(), 5 + state.len());
     assert_eq!(mutations[5..], state);
 
@@ -343,7 +341,7 @@ async fn stable_publication_uploads_prunes_and_then_writes_its_state_files_in_or
         .publish(second.path(), Region::Hk, rx)
         .await
         .unwrap();
-    let mutations = server.state.mutations.lock().unwrap();
+    let mutations = server.s3.changes().split_off(earlier);
     assert_eq!(
         mutations[..2],
         [

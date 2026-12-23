@@ -1,14 +1,8 @@
 use super::*;
 use crate::Error;
 use sha2::{Digest, Sha256};
-use std::{
-    path::Path,
-    sync::{
-        atomic::{AtomicUsize, Ordering},
-        Arc,
-    },
-    time::Duration,
-};
+use sirius_asset_testkit::s3::Fault;
+use std::{path::Path, sync::Arc, time::Duration};
 use tokio::sync::watch;
 
 mod credentials;
