@@ -1,11 +1,7 @@
 use super::*;
-use axum::{body::Body, extract::State, http::header, response::Response, Router};
-use std::{
-    collections::HashMap,
-    sync::{
-        atomic::{AtomicBool, AtomicUsize, Ordering},
-        Arc, Mutex,
-    },
+use sirius_asset_testkit::{
+    env::Variable,
+    s3::{self, Fault, ACCESS_KEY, SECRET_KEY},
 };
 
 fn vars(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -15,103 +11,36 @@ fn vars(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
         .collect()
 }
 const EXAMPLE: &str = include_str!("../sirius-asset-config.example.yaml");
-const ACCESS: &str = "synthetic-config-access";
-const SECRET: &str = "synthetic-config-secret-value";
 
-#[derive(Default)]
-struct Fake {
-    objects: Mutex<HashMap<String, Vec<u8>>>,
-    stall: AtomicBool,
-    requests: AtomicUsize,
-    unsigned: AtomicBool,
-}
-async fn handle(State(state): State<Arc<Fake>>, request: axum::extract::Request) -> Response {
-    state.requests.fetch_add(1, Ordering::SeqCst);
-    if state.stall.load(Ordering::SeqCst) {
-        std::future::pending::<()>().await;
-    }
-    if !request
-        .headers()
-        .get(header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-        .is_some_and(|v| v.starts_with(&format!("AWS4-HMAC-SHA256 Credential={ACCESS}/")))
-    {
-        state.unsigned.store(true, Ordering::SeqCst);
-        return Response::builder()
-            .status(403)
-            .body(Body::from("<Error><Code>AccessDenied</Code></Error>"))
-            .unwrap();
-    }
-    let objects = state.objects.lock().unwrap();
-    let Some(data) = objects.get(request.uri().path()) else {
-        return Response::builder().status(404).body(Body::empty()).unwrap();
-    };
-    if request.method() == "HEAD" {
-        return Response::builder()
-            .header(header::CONTENT_LENGTH, data.len())
-            .body(Body::empty())
-            .unwrap();
-    }
-    if let Some(range) = request.headers().get(header::RANGE) {
-        let range = range.to_str().unwrap().strip_prefix("bytes=").unwrap();
-        let (a, b) = range.split_once('-').unwrap();
-        let (a, b): (usize, usize) = (a.parse().unwrap(), b.parse().unwrap());
-        return Response::builder()
-            .status(206)
-            .header(
-                header::CONTENT_RANGE,
-                format!("bytes {a}-{b}/{}", data.len()),
-            )
-            .body(Body::from(data[a..=b].to_vec()))
-            .unwrap();
-    }
-    Response::builder().body(Body::from(data.clone())).unwrap()
-}
 struct S3 {
-    state: Arc<Fake>,
+    server: s3::S3,
     vars: Vec<(String, String)>,
-    task: tokio::task::JoinHandle<()>,
-    env: [String; 2],
-}
-impl Drop for S3 {
-    fn drop(&mut self) {
-        self.task.abort();
-        for name in &self.env {
-            std::env::remove_var(name);
-        }
-    }
+    env: [Variable; 2],
 }
 async fn s3(key: &str) -> S3 {
-    let state = Arc::new(Fake::default());
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let endpoint = format!("http://{}", listener.local_addr().unwrap());
-    let router = Router::new()
-        .fallback(axum::routing::any(handle))
-        .with_state(state.clone());
-    let task = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+    let server = s3::S3::start().await;
     let env = [
-        format!("SIRIUS_CONFIG_ACCESS_{}", uuid::Uuid::new_v4().simple()),
-        format!("SIRIUS_CONFIG_SECRET_{}", uuid::Uuid::new_v4().simple()),
+        Variable::new("CONFIG_ACCESS", ACCESS_KEY),
+        Variable::new("CONFIG_SECRET", SECRET_KEY),
     ];
-    std::env::set_var(&env[0], ACCESS);
-    std::env::set_var(&env[1], SECRET);
     let vars = vars(&[
         (URI_ENV, &format!("opendal://s3/{key}")),
-        ("SIRIUS_ASSET_CONFIG_SOURCE__S3__ENDPOINT", &endpoint),
+        (
+            "SIRIUS_ASSET_CONFIG_SOURCE__S3__ENDPOINT",
+            server.endpoint(),
+        ),
         ("SIRIUS_ASSET_CONFIG_SOURCE__S3__BUCKET", "config-bucket"),
         ("SIRIUS_ASSET_CONFIG_SOURCE__S3__REGION", "test-region"),
-        ("SIRIUS_ASSET_CONFIG_SOURCE__S3__ACCESS_KEY_ID_ENV", &env[0]),
+        (
+            "SIRIUS_ASSET_CONFIG_SOURCE__S3__ACCESS_KEY_ID_ENV",
+            env[0].name(),
+        ),
         (
             "SIRIUS_ASSET_CONFIG_SOURCE__S3__SECRET_ACCESS_KEY_ENV",
-            &env[1],
+            env[1].name(),
         ),
     ]);
-    S3 {
-        state,
-        vars,
-        task,
-        env,
-    }
+    S3 { server, vars, env }
 }
 fn fs_vars(root: &std::path::Path, key: &str) -> Vec<(String, String)> {
     vars(&[
@@ -156,13 +85,10 @@ async fn fs_source_loads_download_config_and_applies_overrides_after_fetch() {
 #[tokio::test]
 async fn s3_source_signs_with_referenced_credentials_and_reads_snapshot() {
     let server = s3("configs/jp.yaml").await;
-    server.state.objects.lock().unwrap().insert(
-        "/config-bucket/configs/jp.yaml".into(),
-        EXAMPLE.as_bytes().to_vec(),
-    );
+    server.server.put("/config-bucket/configs/jp.yaml", EXAMPLE);
     let text = read_with(&server.vars).await.unwrap();
     assert_eq!(text, EXAMPLE);
-    assert!(!server.state.unsigned.load(Ordering::SeqCst));
+    assert_eq!(server.server.rejected(), 0);
     let config: crate::Config = load_with(&with(
         server.vars.clone(),
         &[("SIRIUS_ASSET__OUTPUT", "/srv/s3-output")],
@@ -201,8 +127,8 @@ async fn size_limit_missing_object_directory_and_encoding_fail_closed() {
     assert!(matches!(read("latin1.yaml").await, Err(Error::Config)));
 
     let server = s3("absent.yaml").await;
-    server.state.objects.lock().unwrap().insert(
-        "/config-bucket/huge.yaml".into(),
+    server.server.put(
+        "/config-bucket/huge.yaml",
         vec![b'#'; MAX_BYTES as usize + 1],
     );
     assert!(matches!(
@@ -227,7 +153,7 @@ async fn read_with_owned(vars: Vec<(String, String)>) -> Result<String, Error> {
 #[tokio::test]
 async fn stalled_remote_source_is_bounded_by_timeout() {
     let server = s3("configs/jp.yaml").await;
-    server.state.stall.store(true, Ordering::SeqCst);
+    server.server.set_fault(Fault::AllHeld);
     let vars = with(
         server.vars.clone(),
         &[("SIRIUS_ASSET_CONFIG_SOURCE__TIMEOUT_SECONDS", "1")],
@@ -235,7 +161,7 @@ async fn stalled_remote_source_is_bounded_by_timeout() {
     let started = std::time::Instant::now();
     assert!(matches!(read_with(&vars).await, Err(Error::Transport)));
     assert!(started.elapsed() < std::time::Duration::from_secs(5));
-    assert!(server.state.requests.load(Ordering::SeqCst) >= 1);
+    assert!(!server.server.requests().is_empty());
 }
 
 #[test]
@@ -353,10 +279,10 @@ async fn errors_never_leak_uri_key_endpoint_or_credentials() {
     // Missing object.
     texts.push(read_with(&server.vars).await.unwrap_err().to_string());
     // Wrong credentials are refused by the server.
-    std::env::set_var(&server.env[0], "wrong-access-key-id");
+    server.env[0].set("wrong-access-key-id");
     texts.push(read_with(&server.vars).await.unwrap_err().to_string());
     // Unset credential reference.
-    std::env::remove_var(&server.env[1]);
+    server.env[1].unset();
     let error = read_with(&server.vars).await.unwrap_err();
     assert!(matches!(error, Error::Secret));
     texts.push(error.to_string());
@@ -381,13 +307,13 @@ async fn errors_never_leak_uri_key_endpoint_or_credentials() {
             "secret-path",
             "very-secret",
             "AKIAEXAMPLE",
-            SECRET,
-            ACCESS,
+            SECRET_KEY,
+            ACCESS_KEY,
             "wrong-access",
             &endpoint,
             "config-bucket",
-            &server.env[0],
-            &server.env[1],
+            server.env[0].name(),
+            server.env[1].name(),
         ] {
             assert!(!text.contains(needle), "{text:?} leaks {needle:?}");
         }
