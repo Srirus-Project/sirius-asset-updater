@@ -1,8 +1,9 @@
 //! The `serve` command: one listener, the workers behind it and an orderly end of both.
-use super::{cancelled, config::ServiceConfig, engine::Service};
+use super::config::ServiceConfig;
 use crate::{
     config_env::{load, Document},
     server::{serve, TlsConfig},
+    service::{cancelled, engine::Service},
     Error,
 };
 use std::path::Path;

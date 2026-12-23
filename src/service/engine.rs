@@ -1,7 +1,7 @@
 //! The opened service: its ledger, its limits and what its parts share while it runs.
 use super::{
     completion::{self, Notifier},
-    config::ServiceConfig,
+    http::ServiceConfig,
     profiles,
 };
 use crate::{

@@ -1,6 +1,8 @@
 //! The service document: its settings, their defaults and the checks that need nothing else.
-use super::{completion, profiles::Profile};
-use crate::Error;
+use crate::{
+    service::{completion, profiles::Profile},
+    Error,
+};
 use serde::Deserialize;
 use std::{collections::BTreeMap, net::SocketAddr, path::PathBuf};
 
@@ -60,7 +62,7 @@ fn timeout() -> u64 {
 }
 impl ServiceConfig {
     /// Everything that can be judged without a file, a secret or a profile document.
-    pub(super) fn validate(&self) -> Result<(), Error> {
+    pub(in crate::service) fn validate(&self) -> Result<(), Error> {
         if let Some(log) = &self.logging {
             log.validate().map_err(|_| Error::Config)?;
         }
@@ -87,7 +89,7 @@ impl ServiceConfig {
         Ok(())
     }
     /// The bearer token clients must present.
-    pub(super) fn token(&self) -> Result<String, Error> {
+    pub(in crate::service) fn token(&self) -> Result<String, Error> {
         let token = std::env::var(&self.token_env).map_err(|_| Error::Secret)?;
         if token.trim().is_empty() || token.contains(['\r', '\n']) {
             return Err(Error::Config);
