@@ -7,11 +7,9 @@ use rsmpeg::ffi;
 
 use super::MediaError;
 
+use super::container::drain_encoder;
 use super::error::{check, ffmpeg_error, media_error};
 use super::raii::{ChannelLayout, Frame, SwrContext};
-// The codec choice, the loader guard and the encoder drain live with the
-// transcode drivers; audio encoding calls into them rather than the reverse.
-use super::drain_encoder;
 
 pub(super) unsafe fn resample_audio_frame(
     encoder_ctx: *mut ffi::AVCodecContext,

@@ -14,8 +14,7 @@ use rsmpeg::ffi;
 
 use super::MediaError;
 
-use super::error::{cstring, media_error};
-use super::AVERROR_EOF;
+use super::error::{cstring, media_error, AVERROR_EOF};
 
 pub(super) struct CustomAvio<'a> {
     pub(super) ctx: *mut ffi::AVIOContext,

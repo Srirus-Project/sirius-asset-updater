@@ -9,7 +9,19 @@ use std::path::Path;
 
 use rsmpeg::ffi;
 
-use super::MediaError;
+pub(super) const AVERROR_EOF: i32 = -541_478_725;
+
+pub(super) const AVERROR_EAGAIN: i32 = -(ffi::EAGAIN as i32);
+
+#[derive(Debug, thiserror::Error)]
+pub enum MediaError {
+    #[error("media conversion cancelled")]
+    Cancelled,
+    #[error("media conversion deadline exceeded")]
+    Timeout,
+    #[error("{message}")]
+    Media { message: String },
+}
 
 pub(super) fn valid_rational(value: ffi::AVRational) -> Option<ffi::AVRational> {
     (value.num > 0 && value.den > 0).then_some(value)
@@ -78,11 +90,11 @@ mod tests {
         assert!(check(0, "noop").is_ok());
         assert!(check(1, "positive returns are success").is_ok());
 
-        let err = check(super::super::AVERROR_EOF, "avcodec_receive_frame").unwrap_err();
+        let err = check(AVERROR_EOF, "avcodec_receive_frame").unwrap_err();
         let message = err.to_string();
         assert!(message.contains("avcodec_receive_frame"), "{message}");
         assert!(
-            message.contains(&ffmpeg_error(super::super::AVERROR_EOF)),
+            message.contains(&ffmpeg_error(AVERROR_EOF)),
             "the FFmpeg reason must survive: {message}"
         );
     }
@@ -91,7 +103,7 @@ mod tests {
     /// or a panic.
     #[test]
     fn ffmpeg_error_always_produces_a_message() {
-        assert!(!ffmpeg_error(super::super::AVERROR_EOF).is_empty());
+        assert!(!ffmpeg_error(AVERROR_EOF).is_empty());
         assert!(!ffmpeg_error(i32::MIN + 1).is_empty());
     }
 

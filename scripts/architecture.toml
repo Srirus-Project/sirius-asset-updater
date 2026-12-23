@@ -102,6 +102,3 @@ literal_targets = ["root"]
 # Events that still rely on the module path, per file.
 [exceptions.default_targets]
 "src/main.rs" = 1
-
-[exceptions.long_files]
-"src/media_ffi.rs" = 920
