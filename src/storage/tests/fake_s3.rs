@@ -16,6 +16,8 @@ use std::{
 #[derive(Default)]
 pub(super) struct Fake {
     pub(super) objects: Mutex<HashMap<String, Vec<u8>>>,
+    /// Method and key of every write and deletion, in the order of arrival.
+    pub(super) mutations: Mutex<Vec<String>>,
     pub(super) acls: Mutex<HashMap<String, Option<String>>>,
     pub(super) write_headers: Mutex<Vec<(String, String, String, String)>>,
     pub(super) content_types: Mutex<HashMap<String, String>>,
@@ -65,6 +67,10 @@ async fn handle(State(state): State<Arc<Fake>>, request: Request) -> Response {
         .map(|v| v.to_str().unwrap().to_owned());
     let key = request.uri().path().to_string();
     let query = request.uri().query().unwrap_or("").to_string();
+    if method != "GET" && method != "HEAD" {
+        let mutation = format!("{method} {key}");
+        state.mutations.lock().unwrap().push(mutation);
+    }
     let expected_auth = if state.role_credentials.load(Ordering::SeqCst) {
         if request
             .headers()

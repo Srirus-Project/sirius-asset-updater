@@ -314,3 +314,42 @@ async fn uploads_carry_content_types_and_old_manifests_are_republished_once() {
         .unwrap();
     assert_eq!(result.providers[0].stable.unwrap().uploaded, 0);
 }
+
+#[tokio::test]
+async fn stable_publication_uploads_prunes_and_then_writes_its_state_files_in_order() {
+    let mut server = server().await;
+    let provider = server.config.providers[0].clone();
+    server.config.providers[0] = stable(provider, true);
+    let first = stable_fixture(&stable_files(b"texture-v1", true));
+    let (_tx, rx) = watch::channel(false);
+    server
+        .config
+        .publish(first.path(), Region::Hk, rx.clone())
+        .await
+        .unwrap();
+    let state = [
+        "PUT /synthetic-bucket/hk/_sirius/files.jsonl",
+        "PUT /synthetic-bucket/hk/_sirius/summary.json",
+        "PUT /synthetic-bucket/hk/_sirius/version.json",
+    ];
+    let mutations = std::mem::take(&mut *server.state.mutations.lock().unwrap());
+    assert_eq!(mutations.len(), 5 + state.len());
+    assert_eq!(mutations[5..], state);
+
+    // One changed file and one resource less.
+    let second = stable_fixture(&stable_files(b"texture-v2", false));
+    server
+        .config
+        .publish(second.path(), Region::Hk, rx)
+        .await
+        .unwrap();
+    let mutations = server.state.mutations.lock().unwrap();
+    assert_eq!(
+        mutations[..2],
+        [
+            "PUT /synthetic-bucket/hk/adv/chat/back.png",
+            "DELETE /synthetic-bucket/hk/ui/extra.assets/gameobject/extra.json",
+        ]
+    );
+    assert_eq!(mutations[2..], state);
+}
