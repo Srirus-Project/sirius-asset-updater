@@ -1,4 +1,67 @@
-use super::{adx_layout, adx_mask::legacy_audio_mask, legacy_adx_stream, split_alpha_usm};
+use super::{
+    acb::Cue, adx_layout, adx_mask::legacy_audio_mask, demux, is_hca, legacy_adx_stream,
+    split_alpha_usm, waveform_extension, Acb, Codec, Container, CriError, Hca,
+};
+use crate::export::tests::{acb_with, synthetic_acb, MOVIE, MOVIE_KEY};
+
+#[test]
+fn containers_are_recognized_by_their_signature() {
+    assert_eq!(Container::of(&synthetic_acb(0)).unwrap(), Container::Acb);
+    assert_eq!(Container::of(MOVIE).unwrap(), Container::Usm);
+    for bytes in [&b""[..], b"@UT", b"HCA\0", b"RIFF"] {
+        assert_eq!(
+            Container::of(bytes).unwrap_err().to_string(),
+            "unknown CRI container"
+        );
+    }
+}
+
+#[test]
+fn acb_gives_its_waveforms_and_the_cues_that_play_them() {
+    let key = 0x12345678;
+    let mut acb = Acb::parse(&synthetic_acb(key)).unwrap();
+    let waveforms = acb.waveforms();
+    assert_eq!(waveforms.len(), 1);
+    let cues: Vec<_> = acb.cues(waveforms[0]).collect();
+    assert!(matches!(
+        cues[..],
+        [Cue {
+            name: "../../unsafe-cue",
+            id: 0,
+            ..
+        }]
+    ));
+    let bytes = acb.read(waveforms[0]).unwrap();
+    assert!(is_hca(&bytes));
+    let mut hca = Hca::open(bytes, key, acb.subkey()).unwrap();
+    let mut wav = Vec::new();
+    hca.write_wav(&mut wav).unwrap();
+    assert_eq!(wav.len(), 44 + 4096 * 2);
+    // Whole blocks: more than the samples that are left after the padding.
+    assert!(hca.pcm_bytes().unwrap() >= 4096 * 2);
+
+    let mut stored = Acb::parse(&acb_with("cue", b"opaque".to_vec())).unwrap();
+    let waveform = stored.waveforms()[0];
+    let bytes = stored.read(waveform).unwrap();
+    assert_eq!(bytes, b"opaque");
+    assert_eq!(waveform_extension(&bytes), "bin");
+    assert_eq!(waveform_extension(&[0x80, 0]), "adx");
+
+    let broken = Acb::parse(b"@UTF").err().unwrap();
+    assert!(matches!(broken, CriError::Decoder(_)));
+}
+
+#[test]
+fn movie_gives_its_streams_and_what_its_header_declares() {
+    let movie = demux(MOVIE, Some(MOVIE_KEY)).unwrap();
+    let codecs: Vec<_> = movie.streams.iter().map(|(codec, _)| *codec).collect();
+    assert_eq!(codecs, [Codec::Video("m2v"), Codec::Hca]);
+    assert!(is_hca(&movie.streams[1].1));
+    assert_eq!((movie.frames, movie.frame_rate), (Some(8), Some((25, 1))));
+    assert!(!movie.unnamed_audio);
+    assert!(demux(&MOVIE[..16], None).is_err());
+    assert!(split_alpha_usm(MOVIE).unwrap().is_none());
+}
 
 fn chunk(tag: &[u8; 4], payload: &[u8]) -> Vec<u8> {
     let mut bytes = vec![0; 32];

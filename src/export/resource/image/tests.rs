@@ -162,16 +162,17 @@ fn texture_arrays_preserve_each_layer_across_image_renditions() {
                 hex::encode(Sha256::digest(fs::read(&path).unwrap()))
             );
             let raw = root.path().join(format!("{name}.rgba"));
-            cfg.ffmpeg(&[
-                "-i".into(),
-                path.into_os_string(),
-                "-f".into(),
-                "rawvideo".into(),
-                "-pix_fmt".into(),
-                "rgba".into(),
-                raw.as_os_str().to_owned(),
-            ])
-            .unwrap();
+            cfg.media()
+                .run(&[
+                    "-i".into(),
+                    path.into_os_string(),
+                    "-f".into(),
+                    "rawvideo".into(),
+                    "-pix_fmt".into(),
+                    "rgba".into(),
+                    raw.as_os_str().to_owned(),
+                ])
+                .unwrap();
             assert_eq!(fs::read(raw).unwrap(), expected);
         }
     }
@@ -308,16 +309,17 @@ fn all_image_rendition_sets_export_and_decode_with_independent_ffmpeg() {
             let raw = root
                 .path()
                 .join(format!("decoded-{mask}-{}.rgba", record.path));
-            cfg.ffmpeg(&[
-                "-i".into(),
-                out.join(&record.path).into_os_string(),
-                "-f".into(),
-                "rawvideo".into(),
-                "-pix_fmt".into(),
-                "rgba".into(),
-                raw.as_os_str().to_owned(),
-            ])
-            .unwrap();
+            cfg.media()
+                .run(&[
+                    "-i".into(),
+                    out.join(&record.path).into_os_string(),
+                    "-f".into(),
+                    "rawvideo".into(),
+                    "-pix_fmt".into(),
+                    "rgba".into(),
+                    raw.as_os_str().to_owned(),
+                ])
+                .unwrap();
             let actual = fs::read(raw).unwrap();
             assert_eq!(actual.len(), flipped.len());
             if record.kind == "image_jpeg" {

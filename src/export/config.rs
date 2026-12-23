@@ -73,13 +73,9 @@ pub struct ExportConfig {
     #[serde(default)]
     pub media_retry: crate::export_options::MediaRetry,
     #[serde(skip)]
-    pub(super) media_retries: std::sync::atomic::AtomicUsize,
+    pub(super) media_counters: super::media::Counters,
     #[serde(skip)]
     pub(super) cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    #[serde(skip)]
-    pub(super) ffi_conversions: std::sync::atomic::AtomicUsize,
-    #[serde(skip)]
-    pub(super) media_fallbacks: std::sync::atomic::AtomicUsize,
     #[serde(default)]
     pub ffmpeg: PathBuf,
     #[serde(default = "max_output")]
@@ -132,7 +128,7 @@ impl ExportConfig {
         self.stage_limits.validate()?;
         self.selection.validate()?;
         self.read_kinds.validate()?;
-        self.media_backend.validate()?;
+        super::media::Strategy::from(self.media_backend).validate()?;
         self.media_retry.validate()?;
         self.image.validate()?;
         if let Some(raw) = &self.raw_bundles {

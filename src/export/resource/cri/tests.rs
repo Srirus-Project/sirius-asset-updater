@@ -4,8 +4,8 @@ use crate::{
     export::{
         config::max_output,
         cri::tests::adx_fixture,
-        media::{mkv_mux_args, validate_wav},
-        recorder::{canonical_json, write_json},
+        media::validate_wav,
+        recorder::write_json,
         tests::{config, synthetic_acb},
         ExportSummary,
     },
@@ -245,37 +245,6 @@ fn wav_validation_rejects_truncation_and_bad_format() {
 }
 
 #[test]
-fn usm_outputs_are_reproducible_inputs() {
-    let args: Vec<String> = mkv_mux_args(
-        Path::new("v.m2v"),
-        Some(Path::new("a.wav")),
-        Some((30000, 1001)),
-        Path::new("movie.mkv"),
-    )
-    .into_iter()
-    .map(|a| a.to_string_lossy().into_owned())
-    .collect();
-    // The output side (after the inputs, before the file) is bit-exact.
-    let output = args.iter().rposition(|a| a == "-i").unwrap();
-    let tail = &args[output..];
-    assert!(tail
-        .windows(2)
-        .any(|w| w[0] == "-fflags" && w[1] == "+bitexact"));
-    assert!(tail.windows(2).any(|w| w[0] == "-c" && w[1] == "copy"));
-    assert_eq!(args.last().map(String::as_str), Some("movie.mkv"));
-    // Key order of hash-map rows does not change the metadata bytes.
-    let a: sonic_rs::Value =
-        sonic_rs::from_str(r#"{"b":1,"a":{"y":[{"q":1,"p":2}],"x":"s"}}"#).unwrap();
-    let b: sonic_rs::Value =
-        sonic_rs::from_str(r#"{"a":{"x":"s","y":[{"p":2,"q":1}]},"b":1}"#).unwrap();
-    assert_eq!(canonical_json(&a).unwrap(), canonical_json(&b).unwrap());
-    assert_eq!(
-        canonical_json(&a).unwrap(),
-        br#"{"a":{"x":"s","y":[{"p":2,"q":1}]},"b":1}"#
-    );
-}
-
-#[test]
 #[ignore = "requires SIRIUS_TEST_FFMPEG pointing to a local FFmpeg executable"]
 fn real_ffmpeg_decodes_short_final_adx_packet_without_losing_samples() {
     let root = tempfile::tempdir().unwrap();
@@ -287,4 +256,67 @@ fn real_ffmpeg_decodes_short_final_adx_packet_without_losing_samples() {
     let path = root.path().join("audio.wav");
     config.adx(&adx_fixture(), &path).unwrap();
     validate_wav(&fs::read(path).unwrap()).unwrap();
+}
+
+/// Only data that FFmpeg could not decode gives a reason to try without the mask.
+#[cfg(unix)]
+#[test]
+fn movie_is_tried_without_its_mask_only_after_a_decoding_failure() {
+    use crate::export::tests::{counting_ffmpeg, MOVIE, MOVIE_KEY};
+    let root = tempfile::tempdir().unwrap();
+    let attempts = root.path().join("attempts");
+    let export = |cfg: &ExportConfig, name: &str| {
+        let output = root.path().join(name);
+        fs::create_dir(&output).unwrap();
+        let _ = fs::remove_file(&attempts);
+        let mut report = ResourceReport::default();
+        let result = cfg.usm(MOVIE.to_vec(), &output, MOVIE_KEY, &mut report, &output);
+        let checks = fs::read_to_string(&attempts).map_or(0, |text| text.lines().count());
+        let mask = fs::read_to_string(output.join("container-mask.json")).ok();
+        (result, checks, mask, report)
+    };
+    let mut cfg = config(root.path());
+    let count = format!("echo check >> '{}'", attempts.display());
+
+    cfg.ffmpeg = counting_ffmpeg(root.path(), &format!("{count}; echo 8"));
+    let (result, checks, mask, report) = export(&cfg, "masked");
+    result.unwrap();
+    assert_eq!((checks, mask.as_deref()), (1, Some("true")));
+    let masked: Vec<_> = report.outputs.iter().map(|o| o.kind.clone()).collect();
+
+    let second = format!(
+        "{count}; if [ $(wc -l < '{}') -eq 1 ]; then echo 7; else echo 8; fi",
+        attempts.display()
+    );
+    cfg.ffmpeg = counting_ffmpeg(root.path(), &second);
+    let (result, checks, mask, report) = export(&cfg, "plain");
+    result.unwrap();
+    assert_eq!((checks, mask.as_deref()), (2, Some("false")));
+    // The records of the first attempt are gone.
+    let plain: Vec<_> = report
+        .outputs
+        .iter()
+        .map(|o| o.kind.replace("usm_plaintext_json", "usm_masked_json"))
+        .collect();
+    assert_eq!(plain, masked);
+
+    cfg.ffmpeg = counting_ffmpeg(root.path(), &format!("{count}; echo 7"));
+    let (result, checks, _, _) = export(&cfg, "neither");
+    assert_eq!(checks, 2);
+    assert_eq!(
+        result.unwrap_err().to_string(),
+        "export failed: masked video failed (video frame count mismatch: declared Some(8), \
+         decoded Some(7)); unmasked video failed (export failed: video frame count mismatch: \
+         declared Some(8), decoded Some(7))"
+    );
+
+    // These say nothing about the data.
+    cfg.ffmpeg = root.path().join("missing");
+    let (result, _, _, report) = export(&cfg, "missing-ffmpeg");
+    assert!(!result.unwrap_err().to_string().contains("unmasked"));
+    assert!(!report.outputs.is_empty());
+    cfg.ffmpeg = counting_ffmpeg(root.path(), "echo 8");
+    cfg.max_resource_output_bytes = 100;
+    let (result, _, _, _) = export(&cfg, "too-large");
+    assert!(matches!(result, Err(Error::Size)));
 }

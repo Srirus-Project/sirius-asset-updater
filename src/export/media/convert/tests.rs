@@ -1,30 +1,34 @@
 use super::*;
-use crate::export::tests::config;
+use crate::export::media::tests::Setup;
 #[cfg(feature = "media-ffi")]
 use std::process::Command;
 
 #[test]
 fn media_backend_config_is_explicit_and_cancel_does_not_fallback() {
-    use crate::media_backend::{Backend, Encoding};
-    assert!(yaml_serde::from_str::<Backend>("unknown").is_err());
-    assert_eq!(Backend::default(), Backend::Cli);
-    assert!(Backend::Auto.validate().is_ok());
-    assert_eq!(Backend::Ffi.validate().is_ok(), cfg!(feature = "media-ffi"));
+    assert!(Strategy::Cli.validate().is_ok());
+    assert!(Strategy::Auto.validate().is_ok());
+    assert_eq!(
+        Strategy::Ffi.validate().is_ok(),
+        cfg!(feature = "media-ffi")
+    );
     let directory = tempfile::tempdir().unwrap();
-    let mut cfg = config(directory.path());
-    cfg.media_backend = Backend::Auto;
-    cfg.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+    let mut cfg = Setup::new("unused");
+    cfg.strategy = Strategy::Auto;
+    cfg.limits
+        .cancel
+        .store(true, std::sync::atomic::Ordering::Relaxed);
     assert!(matches!(
-        cfg.encode_media(
+        cfg.media().encode(
             Encoding::Flac,
             &directory.path().join("in.wav"),
             &directory.path().join("out.flac"),
             &[]
         ),
-        Err(Error::Cancelled)
+        Err(FfmpegError::Other(Error::Cancelled))
     ));
     assert_eq!(
-        cfg.media_fallbacks
+        cfg.counters
+            .fallbacks
             .load(std::sync::atomic::Ordering::Relaxed),
         0
     );
@@ -34,11 +38,9 @@ fn media_backend_config_is_explicit_and_cancel_does_not_fallback() {
 #[test]
 #[ignore = "requires SIRIUS_TEST_FFMPEG and ffprobe for real timing fallback verification"]
 fn auto_video_timing_fallback_cleans_partial_output_and_matches_cli() {
-    use crate::media_backend::{Backend, Encoding};
     use std::sync::atomic::Ordering;
     let directory = tempfile::tempdir().unwrap();
-    let mut cfg = config(directory.path());
-    cfg.ffmpeg = std::env::var("SIRIUS_TEST_FFMPEG").unwrap().into();
+    let mut cfg = Setup::real();
     let ffprobe = cfg.ffmpeg.with_file_name(if cfg!(windows) {
         "ffprobe.exe"
     } else {
@@ -50,53 +52,56 @@ fn auto_video_timing_fallback_cleans_partial_output_and_matches_cli() {
         ("variable", "setpts=if(lt(N\\,4)\\,N\\,2*N-4)/(25*TB)"),
     ] {
         let source = directory.path().join(format!("{name}.mkv"));
-        cfg.ffmpeg(&[
-            "-f".into(),
-            "lavfi".into(),
-            "-i".into(),
-            "testsrc2=size=16x16:rate=25:duration=0.48".into(),
-            "-vf".into(),
-            filter.into(),
-            "-fps_mode".into(),
-            "passthrough".into(),
-            "-c:v".into(),
-            "ffv1".into(),
-            source.as_os_str().to_owned(),
-        ])
-        .unwrap();
-        if name == "mpeg-pcm" {
-            fs::remove_file(&source).unwrap();
-            let elementary = directory.path().join("source.m2v");
-            cfg.ffmpeg(&[
+        cfg.media()
+            .run(&[
                 "-f".into(),
                 "lavfi".into(),
                 "-i".into(),
                 "testsrc2=size=16x16:rate=25:duration=0.48".into(),
+                "-vf".into(),
+                filter.into(),
+                "-fps_mode".into(),
+                "passthrough".into(),
                 "-c:v".into(),
-                "mpeg2video".into(),
-                elementary.as_os_str().to_owned(),
-            ])
-            .unwrap();
-            cfg.ffmpeg(&[
-                "-fflags".into(),
-                "+genpts".into(),
-                "-r".into(),
-                "25".into(),
-                "-i".into(),
-                elementary.as_os_str().to_owned(),
-                "-f".into(),
-                "lavfi".into(),
-                "-i".into(),
-                "sine=sample_rate=44100:duration=0.48".into(),
-                "-c:v".into(),
-                "copy".into(),
-                "-c:a".into(),
-                "pcm_s16le".into(),
-                "-t".into(),
-                "0.48".into(),
+                "ffv1".into(),
                 source.as_os_str().to_owned(),
             ])
             .unwrap();
+        if name == "mpeg-pcm" {
+            fs::remove_file(&source).unwrap();
+            let elementary = directory.path().join("source.m2v");
+            cfg.media()
+                .run(&[
+                    "-f".into(),
+                    "lavfi".into(),
+                    "-i".into(),
+                    "testsrc2=size=16x16:rate=25:duration=0.48".into(),
+                    "-c:v".into(),
+                    "mpeg2video".into(),
+                    elementary.as_os_str().to_owned(),
+                ])
+                .unwrap();
+            cfg.media()
+                .run(&[
+                    "-fflags".into(),
+                    "+genpts".into(),
+                    "-r".into(),
+                    "25".into(),
+                    "-i".into(),
+                    elementary.as_os_str().to_owned(),
+                    "-f".into(),
+                    "lavfi".into(),
+                    "-i".into(),
+                    "sine=sample_rate=44100:duration=0.48".into(),
+                    "-c:v".into(),
+                    "copy".into(),
+                    "-c:a".into(),
+                    "pcm_s16le".into(),
+                    "-t".into(),
+                    "0.48".into(),
+                    source.as_os_str().to_owned(),
+                ])
+                .unwrap();
         }
         let original = fs::read(&source).unwrap();
         let output = directory.path().join(format!("{name}.mp4"));
@@ -118,18 +123,20 @@ fn auto_video_timing_fallback_cleans_partial_output_and_matches_cli() {
                 target.as_os_str().to_owned(),
             ]
         };
-        cfg.media_backend = Backend::Ffi;
+        cfg.strategy = Strategy::Ffi;
         assert!(cfg
-            .encode_media(Encoding::Mp4, &source, &output, &args(&output))
+            .media()
+            .encode(Encoding::Mp4, &source, &output, &args(&output))
             .is_err());
         assert!(!output.exists(), "failed FFI must remove partial output");
-        assert_eq!(cfg.media_fallbacks.load(Ordering::Relaxed), 0);
-        cfg.media_backend = Backend::Auto;
-        cfg.encode_media(Encoding::Mp4, &source, &output, &args(&output))
+        assert_eq!(cfg.counters.fallbacks.load(Ordering::Relaxed), 0);
+        cfg.strategy = Strategy::Auto;
+        cfg.media()
+            .encode(Encoding::Mp4, &source, &output, &args(&output))
             .unwrap();
-        assert_eq!(cfg.media_fallbacks.swap(0, Ordering::Relaxed), 1);
-        assert_eq!(cfg.ffi_conversions.load(Ordering::Relaxed), 0);
-        cfg.ffmpeg(&args(&baseline)).unwrap();
+        assert_eq!(cfg.counters.fallbacks.swap(0, Ordering::Relaxed), 1);
+        assert_eq!(cfg.counters.ffi_conversions.load(Ordering::Relaxed), 0);
+        cfg.media().run(&args(&baseline)).unwrap();
         let frames = |path: &Path| {
             let probe = Command::new(&ffprobe)
                 .args([
@@ -155,17 +162,15 @@ fn auto_video_timing_fallback_cleans_partial_output_and_matches_cli() {
 #[cfg(unix)]
 #[test]
 fn encoder_stage_deadlines_prevent_spawn_and_recover_without_cross_stage_blocking() {
-    use crate::{media_backend::Encoding, stage_limits::Stage};
     use std::os::unix::fs::PermissionsExt;
     let root = tempfile::tempdir().unwrap();
-    let mut cfg = config(root.path());
-    cfg.stage_limits.auto_tune = true;
-    cfg.detected_cpus = 2;
-    cfg.cpu.budget_ratio = 0.5;
-    cfg.stage_limits.audio_encode = Some(64);
-    cfg.stage_limits.video_encode = Some(64);
-    cfg.media_timeout_seconds = 1;
-    cfg.ffmpeg = root.path().join("encoder");
+    let mut cfg = Setup::new(root.path().join("encoder"));
+    cfg.limits.stage_limits.auto_tune = true;
+    cfg.limits.detected_cpus = 2;
+    cfg.limits.cpu.budget_ratio = 0.5;
+    cfg.limits.stage_limits.audio_encode = Some(64);
+    cfg.limits.stage_limits.video_encode = Some(64);
+    cfg.timeout = std::time::Duration::from_secs(1);
     fs::write(
         &cfg.ffmpeg,
         "#!/bin/sh\nfor target do :; done\nprintf started > \"$target\"\n",
@@ -180,15 +185,12 @@ fn encoder_stage_deadlines_prevent_spawn_and_recover_without_cross_stage_blockin
         (Encoding::Mp3, Stage::AudioEncode),
         (Encoding::Mp4, Stage::VideoEncode),
     ] {
-        cfg.media_timeout_seconds = 1;
-        let limits = cfg.admission().effective_stage_limits().unwrap();
-        let permit = cfg
-            .stage_gates
-            .acquire(&limits, stage, &cfg.cancel)
-            .unwrap();
+        cfg.timeout = std::time::Duration::from_secs(1);
+        let permit = cfg.limits.admission().stage(stage).unwrap();
         let started = std::time::Instant::now();
         assert!(cfg
-            .encode_media(
+            .media()
+            .encode(
                 encoding,
                 &input,
                 &output,
@@ -197,36 +199,41 @@ fn encoder_stage_deadlines_prevent_spawn_and_recover_without_cross_stage_blockin
             .is_err());
         assert!(started.elapsed() < std::time::Duration::from_secs(3));
         assert!(!marker.exists());
-        cfg.media_timeout_seconds = 5;
+        cfg.timeout = std::time::Duration::from_secs(5);
         let other = if matches!(stage, Stage::AudioEncode) {
             Encoding::Mp4
         } else {
             Encoding::Flac
         };
-        cfg.encode_media(other, &input, &output, &[marker.clone().into_os_string()])
+        cfg.media()
+            .encode(other, &input, &output, &[marker.clone().into_os_string()])
             .unwrap();
         fs::remove_file(&marker).unwrap();
-        cfg.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+        cfg.limits
+            .cancel
+            .store(true, std::sync::atomic::Ordering::Relaxed);
         assert!(matches!(
-            cfg.encode_media(
+            cfg.media().encode(
                 encoding,
                 &input,
                 &output,
                 &[marker.clone().into_os_string()]
             ),
-            Err(Error::Cancelled)
+            Err(FfmpegError::Other(Error::Cancelled))
         ));
         assert!(!marker.exists());
-        cfg.cancel
+        cfg.limits
+            .cancel
             .store(false, std::sync::atomic::Ordering::Relaxed);
         drop(permit);
-        cfg.encode_media(
-            encoding,
-            &input,
-            &output,
-            &[marker.clone().into_os_string()],
-        )
-        .unwrap();
+        cfg.media()
+            .encode(
+                encoding,
+                &input,
+                &output,
+                &[marker.clone().into_os_string()],
+            )
+            .unwrap();
         fs::remove_file(&marker).unwrap();
     }
 }

@@ -31,3 +31,8 @@ pub(crate) struct ResourceReport {
     pub(crate) outputs: Vec<OutputRecord>,
     pub(crate) errors: Vec<String>,
 }
+impl ResourceReport {
+    pub(super) fn output_bytes(&self) -> u64 {
+        self.outputs.iter().map(|output| output.bytes).sum()
+    }
+}

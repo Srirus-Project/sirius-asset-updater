@@ -1,4 +1,5 @@
-use crate::{export::tests::config, Error};
+use super::*;
+use crate::{export::media::tests::Setup, Error};
 use std::fs;
 
 #[test]
@@ -21,14 +22,16 @@ fn service_media_gate_bounds_independent_exports_and_releases_cancelled_waiters(
     let shared = Arc::new(crate::media_gate::Gate::default());
     let configs: Vec<_> = (0..2)
         .map(|_| {
-            let mut cfg = config(directory.path());
-            cfg.ffmpeg = script.clone();
-            cfg.media_concurrency = 4;
-            cfg.set_service_media_gate(shared.clone(), 1);
+            let mut cfg = Setup::new(script.clone());
+            cfg.limits.media_concurrency = 4;
+            cfg.limits.service_media_gate = Some((shared.clone(), 1));
             Arc::new(cfg)
         })
         .collect();
-    assert!(!Arc::ptr_eq(&configs[0].media_gate, &configs[1].media_gate));
+    assert!(!Arc::ptr_eq(
+        &configs[0].limits.media_gate,
+        &configs[1].limits.media_gate
+    ));
     let barrier = Arc::new(std::sync::Barrier::new(9));
     let threads: Vec<_> = (0..8)
         .map(|index| {
@@ -36,7 +39,7 @@ fn service_media_gate_bounds_independent_exports_and_releases_cancelled_waiters(
             let barrier = barrier.clone();
             std::thread::spawn(move || {
                 barrier.wait();
-                cfg.ffmpeg(&[])
+                cfg.media().run(&[])
             })
         })
         .collect();
@@ -53,20 +56,24 @@ fn service_media_gate_bounds_independent_exports_and_releases_cancelled_waiters(
     let hold = shared
         .acquire(
             1,
-            &configs[0].cancel,
+            &configs[0].limits.cancel,
             std::time::Instant::now() + std::time::Duration::from_secs(5),
         )
         .unwrap();
     let cfg = configs[1].clone();
-    let waiter = std::thread::spawn(move || cfg.ffmpeg(&[]));
+    let waiter = std::thread::spawn(move || cfg.media().run(&[]));
     std::thread::sleep(std::time::Duration::from_millis(50));
-    configs[1].cancel.store(true, Ordering::Relaxed);
-    assert!(matches!(waiter.join().unwrap(), Err(Error::Cancelled)));
+    configs[1].limits.cancel.store(true, Ordering::Relaxed);
+    assert!(matches!(
+        waiter.join().unwrap(),
+        Err(FfmpegError::Other(Error::Cancelled))
+    ));
     assert!(!log.exists());
     // Deadline while waiting for the service gate also releases the local slot.
-    configs[1].cancel.store(false, Ordering::Relaxed);
+    configs[1].limits.cancel.store(false, Ordering::Relaxed);
     assert!(configs[1]
-        .ffmpeg_deadline(
+        .media()
+        .run_until(
             &[],
             std::time::Instant::now() + std::time::Duration::from_millis(30),
             &[]
@@ -74,7 +81,7 @@ fn service_media_gate_bounds_independent_exports_and_releases_cancelled_waiters(
         .is_err());
     assert!(!log.exists());
     drop(hold);
-    configs[1].ffmpeg(&[]).unwrap();
+    configs[1].media().run(&[]).unwrap();
     assert_eq!(fs::read_to_string(log).unwrap(), "start\nend\n");
 }
 
@@ -96,9 +103,8 @@ fn media_process_gate_bounds_children_and_cancels_or_times_out_before_spawn() {
     .unwrap();
     fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
     for limit in [1, 2] {
-        let mut cfg = config(directory.path());
-        cfg.ffmpeg = script.clone();
-        cfg.media_concurrency = limit;
+        let mut cfg = Setup::new(script.clone());
+        cfg.limits.media_concurrency = limit;
         let cfg = std::sync::Arc::new(cfg);
         let barrier = std::sync::Arc::new(std::sync::Barrier::new(9));
         let workers: Vec<_> = (0..8)
@@ -107,7 +113,7 @@ fn media_process_gate_bounds_children_and_cancels_or_times_out_before_spawn() {
                 let barrier = barrier.clone();
                 std::thread::spawn(move || {
                     barrier.wait();
-                    cfg.ffmpeg(&[])
+                    cfg.media().run(&[])
                 })
             })
             .collect();
@@ -130,49 +136,47 @@ fn media_process_gate_bounds_children_and_cancels_or_times_out_before_spawn() {
         assert_eq!(active, 0);
         fs::remove_file(&log).unwrap();
     }
-    let mut cfg = config(directory.path());
-    cfg.ffmpeg = script.clone();
-    cfg.media_concurrency = 1;
+    let mut cfg = Setup::new(script.clone());
+    cfg.limits.media_concurrency = 1;
     let cfg = std::sync::Arc::new(cfg);
-    let gate = cfg.media_gate.clone();
+    let gate = cfg.limits.media_gate.clone();
     let hold = gate
         .acquire(
             1,
-            &cfg.cancel,
+            &cfg.limits.cancel,
             std::time::Instant::now() + std::time::Duration::from_secs(5),
         )
         .unwrap();
     let child_cfg = cfg.clone();
-    let worker = std::thread::spawn(move || child_cfg.ffmpeg(&[]));
+    let worker = std::thread::spawn(move || child_cfg.media().run(&[]));
     std::thread::sleep(std::time::Duration::from_millis(50));
-    cfg.cancel.store(true, Ordering::Relaxed);
-    assert!(matches!(worker.join().unwrap(), Err(Error::Cancelled)));
+    cfg.limits.cancel.store(true, Ordering::Relaxed);
+    assert!(matches!(
+        worker.join().unwrap(),
+        Err(FfmpegError::Other(Error::Cancelled))
+    ));
     assert!(!log.exists());
     drop(hold);
     let mut cfg = std::sync::Arc::try_unwrap(cfg).ok().unwrap();
-    cfg.cancel.store(false, Ordering::Relaxed);
-    cfg.media_timeout_seconds = 1;
+    cfg.limits.cancel.store(false, Ordering::Relaxed);
+    cfg.timeout = std::time::Duration::from_secs(1);
     let hold = gate
         .acquire(
             1,
-            &cfg.cancel,
+            &cfg.limits.cancel,
             std::time::Instant::now() + std::time::Duration::from_secs(5),
         )
         .unwrap();
     let started = std::time::Instant::now();
-    assert!(cfg.ffmpeg(&[]).is_err());
+    assert!(cfg.media().run(&[]).is_err());
     assert!(started.elapsed() < std::time::Duration::from_secs(2));
     assert!(!log.exists());
     drop(hold);
     cfg.ffmpeg = directory.path().join("missing-executable");
-    assert!(cfg.ffmpeg(&[]).is_err());
+    assert!(cfg.media().run(&[]).is_err());
     cfg.ffmpeg = script;
-    cfg.ffmpeg(&[]).unwrap();
+    cfg.media().run(&[]).unwrap();
     assert_eq!(fs::read_to_string(log).unwrap(), "start\nend\n");
-    cfg.media_concurrency = 0;
-    assert!(cfg.validate().is_err());
-    cfg.media_concurrency = 5;
-    assert!(cfg.validate().is_err());
 }
 
 #[test]
@@ -184,7 +188,6 @@ fn cancelled_or_timed_out_media_process_is_killed_and_reaped() {
     };
     for cancel_requested in [true, false] {
         let root = tempfile::tempdir().unwrap();
-        let mut cfg = config(root.path());
         let executable = root.path().join("media-fixture");
         let pid_file = root.path().join("pid");
         // exec preserves the PID, so the test observes the actual long-running child.
@@ -197,13 +200,13 @@ fn cancelled_or_timed_out_media_process_is_killed_and_reaped() {
         )
         .unwrap();
         fs::set_permissions(&executable, fs::Permissions::from_mode(0o700)).unwrap();
-        cfg.ffmpeg = executable;
+        let mut cfg = Setup::new(executable);
         // Parallel suites may delay shell startup past one second. Leave room
         // for its PID marker, while remaining far below the 60-second child.
-        cfg.media_timeout_seconds = 5;
-        let cancel = cfg.cancel.clone();
+        cfg.timeout = std::time::Duration::from_secs(5);
+        let cancel = cfg.limits.cancel.clone();
         let started = Instant::now();
-        let worker = std::thread::spawn(move || cfg.ffmpeg(&[]));
+        let worker = std::thread::spawn(move || cfg.media().run(&[]));
         while !pid_file.exists() {
             if worker.is_finished() {
                 panic!(

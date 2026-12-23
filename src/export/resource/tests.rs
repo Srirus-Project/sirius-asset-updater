@@ -126,16 +126,17 @@ fn configurable_images_preserve_rgba_orientation_and_flac_preserves_pcm() {
             )
             .unwrap();
             let raw = root.path().join(format!("rgba-{i}-{j}.raw"));
-            cfg.ffmpeg(&[
-                "-i".into(),
-                path.into_os_string(),
-                "-f".into(),
-                "rawvideo".into(),
-                "-pix_fmt".into(),
-                "rgba".into(),
-                raw.as_os_str().to_owned(),
-            ])
-            .unwrap();
+            cfg.media()
+                .run(&[
+                    "-i".into(),
+                    path.into_os_string(),
+                    "-f".into(),
+                    "rawvideo".into(),
+                    "-pix_fmt".into(),
+                    "rgba".into(),
+                    raw.as_os_str().to_owned(),
+                ])
+                .unwrap();
             let expected = if j == 0 {
                 pixels.clone()
             } else {
@@ -163,16 +164,17 @@ fn configurable_images_preserve_rgba_orientation_and_flac_preserves_pcm() {
     )
     .unwrap();
     let raw = root.path().join("jpeg.raw");
-    cfg.ffmpeg(&[
-        "-i".into(),
-        jpeg.into_os_string(),
-        "-f".into(),
-        "rawvideo".into(),
-        "-pix_fmt".into(),
-        "rgba".into(),
-        raw.as_os_str().to_owned(),
-    ])
-    .unwrap();
+    cfg.media()
+        .run(&[
+            "-i".into(),
+            jpeg.into_os_string(),
+            "-f".into(),
+            "rawvideo".into(),
+            "-pix_fmt".into(),
+            "rgba".into(),
+            raw.as_os_str().to_owned(),
+        ])
+        .unwrap();
     for pixel in fs::read(raw).unwrap().as_chunks::<4>().0.iter() {
         for (actual, expected) in pixel.iter().zip([255u8, 127, 127, 255]) {
             assert!(actual.abs_diff(expected) <= 3);

@@ -44,6 +44,13 @@ pub(super) fn write_json(path: &Path, value: &impl Serialize) -> Result<(), Erro
     fs::write(path, sonic_rs::to_vec_pretty(value).map_err(err)?).map_err(err)
 }
 impl ExportConfig {
+    /// Fails when so many bytes more would exceed the output limit of a resource.
+    pub(super) fn check_size(&self, report: &ResourceReport, bytes: u64) -> Result<(), Error> {
+        if report.output_bytes().saturating_add(bytes) > self.max_resource_output_bytes {
+            return Err(Error::Size);
+        }
+        Ok(())
+    }
     pub(super) fn record(
         &self,
         root: &Path,
@@ -52,10 +59,7 @@ impl ExportConfig {
         report: &mut ResourceReport,
     ) -> Result<(), Error> {
         let bytes = fs::read(path).map_err(err)?;
-        let prior: u64 = report.outputs.iter().map(|o| o.bytes).sum();
-        if prior.saturating_add(bytes.len() as u64) > self.max_resource_output_bytes {
-            return Err(Error::Size);
-        }
+        self.check_size(report, bytes.len() as u64)?;
         if kind.contains("json") {
             let _: sonic_rs::Value = sonic_rs::from_slice(&bytes).map_err(err)?;
         }
@@ -66,7 +70,7 @@ impl ExportConfig {
             reader.next_frame(&mut buffer).map_err(err)?;
         }
         if kind.starts_with("image_") && kind != "image_png" {
-            self.media_check(path)?;
+            self.media().check_file(path)?;
         }
         report.outputs.push(OutputRecord {
             path: path
@@ -100,5 +104,17 @@ mod tests {
                 .is_err());
             assert!(report.outputs.is_empty());
         }
+    }
+    #[test]
+    fn key_order_of_hash_map_rows_does_not_change_the_metadata_bytes() {
+        let a: sonic_rs::Value =
+            sonic_rs::from_str(r#"{"b":1,"a":{"y":[{"q":1,"p":2}],"x":"s"}}"#).unwrap();
+        let b: sonic_rs::Value =
+            sonic_rs::from_str(r#"{"a":{"x":"s","y":[{"p":2,"q":1}]},"b":1}"#).unwrap();
+        assert_eq!(canonical_json(&a).unwrap(), canonical_json(&b).unwrap());
+        assert_eq!(
+            canonical_json(&a).unwrap(),
+            br#"{"a":{"x":"s","y":[{"p":2,"q":1}]},"b":1}"#
+        );
     }
 }

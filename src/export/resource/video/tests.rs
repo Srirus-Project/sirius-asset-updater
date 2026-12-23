@@ -28,22 +28,23 @@ fn check_video_backend(backend: crate::media_backend::Backend) {
     cfg.media_backend = backend;
     cfg.ffmpeg = std::env::var("SIRIUS_TEST_FFMPEG").unwrap().into();
     let source = directory.path().join("source.mkv");
-    cfg.ffmpeg(&[
-        "-f".into(),
-        "lavfi".into(),
-        "-i".into(),
-        "testsrc2=size=16x16:rate=25:duration=0.32".into(),
-        "-f".into(),
-        "lavfi".into(),
-        "-i".into(),
-        "sine=frequency=440:sample_rate=48000:duration=0.32".into(),
-        "-c:v".into(),
-        "ffv1".into(),
-        "-c:a".into(),
-        "pcm_s16le".into(),
-        source.as_os_str().to_owned(),
-    ])
-    .unwrap();
+    cfg.media()
+        .run(&[
+            "-f".into(),
+            "lavfi".into(),
+            "-i".into(),
+            "testsrc2=size=16x16:rate=25:duration=0.32".into(),
+            "-f".into(),
+            "lavfi".into(),
+            "-i".into(),
+            "sine=frequency=440:sample_rate=48000:duration=0.32".into(),
+            "-c:v".into(),
+            "ffv1".into(),
+            "-c:a".into(),
+            "pcm_s16le".into(),
+            source.as_os_str().to_owned(),
+        ])
+        .unwrap();
     let original = fs::read(&source).unwrap();
     for (index, mode) in [
         VideoExport::Source,
@@ -60,7 +61,7 @@ fn check_video_backend(backend: crate::media_backend::Backend) {
         let movie = root.join("movie.mkv");
         fs::copy(&source, &movie).unwrap();
         let mut report = ResourceReport::default();
-        cfg.check_video_frames(&movie, Some(8)).unwrap();
+        cfg.media().check_video_frames(&movie, Some(8)).unwrap();
         cfg.video_formats(&movie, Some(8), &root, &mut report)
             .unwrap();
         let mkv = matches!(mode, VideoExport::Mkv | VideoExport::MkvAndMp4);
@@ -74,31 +75,34 @@ fn check_video_backend(backend: crate::media_backend::Backend) {
         if mp4 {
             let video = root.join("frames.yuv");
             let audio = root.join("audio.pcm");
-            cfg.ffmpeg(&[
-                "-i".into(),
-                root.join("movie.mp4").into_os_string(),
-                "-map".into(),
-                "0:v:0".into(),
-                "-pix_fmt".into(),
-                "yuv420p".into(),
-                "-f".into(),
-                "rawvideo".into(),
-                video.as_os_str().to_owned(),
-            ])
-            .unwrap();
+            cfg.media()
+                .run(&[
+                    "-i".into(),
+                    root.join("movie.mp4").into_os_string(),
+                    "-map".into(),
+                    "0:v:0".into(),
+                    "-pix_fmt".into(),
+                    "yuv420p".into(),
+                    "-f".into(),
+                    "rawvideo".into(),
+                    video.as_os_str().to_owned(),
+                ])
+                .unwrap();
             assert_eq!(fs::metadata(video).unwrap().len(), 8 * 16 * 16 * 3 / 2);
-            cfg.ffmpeg(&[
-                "-i".into(),
-                root.join("movie.mp4").into_os_string(),
-                "-map".into(),
-                "0:a:0".into(),
-                "-f".into(),
-                "s16le".into(),
-                audio.as_os_str().to_owned(),
-            ])
-            .unwrap();
+            cfg.media()
+                .run(&[
+                    "-i".into(),
+                    root.join("movie.mp4").into_os_string(),
+                    "-map".into(),
+                    "0:a:0".into(),
+                    "-f".into(),
+                    "s16le".into(),
+                    audio.as_os_str().to_owned(),
+                ])
+                .unwrap();
             assert!(fs::metadata(audio).unwrap().len() >= 15_000 * 2);
             assert!(cfg
+                .media()
                 .check_video_frames(&root.join("movie.mp4"), Some(9))
                 .is_err());
         }
@@ -106,10 +110,12 @@ fn check_video_backend(backend: crate::media_backend::Backend) {
     }
     assert!(yaml_serde::from_str::<VideoExport>("avi").is_err());
     let ffi = cfg
+        .media_counters
         .ffi_conversions
         .load(std::sync::atomic::Ordering::Relaxed);
     let fallback = cfg
-        .media_fallbacks
+        .media_counters
+        .fallbacks
         .load(std::sync::atomic::Ordering::Relaxed);
     if backend == crate::media_backend::Backend::Cli {
         assert_eq!((ffi, fallback), (0, 0));

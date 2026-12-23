@@ -1,5 +1,11 @@
 use super::*;
-use crate::{assets::Provider, export::tests::config};
+use crate::{
+    assets::Provider,
+    export::{
+        media::{Retry, Strategy},
+        tests::config,
+    },
+};
 
 #[test]
 fn secrets_ready_requires_the_split_acb_secret_a_job_would_read() {
@@ -68,10 +74,35 @@ fn media_retry_config_defaults_to_single_attempt_and_is_bounded() {
         delay_ms: 1000,
         max_delay_ms: 4000,
     };
+    let retry = Retry::from(retry);
     let delays: Vec<_> = (0..4).map(|n| retry.delay(n).as_millis()).collect();
     assert_eq!(delays, [1000, 2000, 4000, 4000]);
     assert_eq!(retry.delay(200).as_millis(), 4000);
 }
+
+#[test]
+fn media_backend_and_concurrency_are_checked_before_a_run() {
+    use crate::media_backend::Backend;
+    assert!(yaml_serde::from_str::<Backend>("unknown").is_err());
+    assert_eq!(Backend::default(), Backend::Cli);
+    let root = tempfile::tempdir().unwrap();
+    let mut cfg = config(root.path());
+    for (backend, strategy, available) in [
+        ("cli", Strategy::Cli, true),
+        ("auto", Strategy::Auto, true),
+        ("ffi", Strategy::Ffi, cfg!(feature = "media-ffi")),
+    ] {
+        cfg.media_backend = yaml_serde::from_str(backend).unwrap();
+        assert_eq!(Strategy::from(cfg.media_backend), strategy);
+        assert_eq!(cfg.validate().is_ok(), available, "{backend}");
+    }
+    cfg.media_backend = Backend::Cli;
+    for (concurrency, accepted) in [(0, false), (1, true), (4, true), (5, false)] {
+        cfg.media_concurrency = concurrency;
+        assert_eq!(cfg.validate().is_ok(), accepted, "{concurrency}");
+    }
+}
+
 #[test]
 fn export_selection_and_format_configuration_fail_closed() {
     use crate::export_options::{ImageExport, Selection};

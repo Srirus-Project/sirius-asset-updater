@@ -1,7 +1,8 @@
 //! PCM WAV validation and the PCM identity used by the round trip checks.
-use crate::{export::err, Error};
+use super::FfmpegError;
+use crate::Error;
 
-pub(in crate::export) fn pcm_identity(bytes: &[u8]) -> Result<(u16, u32, &[u8]), Error> {
+pub(in crate::export) fn pcm_identity(bytes: &[u8]) -> Result<(u16, u32, &[u8]), FfmpegError> {
     validate_wav(bytes)?;
     let mut pos = 12;
     let mut channels = 0;
@@ -23,8 +24,8 @@ pub(in crate::export) fn pcm_identity(bytes: &[u8]) -> Result<(u16, u32, &[u8]),
 
 // PCM WAV validation is independent of the HCA decoder; require complete frames,
 // correct RIFF length, and coherent sample rate/channel/block alignment fields.
-pub(in crate::export) fn validate_wav(bytes: &[u8]) -> Result<(), Error> {
-    let invalid = || err("invalid PCM WAV output");
+pub(in crate::export) fn validate_wav(bytes: &[u8]) -> Result<(), FfmpegError> {
+    let invalid = || FfmpegError::Wav;
     if bytes.len() < 44 || &bytes[..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
         return Err(invalid());
     }

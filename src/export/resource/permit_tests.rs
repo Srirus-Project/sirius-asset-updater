@@ -1,7 +1,7 @@
 use crate::{
     export::{
         admission::tests::{Trace, CPU},
-        media::validate_wav,
+        media::{validate_wav, FfmpegError},
         tests::{
             acb_with, config, single_permit_config, synthetic_acb,
             unity::{synthetic_texture, synthetic_texture_array},
@@ -144,7 +144,7 @@ fn shared_cpu_admission_bounds_native_and_media_work_and_releases_local_slots() 
         .store(false, std::sync::atomic::Ordering::Relaxed);
     // The nonexistent executable must never be reached while another job owns the CPU slot.
     assert!(
-        matches!(configs[1].0.ffmpeg_deadline(&[], std::time::Instant::now() + std::time::Duration::from_millis(30), &[]), Err(Error::Export(message)) if message == "CPU stage admission timed out")
+        matches!(configs[1].0.media().run_until(&[], std::time::Instant::now() + std::time::Duration::from_millis(30), &[]), Err(FfmpegError::Other(Error::Export(message))) if message == "CPU stage admission timed out")
     );
     drop(held);
     for (cfg, path) in configs {

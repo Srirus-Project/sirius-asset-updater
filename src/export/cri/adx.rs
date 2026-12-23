@@ -1,26 +1,25 @@
 //! ADX block validation and the audio track of USM files with old headers.
-use super::adx_mask::legacy_audio_mask;
-use crate::{export::err, Error};
+use super::{adx_mask::legacy_audio_mask, CriError};
 
 // Compatibility with pre-audio_codec USM headers. Keep chunk boundaries:
 // each audio packet leaves its first 0x140 bytes unmasked and resets the mask.
-pub(in crate::export) fn legacy_adx_stream(bytes: &[u8], key: u64) -> Result<Vec<u8>, Error> {
+pub(in crate::export) fn legacy_adx_stream(bytes: &[u8], key: u64) -> Result<Vec<u8>, CriError> {
     let mask = legacy_audio_mask(key);
     let mut result = Vec::new();
     let mut offset = 0;
     while offset < bytes.len() {
         let header = bytes
             .get(offset..offset + 32)
-            .ok_or_else(|| err("truncated legacy USM header"))?;
+            .ok_or(CriError::Format("truncated legacy USM header"))?;
         let size = u32::from_be_bytes(header[4..8].try_into().unwrap()) as usize;
         let head = u16::from_be_bytes(header[8..10].try_into().unwrap()) as usize;
         let pad = u16::from_be_bytes(header[10..12].try_into().unwrap()) as usize;
         let end = offset
             .checked_add(size + 8)
             .filter(|n| *n <= bytes.len())
-            .ok_or_else(|| err("truncated legacy USM chunk"))?;
+            .ok_or(CriError::Format("truncated legacy USM chunk"))?;
         if head < 24 || head + pad > size || header[12] != 0 {
-            return Err(err("invalid legacy USM layout"));
+            return Err(CriError::Format("invalid legacy USM layout"));
         }
         if &header[..4] == b"@SFA" && header[15] & 3 == 0 {
             let start = result.len();
@@ -36,8 +35,9 @@ pub(in crate::export) fn legacy_adx_stream(bytes: &[u8], key: u64) -> Result<Vec
     Ok(result)
 }
 
-pub(in crate::export) fn adx_layout(bytes: &[u8]) -> Result<(u8, u32, u32, usize), Error> {
-    let invalid = || err("invalid or truncated ADX blocks");
+/// Channels, sample rate, samples per channel and the length without the trailer.
+pub(in crate::export) fn adx_layout(bytes: &[u8]) -> Result<(u8, u32, u32, usize), CriError> {
+    let invalid = || CriError::Format("invalid or truncated ADX blocks");
     if bytes.len() < 24
         || bytes[..2] != [0x80, 0]
         || bytes[4..7] != [3, 18, 4]

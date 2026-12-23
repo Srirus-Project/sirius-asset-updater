@@ -1,6 +1,6 @@
 //! Limits owned by a test, the recorded order of permits, and the order of one admission.
 use super::*;
-use std::sync::{atomic::Ordering, Mutex};
+use std::sync::Mutex;
 
 /// What an `Admission` borrows.
 pub(in crate::export) struct Limits {

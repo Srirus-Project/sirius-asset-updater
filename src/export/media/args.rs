@@ -1,16 +1,16 @@
-//! FFmpeg argument lists.
-use std::path::Path;
+//! FFmpeg argument lists, one function per command.
+use std::{ffi::OsString, path::Path};
 
 /// Stream-copy mux of a USM's elementary streams into Matroska. `+bitexact` keeps the muxer from
 /// writing the current date and a random segment UID, so the same streams always give the same
 /// file (stable-layout publications compare bytes).
-pub(in crate::export) fn mkv_mux_args(
+pub(super) fn mkv_mux(
     video: &Path,
     audio: Option<&Path>,
     frame_rate: Option<(i32, i32)>,
     movie: &Path,
-) -> Vec<std::ffi::OsString> {
-    let mut args: Vec<std::ffi::OsString> = vec![
+) -> Vec<OsString> {
+    let mut args: Vec<OsString> = vec![
         "-fflags".into(),
         "+genpts+bitexact".into(),
         "-protocol_whitelist".into(),
@@ -44,52 +44,128 @@ pub(in crate::export) fn mkv_mux_args(
     args
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::export::ExportConfig;
-    use std::fs;
-    #[test]
-    #[ignore = "requires SIRIUS_TEST_FFMPEG pointing to a local FFmpeg executable"]
-    fn real_ffmpeg_usm_mux_is_bit_exact() {
-        let directory = tempfile::tempdir().unwrap();
-        let cfg: ExportConfig = yaml_serde::from_str(&format!(
-            "input: unused\noutput: unused\ncri_key_env: UNUSED\nffmpeg: {}\n",
-            std::env::var("SIRIUS_TEST_FFMPEG").unwrap()
-        ))
-        .unwrap();
-        let video = directory.path().join("v.m2v");
-        let audio = directory.path().join("a.wav");
-        cfg.ffmpeg(&[
-            "-f".into(),
-            "lavfi".into(),
-            "-i".into(),
-            "testsrc2=size=32x32:rate=25:duration=0.4".into(),
-            "-c:v".into(),
-            "mpeg2video".into(),
-            "-f".into(),
-            "mpeg2video".into(),
-            video.as_os_str().to_owned(),
-        ])
-        .unwrap();
-        cfg.ffmpeg(&[
-            "-f".into(),
-            "lavfi".into(),
-            "-i".into(),
-            "sine=frequency=440:sample_rate=48000:duration=0.4".into(),
-            audio.as_os_str().to_owned(),
-        ])
-        .unwrap();
-        let mut outputs = Vec::new();
-        for n in 0..2 {
-            let movie = directory.path().join(format!("movie{n}.mkv"));
-            let args = mkv_mux_args(&video, Some(&audio), Some((25, 1)), &movie);
-            cfg.ffmpeg_to(&args, &[&movie]).unwrap();
-            outputs.push(fs::read(&movie).unwrap());
-            // Matroska's DateUTC has one-second resolution.
-            std::thread::sleep(std::time::Duration::from_millis(1100));
-        }
-        assert!(!outputs[0].is_empty());
-        assert_eq!(outputs[0], outputs[1]);
-    }
+pub(super) fn flac(wav: &Path, target: &Path) -> Vec<OsString> {
+    vec![
+        "-protocol_whitelist".into(),
+        "file,pipe".into(),
+        "-i".into(),
+        wav.into(),
+        "-map".into(),
+        "0:a:0".into(),
+        "-c:a".into(),
+        "flac".into(),
+        "-compression_level".into(),
+        "12".into(),
+        target.into(),
+    ]
 }
+
+pub(super) fn mp3(wav: &Path, bitrate: &str, target: &Path) -> Vec<OsString> {
+    vec![
+        "-protocol_whitelist".into(),
+        "file,pipe".into(),
+        "-i".into(),
+        wav.into(),
+        "-map".into(),
+        "0:a:0".into(),
+        "-c:a".into(),
+        "libmp3lame".into(),
+        "-b:a".into(),
+        bitrate.into(),
+        target.into(),
+    ]
+}
+
+pub(super) fn mp4(movie: &Path, target: &Path) -> Vec<OsString> {
+    vec![
+        "-protocol_whitelist".into(),
+        "file,pipe".into(),
+        "-i".into(),
+        movie.into(),
+        "-map".into(),
+        "0:v:0".into(),
+        "-map".into(),
+        "0:a:0?".into(),
+        "-c:v".into(),
+        "libx264".into(),
+        "-preset".into(),
+        "medium".into(),
+        "-crf".into(),
+        "18".into(),
+        "-pix_fmt".into(),
+        "yuv420p".into(),
+        "-threads".into(),
+        "2".into(),
+        "-fps_mode".into(),
+        "passthrough".into(),
+        "-c:a".into(),
+        "aac".into(),
+        "-b:a".into(),
+        "192k".into(),
+        "-movflags".into(),
+        "+faststart".into(),
+        target.into(),
+    ]
+}
+
+/// Decodes the first audio stream over an existing file. `strict` stops at the first decode error.
+pub(super) fn decode_pcm(source: &Path, strict: bool, target: &Path) -> Vec<OsString> {
+    let mut args: Vec<OsString> = vec!["-y".into()];
+    if strict {
+        args.push("-xerror".into());
+    }
+    args.extend([
+        "-protocol_whitelist".into(),
+        "file,pipe".into(),
+        "-i".into(),
+        source.into(),
+        "-map".into(),
+        "0:a:0".into(),
+        "-c:a".into(),
+        "pcm_s16le".into(),
+        target.into(),
+    ]);
+    args
+}
+
+/// Decodes ADX and cuts the padding of its last block.
+pub(super) fn decode_adx(source: &Path, samples: u32, target: &Path) -> Vec<OsString> {
+    vec![
+        "-protocol_whitelist".into(),
+        "file,pipe".into(),
+        "-err_detect".into(),
+        "explode".into(),
+        "-i".into(),
+        source.into(),
+        "-map".into(),
+        "0:a:0".into(),
+        "-af".into(),
+        format!("atrim=end_sample={samples}").into(),
+        "-c:a".into(),
+        "pcm_s16le".into(),
+        target.into(),
+    ]
+}
+
+/// Decodes every stream without writing it, and reports the progress to a file when one is given.
+pub(super) fn decode_only(source: &Path, progress: Option<&Path>) -> Vec<OsString> {
+    let mut args: Vec<OsString> = vec![
+        "-xerror".into(),
+        "-protocol_whitelist".into(),
+        "file,pipe".into(),
+        "-threads".into(),
+        "2".into(),
+        "-i".into(),
+        source.into(),
+        "-map".into(),
+        "0".into(),
+    ];
+    if let Some(progress) = progress {
+        args.extend(["-progress".into(), progress.into()]);
+    }
+    args.extend(["-f".into(), "null".into(), "-".into()]);
+    args
+}
+
+#[cfg(test)]
+mod tests;

@@ -20,10 +20,7 @@ impl ExportConfig {
         if !metadata.is_file() || metadata.file_type().is_symlink() {
             return Err(Error::Verification);
         }
-        let prior: u64 = report.outputs.iter().map(|r| r.bytes).sum();
-        if prior.saturating_add(metadata.len()) > self.max_resource_output_bytes {
-            return Err(Error::Size);
-        }
+        self.check_size(report, metadata.len())?;
         let relative = raw.output_path(&asset.relative_path)?;
         let target = root.join(&relative);
         fs::create_dir_all(target.parent().ok_or(Error::AssetPath)?).map_err(err)?;
@@ -37,17 +34,13 @@ impl ExportConfig {
         let mut digest = Sha256::new();
         let mut buffer = [0u8; 65536];
         loop {
-            if self.cancel.load(std::sync::atomic::Ordering::Relaxed) {
-                return Err(Error::Cancelled);
-            }
+            self.admission().check_cancelled()?;
             let n = input.read(&mut buffer).map_err(err)?;
             if n == 0 {
                 break;
             }
             bytes = bytes.checked_add(n as u64).ok_or(Error::Size)?;
-            if bytes > metadata.len()
-                || prior.saturating_add(bytes) > self.max_resource_output_bytes
-            {
+            if bytes > metadata.len() {
                 return Err(Error::Size);
             }
             digest.update(&buffer[..n]);

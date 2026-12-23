@@ -3,7 +3,11 @@ mod acb;
 mod usm;
 
 use crate::{
-    export::{cri::split_alpha_usm, err, ExportConfig, ResourceReport},
+    export::{
+        cri::{split_alpha_usm, Container},
+        err, ExportConfig, ResourceReport,
+    },
+    export_options::ContainerMode,
     Error,
 };
 use std::{fs, path::Path};
@@ -17,13 +21,8 @@ impl ExportConfig {
         extension: &str,
         report: &mut ResourceReport,
     ) -> Result<(), Error> {
-        if self.cancel.load(std::sync::atomic::Ordering::Relaxed) {
-            return Err(Error::Cancelled);
-        }
-        let prior: u64 = report.outputs.iter().map(|r| r.bytes).sum();
-        if prior.saturating_add(bytes.len() as u64) > self.max_resource_output_bytes {
-            return Err(Error::Size);
-        }
+        self.admission().check_cancelled()?;
+        self.check_size(report, bytes.len() as u64)?;
         let path = output.join(format!("container.{extension}"));
         fs::write(&path, bytes).map_err(err)?;
         self.record(root, &path, &format!("cri_{extension}_container"), report)
@@ -36,13 +35,10 @@ impl ExportConfig {
         report: &mut ResourceReport,
     ) -> Result<(), Error> {
         let bytes = fs::read(path).map_err(err)?;
-        if bytes.starts_with(b"@UTF") {
+        if Container::of(&bytes)? == Container::Acb {
             return self.acb(&bytes, output, key, report, output);
         }
-        if !bytes.starts_with(b"CRID") {
-            return Err(err("unknown CRI container"));
-        }
-        if self.cri.usm == crate::export_options::ContainerMode::Preserve {
+        if self.cri.usm == ContainerMode::Preserve {
             return self.preserve_cri(&bytes, output, output, "usm", report);
         }
         let split = {

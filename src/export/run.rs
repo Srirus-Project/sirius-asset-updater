@@ -7,6 +7,7 @@ use std::{
     io::Write,
     path::PathBuf,
     process::{Command, Stdio},
+    sync::atomic::Ordering,
 };
 
 impl ExportConfig {
@@ -75,7 +76,7 @@ impl ExportConfig {
         tokio::select! {
             result = &mut job => result.map_err(err)?,
             _ = crate::service::cancelled(&mut stop) => {
-                cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+                cancel.store(true, Ordering::Relaxed);
                 let _ = job.await;
                 Err(Error::Cancelled)
             }
@@ -217,10 +218,10 @@ impl ExportConfig {
                 let cache = &cache;
                 let cache_ids = &cache_ids;
                 scope.spawn(move || loop {
-                    if self.cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                    if self.cancel.load(Ordering::Relaxed) {
                         break;
                     }
-                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let i = next.fetch_add(1, Ordering::Relaxed);
                     let Some(asset) = assets.get(i) else {
                         break;
                     };
@@ -292,15 +293,10 @@ impl ExportConfig {
                         "Resource export progress"
                     );
                 }
-                summary.ffi_conversions = self
-                    .ffi_conversions
-                    .load(std::sync::atomic::Ordering::Relaxed);
-                summary.media_fallbacks = self
-                    .media_fallbacks
-                    .load(std::sync::atomic::Ordering::Relaxed);
-                summary.media_retries = self
-                    .media_retries
-                    .load(std::sync::atomic::Ordering::Relaxed);
+                let media = &self.media_counters;
+                summary.ffi_conversions = media.ffi_conversions.load(Ordering::Relaxed);
+                summary.media_fallbacks = media.fallbacks.load(Ordering::Relaxed);
+                summary.media_retries = media.retries.load(Ordering::Relaxed);
                 write_json(&root.join("summary.json"), &summary)?;
             }
             Ok(())

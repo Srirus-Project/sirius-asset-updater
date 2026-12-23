@@ -10,7 +10,10 @@ use crate::{
     Error,
 };
 use std::{
-    sync::{atomic::AtomicBool, Arc},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
     time::{Duration, Instant},
 };
 
@@ -34,6 +37,16 @@ pub(super) type CpuPermits<'a> = (Option<Permit<'a>>, Option<Permit<'a>>);
 pub(super) type MediaPermits<'a> = (Permit<'a>, Option<Permit<'a>>);
 
 impl<'a> Admission<'a> {
+    pub(super) fn is_cancelled(&self) -> bool {
+        self.cancel.load(Ordering::Relaxed)
+    }
+    pub(super) fn check_cancelled(&self) -> Result<(), Error> {
+        if self.is_cancelled() {
+            Err(Error::Cancelled)
+        } else {
+            Ok(())
+        }
+    }
     pub(super) fn effective_stage_limits(&self) -> Result<stage_limits::Config, Error> {
         self.stage_limits.effective(self.cpu, self.detected_cpus)
     }
