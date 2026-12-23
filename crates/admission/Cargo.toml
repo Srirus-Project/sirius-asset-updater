@@ -1,0 +1,23 @@
+[package]
+name = "sirius-asset-admission"
+version = "0.0.0"
+description = "Concurrency gates, budgets and CPU limits"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+sirius-asset-core.workspace = true
+serde.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc.workspace = true
+
+[target.'cfg(all(unix, not(target_os = "linux")))'.dependencies]
+tempfile.workspace = true
+
+[dev-dependencies]
+sirius-asset-testkit.workspace = true
+yaml_serde.workspace = true

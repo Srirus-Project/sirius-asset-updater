@@ -1,0 +1,23 @@
+[package]
+name = "sirius-asset-core"
+version = "0.0.0"
+description = "Concepts and rules shared by every Sirius asset crate"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+regex.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["sync"] }
+tracing.workspace = true
+
+[dev-dependencies]
+sirius-asset-testkit.workspace = true
+sonic-rs.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "time"] }
+tracing-subscriber.workspace = true
+yaml_serde.workspace = true

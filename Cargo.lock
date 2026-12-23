@@ -2610,6 +2610,340 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
+name = "sirius-asset-admission"
+version = "0.0.0"
+dependencies = [
+ "libc",
+ "serde",
+ "sirius-asset-core",
+ "sirius-asset-testkit",
+ "tempfile",
+ "yaml_serde",
+]
+
+[[package]]
+name = "sirius-asset-app"
+version = "0.0.0"
+dependencies = [
+ "chrono",
+ "futures-util",
+ "hex",
+ "reqwest",
+ "serde",
+ "sha2",
+ "sirius-asset-admission",
+ "sirius-asset-catalog",
+ "sirius-asset-client",
+ "sirius-asset-config",
+ "sirius-asset-core",
+ "sirius-asset-export",
+ "sirius-asset-jobs",
+ "sirius-asset-journal",
+ "sirius-asset-storage",
+ "sirius-asset-testkit",
+ "sonic-rs",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "uuid",
+ "yaml_serde",
+]
+
+[[package]]
+name = "sirius-asset-catalog"
+version = "0.0.0"
+dependencies = [
+ "chrono",
+ "hex",
+ "serde",
+ "sha2",
+ "sirius-asset-core",
+ "sirius-asset-files",
+ "sirius-asset-testkit",
+ "sonic-rs",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "sirius-asset-client"
+version = "0.0.0"
+dependencies = [
+ "aes",
+ "chrono",
+ "ctr",
+ "futures-util",
+ "hex",
+ "reqwest",
+ "serde",
+ "sha2",
+ "sirius-asset-catalog",
+ "sirius-asset-core",
+ "sirius-asset-export",
+ "sirius-asset-files",
+ "sirius-asset-logging",
+ "sirius-asset-testkit",
+ "sonic-rs",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "uuid",
+ "yaml_serde",
+]
+
+[[package]]
+name = "sirius-asset-config"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "sirius-asset-core",
+ "sirius-asset-testkit",
+ "tempfile",
+ "yaml_serde",
+]
+
+[[package]]
+name = "sirius-asset-core"
+version = "0.0.0"
+dependencies = [
+ "regex",
+ "serde",
+ "sirius-asset-testkit",
+ "sonic-rs",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "yaml_serde",
+]
+
+[[package]]
+name = "sirius-asset-cri"
+version = "0.0.0"
+dependencies = [
+ "cridecoder",
+ "serde",
+ "sirius-asset-core",
+ "sirius-asset-testkit",
+ "sonic-rs",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "sirius-asset-export"
+version = "0.0.0"
+dependencies = [
+ "chrono",
+ "hex",
+ "png",
+ "serde",
+ "sha2",
+ "sirius-asset-admission",
+ "sirius-asset-catalog",
+ "sirius-asset-core",
+ "sirius-asset-cri",
+ "sirius-asset-files",
+ "sirius-asset-journal",
+ "sirius-asset-logging",
+ "sirius-asset-media",
+ "sirius-asset-testkit",
+ "sirius-asset-unity",
+ "sonic-rs",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "yaml_serde",
+]
+
+[[package]]
+name = "sirius-asset-files"
+version = "0.0.0"
+dependencies = [
+ "hex",
+ "sha2",
+ "sirius-asset-core",
+ "sirius-asset-testkit",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "sirius-asset-http"
+version = "0.0.0"
+dependencies = [
+ "axum",
+ "axum-server",
+ "bytes",
+ "chrono",
+ "futures-util",
+ "hex",
+ "ipnet",
+ "reqwest",
+ "rustls",
+ "serde",
+ "sha2",
+ "sirius-asset-app",
+ "sirius-asset-config",
+ "sirius-asset-core",
+ "sirius-asset-jobs",
+ "sirius-asset-logging",
+ "sirius-asset-testkit",
+ "sonic-rs",
+ "tempfile",
+ "tokio",
+ "tower",
+ "tracing",
+ "uuid",
+ "yaml_serde",
+]
+
+[[package]]
+name = "sirius-asset-jobs"
+version = "0.0.0"
+dependencies = [
+ "chrono",
+ "hex",
+ "serde",
+ "sha2",
+ "sirius-asset-catalog",
+ "sirius-asset-core",
+ "sirius-asset-files",
+ "sirius-asset-testkit",
+ "sonic-rs",
+ "tempfile",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
+name = "sirius-asset-journal"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "sirius-asset-core",
+ "sirius-asset-files",
+ "sirius-asset-testkit",
+ "sonic-rs",
+ "tempfile",
+ "tokio",
+ "yaml_serde",
+]
+
+[[package]]
+name = "sirius-asset-layout"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "sirius-asset-core",
+ "sirius-asset-journal",
+ "sirius-asset-testkit",
+ "sonic-rs",
+]
+
+[[package]]
+name = "sirius-asset-logging"
+version = "0.0.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "sirius-asset-config",
+ "sirius-asset-core",
+ "sirius-asset-testkit",
+ "sonic-rs",
+ "tempfile",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "yaml_serde",
+]
+
+[[package]]
+name = "sirius-asset-media"
+version = "0.0.0"
+dependencies = [
+ "hex",
+ "libc",
+ "rsmpeg",
+ "serde",
+ "sha2",
+ "sirius-asset-admission",
+ "sirius-asset-core",
+ "sirius-asset-testkit",
+ "sonic-rs",
+ "tempfile",
+ "thiserror",
+ "tracing",
+]
+
+[[package]]
+name = "sirius-asset-storage"
+version = "0.0.0"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "chrono",
+ "futures-util",
+ "hex",
+ "http",
+ "libc",
+ "opendal",
+ "opendal-http-transport-reqwest",
+ "reqsign-aws-v4",
+ "reqsign-core",
+ "reqwest",
+ "serde",
+ "sha2",
+ "sirius-asset-core",
+ "sirius-asset-files",
+ "sirius-asset-journal",
+ "sirius-asset-layout",
+ "sirius-asset-testkit",
+ "sonic-rs",
+ "tempfile",
+ "tokio",
+ "uuid",
+ "yaml_serde",
+]
+
+[[package]]
+name = "sirius-asset-testkit"
+version = "0.0.0"
+dependencies = [
+ "aes",
+ "axum",
+ "axum-server",
+ "base64 0.22.1",
+ "bytes",
+ "chrono",
+ "cridecoder",
+ "ctr",
+ "futures-util",
+ "hex",
+ "rustls",
+ "serde",
+ "sha2",
+ "sonic-rs",
+ "tempfile",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "sirius-asset-unity"
+version = "0.0.0"
+dependencies = [
+ "png",
+ "serde",
+ "sirius-asset-core",
+ "sirius-asset-journal",
+ "sirius-asset-testkit",
+ "sonic-rs",
+ "tempfile",
+ "unity-rs-core",
+]
+
+[[package]]
 name = "sirius-asset-updater"
 version = "1.2.9"
 dependencies = [
@@ -2637,6 +2971,24 @@ dependencies = [
  "rustls",
  "serde",
  "sha2",
+ "sirius-asset-admission",
+ "sirius-asset-app",
+ "sirius-asset-catalog",
+ "sirius-asset-client",
+ "sirius-asset-config",
+ "sirius-asset-core",
+ "sirius-asset-cri",
+ "sirius-asset-export",
+ "sirius-asset-files",
+ "sirius-asset-http",
+ "sirius-asset-jobs",
+ "sirius-asset-journal",
+ "sirius-asset-layout",
+ "sirius-asset-logging",
+ "sirius-asset-media",
+ "sirius-asset-storage",
+ "sirius-asset-testkit",
+ "sirius-asset-unity",
  "sonic-rs",
  "tempfile",
  "thiserror",

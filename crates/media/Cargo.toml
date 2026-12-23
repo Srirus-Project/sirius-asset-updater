@@ -1,0 +1,28 @@
+[package]
+name = "sirius-asset-media"
+version = "0.0.0"
+description = "FFmpeg processes and the optional FFmpeg library backend"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+media-ffi = ["dep:rsmpeg"]
+
+[dependencies]
+sirius-asset-core.workspace = true
+sirius-asset-admission.workspace = true
+hex.workspace = true
+libc.workspace = true
+rsmpeg = { workspace = true, optional = true }
+serde.workspace = true
+sha2.workspace = true
+sonic-rs.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+sirius-asset-testkit.workspace = true

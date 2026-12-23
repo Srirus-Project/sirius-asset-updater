@@ -1,0 +1,37 @@
+[package]
+name = "sirius-asset-export"
+version = "0.0.0"
+description = "Offline export of downloaded resources"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+media-ffi = ["sirius-asset-media/media-ffi"]
+
+[dependencies]
+sirius-asset-core.workspace = true
+sirius-asset-files.workspace = true
+sirius-asset-logging.workspace = true
+sirius-asset-admission.workspace = true
+sirius-asset-catalog.workspace = true
+sirius-asset-journal.workspace = true
+sirius-asset-media.workspace = true
+sirius-asset-cri.workspace = true
+sirius-asset-unity.workspace = true
+hex.workspace = true
+png.workspace = true
+serde.workspace = true
+sha2.workspace = true
+sonic-rs.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["fs", "macros", "rt", "signal", "sync", "time"] }
+tracing.workspace = true
+
+[dev-dependencies]
+sirius-asset-testkit.workspace = true
+chrono.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+yaml_serde.workspace = true

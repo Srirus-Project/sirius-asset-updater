@@ -1,0 +1,36 @@
+[package]
+name = "sirius-asset-app"
+version = "0.0.0"
+description = "Job scheduling and the update pipeline behind the HTTP surface"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+sirius-asset-core.workspace = true
+sirius-asset-config.workspace = true
+sirius-asset-catalog.workspace = true
+sirius-asset-client.workspace = true
+sirius-asset-journal.workspace = true
+sirius-asset-admission.workspace = true
+sirius-asset-export.workspace = true
+sirius-asset-storage.workspace = true
+sirius-asset-jobs.workspace = true
+chrono.workspace = true
+futures-util.workspace = true
+hex.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+sha2.workspace = true
+sonic-rs.workspace = true
+tokio = { workspace = true, features = ["fs", "macros", "rt", "sync", "time"] }
+tracing.workspace = true
+
+[dev-dependencies]
+sirius-asset-testkit.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["net", "rt-multi-thread"] }
+uuid.workspace = true
+yaml_serde.workspace = true

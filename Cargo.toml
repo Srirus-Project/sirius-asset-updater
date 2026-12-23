@@ -1,13 +1,13 @@
 [package]
 name = "sirius-asset-updater"
 version = "1.2.9"
-edition = "2021"
-rust-version = "1.96"
+edition.workspace = true
+rust-version.workspace = true
 description = "Resource downloader and exporter for BanG Dream! Our Notes"
-repository = "https://github.com/Srirus-Project/sirius-asset-updater"
+repository.workspace = true
 readme = "README.md"
-license = "MIT"
-publish = false
+license.workspace = true
+publish.workspace = true
 
 [[bin]]
 name = "sirius-asset-updater"
@@ -15,44 +15,60 @@ path = "src/main.rs"
 
 [features]
 default = []
-media-ffi = ["dep:rsmpeg"]
+media-ffi = ["dep:rsmpeg", "sirius-asset-media/media-ffi", "sirius-asset-export/media-ffi"]
 
 [dependencies]
-bytes = "1"
-http = "1"
-reqsign-aws-v4 = "=3.3.0"
-reqsign-core = "=3.3.1"
-base64 = "0.22"
-libc = "0.2"
-rsmpeg = { version = "=0.18.0", default-features = false, features = ["ffmpeg7_1", "link_system_ffmpeg"], optional = true }
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
-opendal = { version = "=0.58.2", default-features = false, features = ["services-fs", "services-s3", "executors-tokio"] }
-opendal-http-transport-reqwest = { version = "=0.58.2", default-features = false, features = ["rustls"] }
-tracing-appender = "0.2"
-ipnet = "2"
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
-axum-server = { version = "0.8", default-features = false, features = ["tls-rustls-no-provider"] }
-axum = "0.8"
-unity-rs-core = "=0.5.2"
-cridecoder = "=0.3.6"
-png = "0.18"
-futures-util = { version = "0.3", default-features = false, features = ["std", "async-await"] }
-aes = "0.8"
-ctr = "0.9"
-chrono = { version = "0.4", features = ["serde"] }
-reqwest = { version = "0.13", default-features = false, features = ["rustls", "gzip", "http2"] }
-serde = { version = "1", features = ["derive"] }
-sonic-rs = "0.5"
-sha2 = "0.11"
-hex = "0.4"
-tempfile = "3.27"
-thiserror = "2"
-tokio = { version = "1", features = ["full"] }
-uuid = { version = "1", features = ["v4"] }
-yaml_serde = "0.10"
-regex = "1.12"
-
+sirius-asset-core.workspace = true
+sirius-asset-files.workspace = true
+sirius-asset-config.workspace = true
+sirius-asset-admission.workspace = true
+sirius-asset-cri.workspace = true
+sirius-asset-logging.workspace = true
+sirius-asset-catalog.workspace = true
+sirius-asset-journal.workspace = true
+sirius-asset-media.workspace = true
+sirius-asset-layout.workspace = true
+sirius-asset-unity.workspace = true
+sirius-asset-client.workspace = true
+sirius-asset-jobs.workspace = true
+sirius-asset-storage.workspace = true
+sirius-asset-export.workspace = true
+sirius-asset-app.workspace = true
+sirius-asset-http.workspace = true
+bytes.workspace = true
+http.workspace = true
+reqsign-aws-v4.workspace = true
+reqsign-core.workspace = true
+base64.workspace = true
+libc.workspace = true
+rsmpeg = { workspace = true, optional = true }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+opendal.workspace = true
+opendal-http-transport-reqwest.workspace = true
+tracing-appender.workspace = true
+ipnet.workspace = true
+rustls.workspace = true
+axum-server.workspace = true
+axum.workspace = true
+unity-rs-core.workspace = true
+cridecoder.workspace = true
+png.workspace = true
+futures-util.workspace = true
+aes.workspace = true
+ctr.workspace = true
+chrono.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+sonic-rs.workspace = true
+sha2.workspace = true
+hex.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["full"] }
+uuid.workspace = true
+yaml_serde.workspace = true
+regex.workspace = true
 
 [profile.release]
 lto = "thin"
@@ -60,5 +76,73 @@ codegen-units = 1
 strip = true
 
 [dev-dependencies]
+sirius-asset-testkit.workspace = true
+reqwest.workspace = true
+tower.workspace = true
+
+[workspace]
+members = ["crates/*"]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.96"
+repository = "https://github.com/Srirus-Project/sirius-asset-updater"
+license = "MIT"
+publish = false
+
+# One version and one base feature set per external crate; a member adds the features it needs itself.
+[workspace.dependencies]
+sirius-asset-core = { path = "crates/core" }
+sirius-asset-files = { path = "crates/files" }
+sirius-asset-config = { path = "crates/config" }
+sirius-asset-admission = { path = "crates/admission" }
+sirius-asset-cri = { path = "crates/cri" }
+sirius-asset-logging = { path = "crates/logging" }
+sirius-asset-catalog = { path = "crates/catalog" }
+sirius-asset-journal = { path = "crates/journal" }
+sirius-asset-media = { path = "crates/media" }
+sirius-asset-layout = { path = "crates/layout" }
+sirius-asset-unity = { path = "crates/unity" }
+sirius-asset-client = { path = "crates/client" }
+sirius-asset-jobs = { path = "crates/jobs" }
+sirius-asset-storage = { path = "crates/storage" }
+sirius-asset-export = { path = "crates/export" }
+sirius-asset-app = { path = "crates/app" }
+sirius-asset-http = { path = "crates/http" }
+sirius-asset-testkit = { path = "crates/testkit" }
+aes = "0.8"
+axum = "0.8"
+axum-server = { version = "0.8", default-features = false, features = ["tls-rustls-no-provider"] }
+base64 = "0.22"
+bytes = "1"
+chrono = { version = "0.4", features = ["serde"] }
+cridecoder = "=0.3.6"
+ctr = "0.9"
+futures-util = { version = "0.3", default-features = false, features = ["std", "async-await"] }
+hex = "0.4"
+http = "1"
+ipnet = "2"
+libc = "0.2"
+opendal = { version = "=0.58.2", default-features = false, features = ["services-fs", "services-s3", "executors-tokio"] }
+opendal-http-transport-reqwest = { version = "=0.58.2", default-features = false, features = ["rustls"] }
+png = "0.18"
+regex = "1.12"
+reqsign-aws-v4 = "=3.3.0"
+reqsign-core = "=3.3.1"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "gzip", "http2"] }
+rsmpeg = { version = "=0.18.0", default-features = false, features = ["ffmpeg7_1", "link_system_ffmpeg"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.11"
+sonic-rs = "0.5"
+tempfile = "3.27"
+thiserror = "2"
+tokio = "1"
 tower = { version = "0.5", features = ["util"] }
-reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2"] }
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
+unity-rs-core = "=0.5.2"
+uuid = { version = "1", features = ["v4"] }
+yaml_serde = "0.10"

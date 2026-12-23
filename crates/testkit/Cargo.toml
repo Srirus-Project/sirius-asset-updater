@@ -1,0 +1,28 @@
+[package]
+name = "sirius-asset-testkit"
+version = "0.0.0"
+description = "Synthetic data and fake servers for tests"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+aes.workspace = true
+axum.workspace = true
+axum-server.workspace = true
+base64.workspace = true
+bytes.workspace = true
+chrono.workspace = true
+cridecoder.workspace = true
+ctr.workspace = true
+futures-util.workspace = true
+hex.workspace = true
+rustls.workspace = true
+serde.workspace = true
+sha2.workspace = true
+sonic-rs.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
+uuid.workspace = true
