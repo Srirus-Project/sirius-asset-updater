@@ -446,6 +446,7 @@ mod tests {
     #[test]
     #[ignore = "requires an isolated Linux runtime with at least two available CPU cores"]
     fn linux_real_child_load_blocks_cancels_and_recovers() {
+        use crate::test_support::child;
         struct Child(std::process::Child);
         impl Drop for Child {
             fn drop(&mut self) {
@@ -458,20 +459,16 @@ mod tests {
             enabled: true,
             sample_ms: 250,
         };
-        let child = Child(
-            std::process::Command::new(std::env::current_exe().unwrap())
-                .args([
-                    "--exact",
-                    "cpu_throttle::tests::load_child_fixture",
-                    "--ignored",
-                ])
+        let mut child = Child(
+            child::command(module_path!(), "load_child_fixture")
                 .env("SIRIUS_CPU_LOAD_CHILD", "1")
                 .stdin(std::process::Stdio::null())
-                .stdout(std::process::Stdio::null())
+                .stdout(std::process::Stdio::piped())
                 .stderr(std::process::Stdio::null())
                 .spawn()
                 .unwrap(),
         );
+        assert_eq!(child::selected_tests(child.0.stdout.as_mut().unwrap()), 1);
         let deadline = Instant::now() + Duration::from_secs(8);
         let mut high = 0;
         let mut maximum = 0f64;

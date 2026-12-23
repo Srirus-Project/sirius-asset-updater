@@ -246,6 +246,7 @@ impl Guard {
 #[cfg(all(test, unix))]
 mod guard_tests {
     use super::*;
+    use crate::test_support::child;
     #[test]
     fn download_cache_recovers_after_process_kill() {
         const ENV: &str = "SIRIUS_TEST_CACHE_CRASH_DIRECTORY";
@@ -272,17 +273,14 @@ mod guard_tests {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().join("cache");
         std::fs::write(temp.path().join("source"), b"verified resource").unwrap();
-        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
-            .args([
-                "--exact",
-                "cache::guard_tests::download_cache_recovers_after_process_kill",
-                "--nocapture",
-            ])
-            .env(ENV, &root)
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-            .unwrap();
+        let mut child =
+            child::command(module_path!(), "download_cache_recovers_after_process_kill")
+                .env(ENV, &root)
+                .stdout(std::process::Stdio::piped())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+                .unwrap();
+        assert_eq!(child::selected_tests(child.stdout.as_mut().unwrap()), 1);
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         while !temp.path().join("ready").exists() && std::time::Instant::now() < deadline {
             std::thread::sleep(std::time::Duration::from_millis(10));

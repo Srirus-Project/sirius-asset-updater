@@ -4,7 +4,7 @@ use crate::{
     proxy::ProxyConfig,
     test_support::{
         catalog::{catalog, catalog_fixture, CRI_PROVIDER},
-        fixtures,
+        child, fixtures,
     },
     tests::{config, listener::listener_tls_config},
     Error,
@@ -302,13 +302,11 @@ async fn ambient_proxy_environment_is_ignored() {
     let url = format!("http://{}/direct", listener.local_addr().unwrap());
     let router = Router::new().route("/direct", get(|| async { "direct origin" }));
     let origin = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
-    let mut child = tokio::process::Command::new(std::env::current_exe().unwrap());
+    let mut child = tokio::process::Command::from(child::command(
+        module_path!(),
+        "ambient_proxy_environment_is_ignored",
+    ));
     child
-        .args([
-            "--exact",
-            "tests::download::proxy::ambient_proxy_environment_is_ignored",
-            "--nocapture",
-        ])
         .env("SIRIUS_TEST_DIRECT_CHILD", "1")
         .env("SIRIUS_TEST_DIRECT_ORIGIN", url);
     for name in [
@@ -334,6 +332,7 @@ async fn ambient_proxy_environment_is_ignored() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
+    assert_eq!(child::selected_tests(output.stdout.as_slice()), 1);
     assert!(proxy.seen.lock().unwrap().is_empty());
     origin.abort();
 }
