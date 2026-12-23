@@ -1,44 +1,26 @@
 //! Raw bundle export from a verified download.
 use crate::{
     region,
-    test_support::catalog::{catalog_fixture, CRI_PROVIDER, UNITY_PROVIDER},
-    tests::{
-        config,
-        download::upstream::{enable_assets, serve},
+    test_support::{
+        catalog::{CRI_PROVIDER, UNITY_PROVIDER},
+        publication,
     },
     Error,
 };
-use axum::http::StatusCode;
-use std::time::Duration;
 
 #[tokio::test]
 async fn raw_bundles_run_from_verified_download_with_filtered_scope_and_incremental_cache() {
     let root = tempfile::tempdir().unwrap();
-    let mut cfg = config();
-    cfg.output = root.path().join("downloads");
-    enable_assets(&mut cfg, false);
-    let catalog = catalog_fixture(
-        &[
-            ("{Fwk.Resource.RemoteAssetDir}/keep.bundle", UNITY_PROVIDER),
-            ("{Fwk.Resource.RemoteAssetDir}/debug.bundle", UNITY_PROVIDER),
-            ("{Fwk.Resource.RemoteAssetDir}/sound.acb", CRI_PROVIDER),
-        ],
-        false,
-    );
-    let (client, fixture, upstream) = serve(cfg, StatusCode::OK, catalog, Duration::ZERO).await;
     // Minimal opaque byte fixtures meet the transport signature; raw-only must not decode them.
-    for name in ["keep.bundle", "debug.bundle"] {
-        fixture.assets.lock().unwrap().insert(
-            name.into(),
-            (StatusCode::OK, b"UnityFS\0synthetic-opaque-bundle".to_vec()),
-        );
-    }
-    fixture.assets.lock().unwrap().insert(
-        "sound.acb".into(),
-        (StatusCode::OK, b"opaque-audio".to_vec()),
+    let bundle = b"UnityFS\0synthetic-opaque-bundle";
+    let input = publication::complete(
+        &root.path().join("downloads"),
+        &[
+            ("keep.bundle", UNITY_PROVIDER, bundle),
+            ("debug.bundle", UNITY_PROVIDER, bundle),
+            ("sound.acb", CRI_PROVIDER, b"opaque-audio"),
+        ],
     );
-    let input = client.fetch().await.unwrap();
-    upstream.abort();
     for round in 0..2 {
         let output = root.path().join(format!("export-{round}"));
         let yaml = format!("input: {:?}\noutput: {:?}\nretain_outputs: true\ncache_directory: {:?}\nraw_bundles:\n  mode: only\n  include: ['bundle$']\n  exclude: ['debug']\n", input, output, root.path().join("cache"));

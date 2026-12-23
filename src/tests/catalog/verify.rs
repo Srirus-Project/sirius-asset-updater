@@ -1,31 +1,18 @@
 //! Offline verification of a finished download.
+#[cfg(unix)]
+use crate::Error;
 use crate::{
-    test_support::catalog::{catalog_fixture, CRI_PROVIDER},
-    tests::{
-        config,
-        download::upstream::{enable_assets, serve},
-    },
-    Error, Receipt,
+    test_support::{catalog::CRI_PROVIDER, publication},
+    Receipt,
 };
-use axum::http::StatusCode;
-use std::time::Duration;
 
 #[tokio::test]
 async fn offline_verification_checks_every_file_and_exact_catalog_dependency_graph() {
     let output = tempfile::tempdir().unwrap();
-    let mut cfg = config();
-    cfg.output = output.path().into();
-    enable_assets(&mut cfg, false);
-    let bytes = catalog_fixture(
-        &[("{Fwk.Resource.RemoteAssetDir}/sound.acb", CRI_PROVIDER)],
-        false,
+    let path = publication::complete(
+        output.path(),
+        &[("sound.acb", CRI_PROVIDER, b"@UTFfixture")],
     );
-    let (client, f, server) = serve(cfg, StatusCode::OK, bytes, Duration::ZERO).await;
-    f.assets.lock().unwrap().insert(
-        "sound.acb".into(),
-        (StatusCode::OK, b"@UTFfixture".to_vec()),
-    );
-    let path = client.fetch().await.unwrap();
     let report = crate::verify::verify(&path).await.unwrap();
     assert_eq!(report.asset_files_verified, 1);
     let receipt = std::fs::read(path.join("receipt.json")).unwrap();
@@ -63,7 +50,6 @@ async fn offline_verification_checks_every_file_and_exact_catalog_dependency_gra
         .unwrap();
     }
     assert!(crate::verify::verify(&path).await.is_ok());
-    server.abort();
 }
 
 #[cfg(unix)]
@@ -71,19 +57,7 @@ async fn offline_verification_checks_every_file_and_exact_catalog_dependency_gra
 async fn offline_verifier_rejects_symlinked_assets_even_when_target_bytes_match() {
     let output = tempfile::tempdir().unwrap();
     let external = tempfile::tempdir().unwrap();
-    let mut cfg = config();
-    cfg.output = output.path().into();
-    enable_assets(&mut cfg, false);
-    let bytes = catalog_fixture(
-        &[("{Fwk.Resource.RemoteAssetDir}/sound", CRI_PROVIDER)],
-        false,
-    );
-    let (client, f, server) = serve(cfg, StatusCode::OK, bytes, Duration::ZERO).await;
-    f.assets
-        .lock()
-        .unwrap()
-        .insert("sound".into(), (StatusCode::OK, b"correct".to_vec()));
-    let path = client.fetch().await.unwrap();
+    let path = publication::complete(output.path(), &[("sound", CRI_PROVIDER, b"correct")]);
     let outside = external.path().join("sound");
     std::fs::write(&outside, b"correct").unwrap();
     std::fs::remove_file(path.join("assets/sound")).unwrap();
@@ -99,5 +73,4 @@ async fn offline_verifier_rejects_symlinked_assets_even_when_target_bytes_match(
         crate::verify::verify(&path).await,
         Err(Error::Verification)
     ));
-    server.abort();
 }

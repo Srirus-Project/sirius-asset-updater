@@ -1,8 +1,7 @@
 //! Job API: authentication, idempotency, the queue limit and a real verification job.
 use crate::{
     region,
-    test_support::catalog::catalog,
-    tests::{config, download::upstream::serve},
+    test_support::{catalog::catalog, publication},
 };
 use axum::http::StatusCode;
 use sha2::{Digest, Sha256};
@@ -16,11 +15,7 @@ async fn job_service_auth_queue_and_real_offline_verification() {
     };
     use sonic_rs::{JsonContainerTrait, JsonValueTrait};
     let directory = tempfile::tempdir().unwrap();
-    let mut cfg = config();
-    cfg.output = directory.path().join("input");
-    let (client, _, upstream) = serve(cfg, StatusCode::OK, catalog(), Duration::ZERO).await;
-    let publication = client.fetch().await.unwrap();
-    upstream.abort();
+    let publication = publication::catalog_only(&directory.path().join("input"), &catalog());
     let env = format!("SERVICE_TEST_{}", uuid::Uuid::new_v4().simple());
     std::env::set_var(&env, "service-only-token");
     let service = Service::open(ServiceConfig {

@@ -19,16 +19,16 @@ use std::{
     time::Duration,
 };
 
-pub(in crate::tests) type FixtureAssets = Arc<Mutex<BTreeMap<String, (StatusCode, Vec<u8>)>>>;
+pub(super) type FixtureAssets = Arc<Mutex<BTreeMap<String, (StatusCode, Vec<u8>)>>>;
 
 #[derive(Clone)]
-pub(in crate::tests) struct Fixture {
+pub(super) struct Fixture {
     pub(super) snapshot: Arc<Mutex<String>>,
     pub(super) seen: Arc<Mutex<Vec<(String, String)>>>,
     catalog: Vec<u8>,
     status: StatusCode,
     delay: Duration,
-    pub(in crate::tests) assets: FixtureAssets,
+    pub(super) assets: FixtureAssets,
     pub(super) after_asset_snapshot: Arc<Mutex<Option<String>>>,
     pub(super) system_response: Arc<Mutex<String>>,
     pub(super) system_failures: Arc<Mutex<usize>>,
@@ -36,7 +36,7 @@ pub(in crate::tests) struct Fixture {
     pub(super) asset_gate: Arc<Mutex<Option<Arc<tokio::sync::Barrier>>>>,
 }
 
-pub(in crate::tests) async fn serve(
+pub(super) async fn serve(
     mut cfg: Config,
     status: StatusCode,
     catalog: Vec<u8>,

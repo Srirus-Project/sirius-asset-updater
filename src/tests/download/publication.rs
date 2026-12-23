@@ -2,13 +2,84 @@
 use super::upstream::{enable_assets, serve};
 use crate::{
     region,
-    test_support::catalog::{catalog, labeled_catalog},
+    test_support::{
+        catalog::{catalog, labeled_catalog, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
+        publication,
+    },
     tests::config,
     verify, Error, Receipt, SnapshotResponse,
 };
 use axum::http::StatusCode;
 use sha2::{Digest, Sha256};
-use std::time::Duration;
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+    time::Duration,
+};
+
+/// All files of a publication. Origin, credential name and times differ in every run and are
+/// blanked in the receipt.
+fn contents(directory: &Path) -> (BTreeMap<PathBuf, Vec<u8>>, sonic_rs::Value) {
+    let mut files = BTreeMap::new();
+    let mut pending = vec![directory.to_path_buf()];
+    while let Some(path) = pending.pop() {
+        for entry in std::fs::read_dir(path).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                pending.push(path);
+            } else {
+                let name = path.strip_prefix(directory).unwrap().to_path_buf();
+                files.insert(name, std::fs::read(path).unwrap());
+            }
+        }
+    }
+    let text = files.remove(Path::new("receipt.json")).unwrap();
+    let receipt: Receipt = sonic_rs::from_slice(&text).unwrap();
+    let text = String::from_utf8(text)
+        .unwrap()
+        .replace(&receipt.snapshot.effective_cdn_root, "origin")
+        .replace(&receipt.snapshot.credential_ref, "credential")
+        .replace(
+            &sonic_rs::to_string(&receipt.snapshot.observed_at).unwrap(),
+            "0",
+        )
+        .replace(&sonic_rs::to_string(&receipt.downloaded_at).unwrap(), "0");
+    (files, sonic_rs::from_str(&text).unwrap())
+}
+
+/// Other layers start from `test_support::publication` instead of this client, so the two must
+/// agree on every file and every receipt field.
+#[tokio::test]
+async fn generated_publications_equal_the_ones_this_client_writes() {
+    let resources: [publication::Resource; 3] = [
+        ("sound/voice.acb", CRI_PROVIDER, b"@UTFfixture"),
+        ("plain.bundle", UNITY_PROVIDER, b"UnityFS\0plain"),
+        ("builtin.bundle", CRYPT_PROVIDER, b"UnityFS\0builtin"),
+    ];
+    for complete in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let mut cfg = config();
+        cfg.output = dir.path().into();
+        let generated = if complete {
+            enable_assets(&mut cfg, false);
+            publication::complete(dir.path(), &resources)
+        } else {
+            publication::catalog_only(dir.path(), &catalog())
+        };
+        let bytes = std::fs::read(generated.join("catalog_main.bin")).unwrap();
+        let (client, fixture, server) = serve(cfg, StatusCode::OK, bytes, Duration::ZERO).await;
+        for (path, _, bytes) in resources {
+            let response = (StatusCode::OK, bytes.to_vec());
+            fixture.assets.lock().unwrap().insert(path.into(), response);
+        }
+        let downloaded = client.fetch().await.unwrap();
+        assert_eq!(contents(&generated), contents(&downloaded));
+        let report = verify::verify(&generated).await.unwrap();
+        assert_eq!(report.full_catalog, complete);
+        assert_eq!(report.asset_files_verified, if complete { 3 } else { 0 });
+        server.abort();
+    }
+}
 
 #[tokio::test]
 async fn complete_flow_pins_version_isolates_auth_and_publishes_receipt() {

@@ -1,11 +1,8 @@
 //! Export jobs through cache, verification and publication.
 use crate::{
+    export::tests::synthetic_acb,
     region,
-    test_support::catalog::{catalog_fixture, CRI_PROVIDER},
-    tests::{
-        config,
-        download::upstream::{enable_assets, serve},
-    },
+    test_support::{catalog::CRI_PROVIDER, publication},
 };
 use axum::http::StatusCode;
 use std::{collections::BTreeMap, time::Duration};
@@ -30,23 +27,10 @@ async fn check_job_service_media_backend(ffi: bool) {
     };
     use sonic_rs::JsonValueTrait;
     let directory = tempfile::tempdir().unwrap();
-    let mut cfg = config();
-    cfg.output = directory.path().join("input");
-    enable_assets(&mut cfg, false);
-    let catalog = catalog_fixture(
-        &[("{Fwk.Resource.RemoteAssetDir}/audio.acb", CRI_PROVIDER)],
-        false,
+    let publication = publication::complete(
+        &directory.path().join("input"),
+        &[("audio.acb", CRI_PROVIDER, &synthetic_acb(0x12345678))],
     );
-    let (client, fixture, upstream) = serve(cfg, StatusCode::OK, catalog, Duration::ZERO).await;
-    fixture.assets.lock().unwrap().insert(
-        "audio.acb".into(),
-        (
-            StatusCode::OK,
-            crate::export::tests::synthetic_acb(0x12345678),
-        ),
-    );
-    let publication = client.fetch().await.unwrap();
-    upstream.abort();
     let token = format!("SERVICE_CACHE_{}", uuid::Uuid::new_v4().simple());
     let key = format!("SERVICE_CACHE_KEY_{}", uuid::Uuid::new_v4().simple());
     std::env::set_var(&token, "service-cache-only");
@@ -246,30 +230,13 @@ async fn job_publishes_partially_only_when_the_stable_layout_allows_it() {
     use sonic_rs::JsonValueTrait;
     use std::os::unix::fs::PermissionsExt;
     let directory = tempfile::tempdir().unwrap();
-    let mut cfg = config();
-    cfg.output = directory.path().join("input");
-    enable_assets(&mut cfg, false);
-    let catalog = catalog_fixture(
+    let publication = publication::complete(
+        &directory.path().join("input"),
         &[
-            ("{Fwk.Resource.RemoteAssetDir}/good.acb", CRI_PROVIDER),
-            ("{Fwk.Resource.RemoteAssetDir}/bad.acb", CRI_PROVIDER),
+            ("good.acb", CRI_PROVIDER, &synthetic_acb(0x12345678)),
+            ("bad.acb", CRI_PROVIDER, b"neither ACB nor USM"),
         ],
-        false,
     );
-    let (client, fixture, upstream) = serve(cfg, StatusCode::OK, catalog, Duration::ZERO).await;
-    fixture.assets.lock().unwrap().insert(
-        "good.acb".into(),
-        (
-            StatusCode::OK,
-            crate::export::tests::synthetic_acb(0x12345678),
-        ),
-    );
-    fixture.assets.lock().unwrap().insert(
-        "bad.acb".into(),
-        (StatusCode::OK, b"neither ACB nor USM".to_vec()),
-    );
-    let publication = client.fetch().await.unwrap();
-    upstream.abort();
     let token = format!("SERVICE_PARTIAL_{}", uuid::Uuid::new_v4().simple());
     let key = format!("SERVICE_PARTIAL_KEY_{}", uuid::Uuid::new_v4().simple());
     std::env::set_var(&token, "service-partial-only");

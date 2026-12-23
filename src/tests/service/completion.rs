@@ -1,8 +1,7 @@
 //! Completion notices: delivery, retry and restart.
 use crate::{
     region,
-    test_support::catalog::catalog,
-    tests::{config, download::upstream::serve},
+    test_support::{catalog::catalog, publication},
 };
 use axum::http::StatusCode;
 use std::time::Duration;
@@ -20,11 +19,7 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
     };
     use tower::ServiceExt;
     let directory = tempfile::tempdir().unwrap();
-    let mut cfg = config();
-    cfg.output = directory.path().join("input");
-    let (catalog_client, _, upstream) = serve(cfg, StatusCode::OK, catalog(), Duration::ZERO).await;
-    let publication = catalog_client.fetch().await.unwrap();
-    upstream.abort();
+    let publication = publication::catalog_only(&directory.path().join("input"), &catalog());
     let notice_env = format!("NOTICE_{}", uuid::Uuid::new_v4().simple());
     let service_env = format!("SERVICE_{}", uuid::Uuid::new_v4().simple());
     std::env::set_var(&notice_env, "synthetic-notice-only");
