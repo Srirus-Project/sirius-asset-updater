@@ -1,5 +1,23 @@
-use super::*;
-use crate::proxy::ProxyConfig;
+//! API and CDN proxies: scopes, credentials, failures and ambient environment variables.
+use super::upstream::{enable_assets, serve};
+use crate::{
+    proxy::ProxyConfig,
+    test_support::{
+        catalog::{catalog, catalog_fixture, CRI_PROVIDER},
+        fixtures,
+    },
+    tests::{config, listener::listener_tls_config},
+    Error,
+};
+use axum::{
+    http::{HeaderMap, StatusCode},
+    routing::get,
+    Router,
+};
+use std::{
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 struct ProxyServer {
@@ -168,9 +186,7 @@ async fn tls_tunnel_keeps_proxy_auth_outside_origin_and_preserves_certificate_ch
         .await
         .is_err());
     assert!(origin_headers.lock().unwrap().is_empty());
-    let certificate =
-        reqwest::Certificate::from_pem(include_bytes!("../tests/fixtures/listener-cert.pem"))
-            .unwrap();
+    let certificate = reqwest::Certificate::from_pem(fixtures::LISTENER_CERT).unwrap();
     let client = crate::proxy::builder(&network, Some(&proxy.config))
         .unwrap()
         .tls_certs_only([certificate])
@@ -290,7 +306,7 @@ async fn ambient_proxy_environment_is_ignored() {
     child
         .args([
             "--exact",
-            "tests::network_tests::ambient_proxy_environment_is_ignored",
+            "tests::download::proxy::ambient_proxy_environment_is_ignored",
             "--nocapture",
         ])
         .env("SIRIUS_TEST_DIRECT_CHILD", "1")

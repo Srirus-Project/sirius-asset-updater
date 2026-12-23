@@ -948,6 +948,8 @@ async fn write_receipt(dir: &Path, bytes: &[u8]) -> Result<(), Error> {
 }
 
 #[cfg(test)]
+mod test_support;
+#[cfg(test)]
 mod tests;
 
 pub mod region;
