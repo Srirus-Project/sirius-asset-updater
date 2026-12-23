@@ -323,7 +323,7 @@ MediaRetry}`, `read_policy::Policy`, `raw_bundles::Config`, `cpu_policy::Config`
 S3WriteOptions, Command}`, `storage_credentials::Config`, `storage_sts::Config`,
 `config_source::{Source, FsSource, S3Source}`, `service::{ServiceConfig, Profile}`,
 `server::TlsConfig`, `access_log::{Config, Output}`, `application_log::Config`,
-`completion_notify::Config`, and the HTTP `Submission`/`jobs::Request`. No field is read and then
+`service::completion::Config`, and the HTTP `Submission`/`jobs::Request`. No field is read and then
 discarded in every mode. The cases where an accepted field has no effect or only a partial one:
 
 | Field | Behavior | Documented in |

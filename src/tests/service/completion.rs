@@ -9,9 +9,8 @@ use std::time::Duration;
 #[tokio::test]
 async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
     use crate::{
-        completion_notify,
         jobs::{Completion, Job},
-        service::{Service, ServiceConfig},
+        service::{completion, Service, ServiceConfig},
     };
     use std::sync::{
         atomic::{AtomicUsize, Ordering},
@@ -89,7 +88,7 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
         "listen":"127.0.0.1:0","token_env":service_env,"state_directory":directory.path().join("state"),
         "output_directory":directory.path().join("outputs"), "profiles":{"verify":{"region":"jp","input":publication}},
     })).unwrap();
-    cfg.completion_notifications = vec![completion_notify::Config {
+    cfg.completion_notifications = vec![completion::Config {
         name: "consumer".into(),
         region: region::Region::Jp,
         endpoint,
@@ -97,15 +96,14 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
         timeout_seconds: 60,
         retry_seconds: 3600,
     }];
-    cfg.completion_notifications
-        .push(completion_notify::Config {
-            name: "healthy".into(),
-            region: region::Region::Jp,
-            endpoint: healthy_endpoint,
-            token_env: healthy_env,
-            timeout_seconds: 1,
-            retry_seconds: 1,
-        });
+    cfg.completion_notifications.push(completion::Config {
+        name: "healthy".into(),
+        region: region::Region::Jp,
+        endpoint: healthy_endpoint,
+        token_env: healthy_env,
+        timeout_seconds: 1,
+        retry_seconds: 1,
+    });
     let mut invalid = cfg.clone();
     invalid.completion_notifications[0].token_env = invalid.token_env.clone();
     assert!(Service::open(invalid).is_err());
