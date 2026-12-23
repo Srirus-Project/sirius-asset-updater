@@ -1,0 +1,51 @@
+=== download.jsonl
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater","queue_dropped_records":0,"fields":{"message":"Download stage","region":"jp","stage":"output_preflight"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater","queue_dropped_records":0,"fields":{"message":"Download stage","region":"jp","stage":"snapshot"}}
+{"timestamp":"<TIME>+00:00","level":"WARN","target":"sirius_asset_updater::readiness","queue_dropped_records":0,"fields":{"attempt":1,"error_code":"upstream_http_status","message":"Snapshot request will retry","stage":"snapshot_retry","status":503}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater","queue_dropped_records":0,"fields":{"message":"Download stage","region":"jp","stage":"catalog_download"}}
+{"timestamp":"<TIME>+00:00","level":"WARN","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"attempt":1,"error_code":"upstream_http_status","message":"Asset request failed","stage":"asset_attempt_failed","status":500}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"bytes":272,"completed":1,"message":"Asset download progress","stage":"asset","total":7}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"bytes":527,"completed":2,"message":"Asset download progress","stage":"asset","total":7}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"bytes":2839,"completed":3,"message":"Asset download progress","stage":"asset","total":7}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"bytes":3083,"completed":4,"message":"Asset download progress","stage":"asset","total":7}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"bytes":6827,"completed":5,"message":"Asset download progress","stage":"asset","total":7}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"bytes":12619,"completed":6,"message":"Asset download progress","stage":"asset","total":7}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"bytes":12666,"completed":7,"message":"Asset download progress","stage":"asset","total":7}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"message":"Rechecking download version","stage":"version_recheck"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater","queue_dropped_records":0,"fields":{"message":"Download stage","region":"jp","stage":"publish"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater","queue_dropped_records":0,"fields":{"message":"Download stage","region":"jp","stage":"output_preflight"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater","queue_dropped_records":0,"fields":{"message":"Download stage","region":"jp","stage":"snapshot"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater","queue_dropped_records":0,"fields":{"message":"Download stage","region":"jp","stage":"catalog_download"}}
+{"timestamp":"<TIME>+00:00","level":"DEBUG","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"message":"Verified download cache hit","stage":"cache_hit"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"bytes":272,"completed":1,"message":"Asset download progress","stage":"asset","total":7}}
+{"timestamp":"<TIME>+00:00","level":"DEBUG","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"message":"Verified download cache hit","stage":"cache_hit"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"bytes":527,"completed":2,"message":"Asset download progress","stage":"asset","total":7}}
+{"timestamp":"<TIME>+00:00","level":"DEBUG","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"message":"Verified download cache hit","stage":"cache_hit"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"bytes":2839,"completed":3,"message":"Asset download progress","stage":"asset","total":7}}
+{"timestamp":"<TIME>+00:00","level":"DEBUG","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"message":"Verified download cache hit","stage":"cache_hit"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"bytes":3083,"completed":4,"message":"Asset download progress","stage":"asset","total":7}}
+{"timestamp":"<TIME>+00:00","level":"DEBUG","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"message":"Verified download cache hit","stage":"cache_hit"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"bytes":6827,"completed":5,"message":"Asset download progress","stage":"asset","total":7}}
+{"timestamp":"<TIME>+00:00","level":"DEBUG","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"message":"Verified download cache hit","stage":"cache_hit"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"bytes":12619,"completed":6,"message":"Asset download progress","stage":"asset","total":7}}
+{"timestamp":"<TIME>+00:00","level":"DEBUG","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"message":"Verified download cache hit","stage":"cache_hit"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"bytes":12666,"completed":7,"message":"Asset download progress","stage":"asset","total":7}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::update","queue_dropped_records":0,"fields":{"message":"Rechecking download version","stage":"version_recheck"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater","queue_dropped_records":0,"fields":{"message":"Download stage","region":"jp","stage":"publish"}}
+=== export.jsonl
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::export","queue_dropped_records":0,"fields":{"message":"export resource worker pool"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::export","queue_dropped_records":0,"fields":{"bytes":527,"completed":3,"failed":1,"message":"Resource export progress","stage":"export","total":5}}
+{"timestamp":"<TIME>+00:00","level":"ERROR","target":"sirius_asset_updater","queue_dropped_records":0,"fields":{"error_code":"export_failed","message":"Sirius asset command failed"}}
+=== service.jsonl
+{"timestamp":"<TIME>+00:00","level":"WARN","target":"sirius_asset_updater::region","queue_dropped_records":0,"fields":{"message":"Deprecated region alias accepted as hk; update inputs to use hk","region":"hk"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"listen":"127.0.0.1:<PORT>","message":"Sirius asset service listening"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 1>","message":"Job started","region":"jp","stage":"started"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 1>","message":"Job stage","stage":"verify"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 1>","message":"Job stage","stage":"export"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::export","queue_dropped_records":0,"fields":{"message":"export resource worker pool"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 1>","message":"Job stage","stage":"verify_export"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 1>","message":"Job ended","region":"jp","status":"Completed"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 2>","message":"Job started","region":"hk","stage":"started"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 2>","message":"Job stage","stage":"verify"}}
+{"timestamp":"<TIME>+00:00","level":"WARN","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"error_code":"pipeline_failed","job_id":"<UUID 2>","message":"Job ended","region":"hk","status":"Failed"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"message":"Dry-run plan","operation":"Export","region":"jp"}}

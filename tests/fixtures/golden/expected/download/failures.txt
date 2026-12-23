@@ -1,0 +1,32 @@
+=== missing bundle
+=== sirius-asset-updater
+exit code 1
+=== log
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"output_preflight"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"snapshot"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"catalog_download"}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":272,"completed":1,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":527,"completed":2,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 WARN sirius_asset_updater::update dropped=0 {"attempt":1,"error_code":"upstream_http_status","message":"Asset request failed","stage":"asset_attempt_failed","status":404}
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"upstream_http_status","message":"Sirius asset command failed"}
+=== stderr
+upstream HTTP status 404
+=== temporary failure
+=== sirius-asset-updater
+exit code 0
+=== stdout
+downloads/catalog-jp-iOS-<UUID 1>
+=== log
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"output_preflight"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"snapshot"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"catalog_download"}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":272,"completed":1,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":527,"completed":2,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 WARN sirius_asset_updater::update dropped=0 {"attempt":1,"error_code":"upstream_http_status","message":"Asset request failed","stage":"asset_attempt_failed","status":503}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":2839,"completed":3,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":3083,"completed":4,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":6827,"completed":5,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":12619,"completed":6,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":12666,"completed":7,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"message":"Rechecking download version","stage":"version_recheck"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"publish"}

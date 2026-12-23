@@ -1,0 +1,2 @@
+# The goldens compare bytes, so a checkout must not convert line ends.
+* -text

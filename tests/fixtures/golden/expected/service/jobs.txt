@@ -1,0 +1,450 @@
+=== verify jp-verify
+{"id":"<UUID 1>","request":{"region":"jp","profile":"jp-verify","operation":"verify"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"verify","completed":8,"failed":0,"total":8,"bytes":12666},"failure":null,"retry_of":null,"outcome":{"verification":{"full_catalog":true,"catalog_remote_files":7,"catalog_verified":true,"region":"jp","platform":"iOS","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":7,"asset_bytes_verified":12666,"planned_remote_files":7,"embedded_locations":1,"decrypted_bundles":0},"export":null,"publication_id":null}}
+=== files in jobs/jp/<UUID 1>
+verification.json 468 de3c640dfda38c1772153b9be1a41df175db107959964abd042dc5e76b8ad201
+=== jobs/jp/<UUID 1>/verification.json
+{
+  "full_catalog": true,
+  "catalog_remote_files": 7,
+  "catalog_verified": true,
+  "region": "jp",
+  "platform": "iOS",
+  "environment": "release",
+  "resource_version": "5.0.0",
+  "platform_hash": "0123456789abcdef0123456789abcdef",
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "asset_files_verified": 7,
+  "asset_bytes_verified": 12666,
+  "planned_remote_files": 7,
+  "embedded_locations": 1,
+  "decrypted_bundles": 0
+}
+(no newline at the end)
+=== export jp-export
+{"id":"<UUID 2>","request":{"region":"jp","profile":"jp-export","operation":"export"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"verify_export","completed":5,"failed":0,"total":5,"bytes":3130},"failure":null,"retry_of":null,"outcome":{"verification":{"full_catalog":false,"catalog_remote_files":7,"catalog_verified":true,"region":"jp","platform":"iOS","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":5,"asset_bytes_verified":3130,"planned_remote_files":5,"embedded_locations":1,"decrypted_bundles":0},"export":{"full_export":false,"retained":true,"files":5,"bytes":3130},"publication_id":null}}
+=== files in jobs/jp/<UUID 2>
+export-verification.json 344 10d308feb8f4dc599bc3446f595724c6ffb43d686167609ca2bcf177c1e39387
+exports/00000/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+exports/00001/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+exports/00002/raw/bundles/texture.bundle 2312 ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1
+exports/00003/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+exports/00004/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+exports/resources.jsonl 1915 e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f
+exports/summary.json 1001 716855ea6ba97edf5cede3bc6bdea3e4310919313137ca1757d557f36669f8b3
+verification.json 468 a992267427abaf1b76001eb89caabb820a66aa1a5897e1cf343987b484f06fdc
+=== jobs/jp/<UUID 2>/verification.json
+{
+  "full_catalog": false,
+  "catalog_remote_files": 7,
+  "catalog_verified": true,
+  "region": "jp",
+  "platform": "iOS",
+  "environment": "release",
+  "resource_version": "5.0.0",
+  "platform_hash": "0123456789abcdef0123456789abcdef",
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "asset_files_verified": 5,
+  "asset_bytes_verified": 3130,
+  "planned_remote_files": 5,
+  "embedded_locations": 1,
+  "decrypted_bundles": 0
+}
+(no newline at the end)
+=== jobs/jp/<UUID 2>/export-verification.json
+{
+  "schema_version": 1,
+  "region": "jp",
+  "resources_verified": 5,
+  "files_verified": 5,
+  "bytes_verified": 3130,
+  "full_catalog": false,
+  "full_export": false,
+  "summary_sha256": "716855ea6ba97edf5cede3bc6bdea3e4310919313137ca1757d557f36669f8b3",
+  "journal_sha256": "e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f"
+}
+(no newline at the end)
+=== export jp-incomplete
+{"id":"<UUID 3>","request":{"region":"jp","profile":"jp-incomplete","operation":"export"},"status":"failed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"export","completed":0,"failed":0,"total":null,"bytes":0},"failure":"pipeline_failed","retry_of":null}
+=== files in jobs/jp/<UUID 3>
+exports/00000/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+exports/00001/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+exports/00002/raw/bundles/texture.bundle 2312 ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1
+exports/00003/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+exports/00004/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+exports/resources.jsonl 1915 e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f
+exports/summary.json 1001 716855ea6ba97edf5cede3bc6bdea3e4310919313137ca1757d557f36669f8b3
+verification.json 468 de3c640dfda38c1772153b9be1a41df175db107959964abd042dc5e76b8ad201
+=== jobs/jp/<UUID 3>/verification.json
+{
+  "full_catalog": true,
+  "catalog_remote_files": 7,
+  "catalog_verified": true,
+  "region": "jp",
+  "platform": "iOS",
+  "environment": "release",
+  "resource_version": "5.0.0",
+  "platform_hash": "0123456789abcdef0123456789abcdef",
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "asset_files_verified": 7,
+  "asset_bytes_verified": 12666,
+  "planned_remote_files": 7,
+  "embedded_locations": 1,
+  "decrypted_bundles": 0
+}
+(no newline at the end)
+=== export jp-publish
+{"id":"<UUID 4>","request":{"region":"jp","profile":"jp-publish","operation":"export"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"publish","completed":7,"failed":0,"total":7,"bytes":6046},"failure":null,"retry_of":null,"outcome":{"verification":{"full_catalog":false,"catalog_remote_files":7,"catalog_verified":true,"region":"jp","platform":"iOS","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":5,"asset_bytes_verified":3130,"planned_remote_files":5,"embedded_locations":1,"decrypted_bundles":0},"export":{"full_export":false,"retained":true,"files":5,"bytes":3130},"publication_id":"<UUID 5>"}}
+=== files in jobs/jp/<UUID 4>
+export-verification.json 344 10d308feb8f4dc599bc3446f595724c6ffb43d686167609ca2bcf177c1e39387
+exports/00000/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+exports/00001/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+exports/00002/raw/bundles/texture.bundle 2312 ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1
+exports/00003/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+exports/00004/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+exports/resources.jsonl 1915 e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f
+exports/summary.json 1001 716855ea6ba97edf5cede3bc6bdea3e4310919313137ca1757d557f36669f8b3
+publication.json
+verification.json 468 a992267427abaf1b76001eb89caabb820a66aa1a5897e1cf343987b484f06fdc
+=== jobs/jp/<UUID 4>/verification.json
+{
+  "full_catalog": false,
+  "catalog_remote_files": 7,
+  "catalog_verified": true,
+  "region": "jp",
+  "platform": "iOS",
+  "environment": "release",
+  "resource_version": "5.0.0",
+  "platform_hash": "0123456789abcdef0123456789abcdef",
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "asset_files_verified": 5,
+  "asset_bytes_verified": 3130,
+  "planned_remote_files": 5,
+  "embedded_locations": 1,
+  "decrypted_bundles": 0
+}
+(no newline at the end)
+=== jobs/jp/<UUID 4>/export-verification.json
+{
+  "schema_version": 1,
+  "region": "jp",
+  "resources_verified": 5,
+  "files_verified": 5,
+  "bytes_verified": 3130,
+  "full_catalog": false,
+  "full_export": false,
+  "summary_sha256": "716855ea6ba97edf5cede3bc6bdea3e4310919313137ca1757d557f36669f8b3",
+  "journal_sha256": "e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f"
+}
+(no newline at the end)
+=== jobs/jp/<UUID 4>/publication.json
+{
+  "schema_version": 1,
+  "id": "<UUID 5>",
+  "region": "jp",
+  "files": 7,
+  "bytes": 6046,
+  "providers": [
+    {
+      "name": "local",
+      "prefix": "assets/jp/publications/<UUID 5>",
+      "layout": "publication"
+    }
+  ],
+  "local_removed": false
+}
+(no newline at the end)
+=== export hk-stable
+{"id":"<UUID 6>","request":{"region":"hk","profile":"hk-stable","operation":"export"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"publish","completed":5,"failed":0,"total":5,"bytes":3130},"failure":null,"retry_of":null,"outcome":{"verification":{"full_catalog":false,"catalog_remote_files":7,"catalog_verified":true,"region":"hk","platform":"Android","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":5,"asset_bytes_verified":3130,"planned_remote_files":5,"embedded_locations":1,"decrypted_bundles":0},"export":{"full_export":false,"retained":true,"files":5,"bytes":3130},"publication_id":"<UUID 7>"}}
+=== files in jobs/hk/<UUID 6>
+export-verification.json 344 83947e7dd64adbac02b7f2403d3ef99b08a6ce368263cd7ff8f973f7a9d772a8
+exports/00000/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+exports/00001/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+exports/00002/raw/bundles/texture.bundle 2312 ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1
+exports/00003/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+exports/00004/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+exports/resources.jsonl 1915 e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f
+exports/summary.json 1005 0e0398537900f18a54d9ca485a25ab23fa90ce9c8e10fb7d9721c16d7aa15db2
+publication.json
+verification.json 472 475cdb53f963113f73ddd59dbd04320740b7dbbfb78656927c02d11c1a04d1af
+=== jobs/hk/<UUID 6>/verification.json
+{
+  "full_catalog": false,
+  "catalog_remote_files": 7,
+  "catalog_verified": true,
+  "region": "hk",
+  "platform": "Android",
+  "environment": "release",
+  "resource_version": "5.0.0",
+  "platform_hash": "0123456789abcdef0123456789abcdef",
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "asset_files_verified": 5,
+  "asset_bytes_verified": 3130,
+  "planned_remote_files": 5,
+  "embedded_locations": 1,
+  "decrypted_bundles": 0
+}
+(no newline at the end)
+=== jobs/hk/<UUID 6>/export-verification.json
+{
+  "schema_version": 1,
+  "region": "hk",
+  "resources_verified": 5,
+  "files_verified": 5,
+  "bytes_verified": 3130,
+  "full_catalog": false,
+  "full_export": false,
+  "summary_sha256": "0e0398537900f18a54d9ca485a25ab23fa90ce9c8e10fb7d9721c16d7aa15db2",
+  "journal_sha256": "e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f"
+}
+(no newline at the end)
+=== jobs/hk/<UUID 6>/publication.json
+{
+  "schema_version": 1,
+  "id": "<UUID 7>",
+  "region": "hk",
+  "files": 5,
+  "bytes": 3130,
+  "providers": [
+    {
+      "name": "local",
+      "prefix": "game/hk",
+      "layout": "stable",
+      "stable": {
+        "files": 5,
+        "uploaded": 5,
+        "unchanged": 0,
+        "pruned": 0,
+        "deduplicated": 0,
+        "renamed": 0,
+        "failed_resources": 0,
+        "carried_forward": 0
+      }
+    }
+  ],
+  "local_removed": false
+}
+(no newline at the end)
+=== export hk-partial
+{"id":"<UUID 8>","request":{"region":"hk","profile":"hk-partial","operation":"export"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"publish","completed":4,"failed":0,"total":4,"bytes":818},"failure":null,"retry_of":null,"outcome":{"verification":{"full_catalog":false,"catalog_remote_files":7,"catalog_verified":true,"region":"hk","platform":"Android","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":5,"asset_bytes_verified":3130,"planned_remote_files":5,"embedded_locations":1,"decrypted_bundles":0},"export":{"full_export":false,"retained":true,"files":4,"bytes":818,"failed":1},"publication_id":"<UUID 9>"}}
+=== files in jobs/hk/<UUID 8>
+export-verification.json 401 98838cfd5eddde715bbce1861d430a83548e092de95bce063904593b82ebc265
+exports/00000/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+exports/00001/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+exports/00003/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+exports/00004/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+exports/resources.jsonl 1809 658fd1c9fbec023b2dba6ceb1061e5852411f8585ca56fc2bf1c5a504de4810f
+exports/summary.json 1005 43e6e98b0402353bc4e082bc0fdc983af5d4cdd890a7b17a05c8e5f910ac5553
+publication.json
+verification.json 472 475cdb53f963113f73ddd59dbd04320740b7dbbfb78656927c02d11c1a04d1af
+=== jobs/hk/<UUID 8>/verification.json
+{
+  "full_catalog": false,
+  "catalog_remote_files": 7,
+  "catalog_verified": true,
+  "region": "hk",
+  "platform": "Android",
+  "environment": "release",
+  "resource_version": "5.0.0",
+  "platform_hash": "0123456789abcdef0123456789abcdef",
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "asset_files_verified": 5,
+  "asset_bytes_verified": 3130,
+  "planned_remote_files": 5,
+  "embedded_locations": 1,
+  "decrypted_bundles": 0
+}
+(no newline at the end)
+=== jobs/hk/<UUID 8>/export-verification.json
+{
+  "schema_version": 1,
+  "region": "hk",
+  "resources_verified": 4,
+  "files_verified": 4,
+  "bytes_verified": 818,
+  "full_catalog": false,
+  "full_export": false,
+  "summary_sha256": "43e6e98b0402353bc4e082bc0fdc983af5d4cdd890a7b17a05c8e5f910ac5553",
+  "journal_sha256": "658fd1c9fbec023b2dba6ceb1061e5852411f8585ca56fc2bf1c5a504de4810f",
+  "failed_resources": [
+    "bundles/texture.bundle"
+  ]
+}
+(no newline at the end)
+=== jobs/hk/<UUID 8>/publication.json
+{
+  "schema_version": 1,
+  "id": "<UUID 9>",
+  "region": "hk",
+  "files": 4,
+  "bytes": 818,
+  "providers": [
+    {
+      "name": "local",
+      "prefix": "game/hk",
+      "layout": "stable",
+      "stable": {
+        "files": 4,
+        "uploaded": 0,
+        "unchanged": 4,
+        "pruned": 0,
+        "deduplicated": 0,
+        "renamed": 0,
+        "failed_resources": 1,
+        "carried_forward": 1
+      }
+    }
+  ],
+  "local_removed": false
+}
+(no newline at the end)
+=== export jp-limited
+{"id":"<UUID 10>","request":{"region":"jp","profile":"jp-limited","operation":"export"},"status":"failed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"export","completed":0,"failed":0,"total":null,"bytes":0},"failure":"pipeline_failed","retry_of":null}
+=== files in jobs/jp/<UUID 10>
+exports/00000/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+exports/00001/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+exports/00003/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+exports/00004/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+exports/resources.jsonl 1809 658fd1c9fbec023b2dba6ceb1061e5852411f8585ca56fc2bf1c5a504de4810f
+exports/summary.json 1001 a8df24e8646b1f3c2914805f25e27d12c1c0e0c0ad1c86f8288c2fce2884445b
+verification.json 468 a992267427abaf1b76001eb89caabb820a66aa1a5897e1cf343987b484f06fdc
+=== jobs/jp/<UUID 10>/verification.json
+{
+  "full_catalog": false,
+  "catalog_remote_files": 7,
+  "catalog_verified": true,
+  "region": "jp",
+  "platform": "iOS",
+  "environment": "release",
+  "resource_version": "5.0.0",
+  "platform_hash": "0123456789abcdef0123456789abcdef",
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "asset_files_verified": 5,
+  "asset_bytes_verified": 3130,
+  "planned_remote_files": 5,
+  "embedded_locations": 1,
+  "decrypted_bundles": 0
+}
+(no newline at the end)
+=== verify kr-mismatch
+{"id":"<UUID 11>","request":{"region":"kr","profile":"kr-mismatch","operation":"verify"},"status":"failed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"verify","completed":0,"failed":0,"total":null,"bytes":0},"failure":"pipeline_failed","retry_of":null}
+=== files in jobs/kr/<UUID 11>
+=== verify en-absent
+{"id":"<UUID 12>","request":{"region":"en","profile":"en-absent","operation":"verify"},"status":"failed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"verify","completed":0,"failed":0,"total":null,"bytes":0},"failure":"pipeline_failed","retry_of":null}
+=== files in jobs/en/<UUID 12>
+=== sirius-asset-updater serve service.yaml
+exit code 0
+=== files in published
+assets/jp/publications/<UUID 5>/00000/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+assets/jp/publications/<UUID 5>/00001/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+assets/jp/publications/<UUID 5>/00002/raw/bundles/texture.bundle 2312 ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1
+assets/jp/publications/<UUID 5>/00003/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+assets/jp/publications/<UUID 5>/00004/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+assets/jp/publications/<UUID 5>/complete.json 307 f970c6baa582b29c85944f1db9ce08bb419928ab94eef613a5529cdc965bcd36
+assets/jp/publications/<UUID 5>/resources.jsonl 1915 e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f
+assets/jp/publications/<UUID 5>/summary.json 1001 716855ea6ba97edf5cede3bc6bdea3e4310919313137ca1757d557f36669f8b3
+game/hk/_sirius/files.jsonl 1204 9046aeca1cc22f02cc4420dd6fe30926d0311fec4489acfe369955af86a03066
+game/hk/_sirius/summary.json 1005 43e6e98b0402353bc4e082bc0fdc983af5d4cdd890a7b17a05c8e5f910ac5553
+game/hk/_sirius/version.json
+game/hk/bundles/array.bundle/array.bundle.array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+game/hk/bundles/clip.bundle/clip.bundle.clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+game/hk/bundles/texture.bundle/texture.bundle.texture.bundle 2312 ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1
+game/hk/bundles/typed.bundle/typed.bundle.typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+game/hk/plain/opaque.bundle/opaque.bundle.opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+=== published/game/hk/_sirius/files.jsonl
+{"path":"bundles/array.bundle/array.bundle.array.bundle","bytes":272,"sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","content_type":"application/octet-stream","source":"bundles/array.bundle","kind":"raw_bundle"}
+{"path":"bundles/clip.bundle/clip.bundle.clip.bundle","bytes":255,"sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c","content_type":"application/octet-stream","source":"bundles/clip.bundle","kind":"raw_bundle"}
+{"path":"bundles/typed.bundle/typed.bundle.typed.bundle","bytes":244,"sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","content_type":"application/octet-stream","source":"bundles/typed.bundle","kind":"raw_bundle"}
+{"path":"plain/opaque.bundle/opaque.bundle.opaque.bundle","bytes":47,"sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901","content_type":"application/octet-stream","source":"plain/opaque.bundle","kind":"raw_bundle"}
+{"path":"bundles/texture.bundle/texture.bundle.texture.bundle","bytes":2312,"sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","content_type":"application/octet-stream","source":"bundles/texture.bundle","kind":"raw_bundle"}
+=== published/game/hk/_sirius/version.json
+{
+  "schema_version": 1,
+  "layout": "stable",
+  "region": "hk",
+  "publication_id": "<UUID 9>",
+  "release": {
+    "resource_version": "5.0.0",
+    "platform_hash": "0123456789abcdef0123456789abcdef",
+    "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40"
+  },
+  "files": 5,
+  "bytes": 3130,
+  "uploaded": 0,
+  "unchanged": 4,
+  "pruned": 0,
+  "deduplicated": 0,
+  "renamed": 0,
+  "failed_resources": 1,
+  "carried_forward": 1,
+  "completed_at": "<TIME>+00:00",
+  "verification": {
+    "schema_version": 1,
+    "region": "hk",
+    "resources_verified": 4,
+    "files_verified": 4,
+    "bytes_verified": 818,
+    "full_catalog": false,
+    "full_export": false,
+    "summary_sha256": "43e6e98b0402353bc4e082bc0fdc983af5d4cdd890a7b17a05c8e5f910ac5553",
+    "journal_sha256": "658fd1c9fbec023b2dba6ceb1061e5852411f8585ca56fc2bf1c5a504de4810f",
+    "failed_resources": [
+      "bundles/texture.bundle"
+    ]
+  }
+}
+(no newline at the end)
+=== state/jobs.json
+{"schema_version":2,"jobs":[{"id":"<UUID 1>","request":{"region":"jp","profile":"jp-verify","operation":"verify"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"verify","completed":8,"failed":0,"total":8,"bytes":12666},"failure":null,"retry_of":null,"outcome":{"verification":{"full_catalog":true,"catalog_remote_files":7,"catalog_verified":true,"region":"jp","platform":"iOS","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":7,"asset_bytes_verified":12666,"planned_remote_files":7,"embedded_locations":1,"decrypted_bundles":0},"export":null,"publication_id":null}},{"id":"<UUID 2>","request":{"region":"jp","profile":"jp-export","operation":"export"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"verify_export","completed":5,"failed":0,"total":5,"bytes":3130},"failure":null,"retry_of":null,"outcome":{"verification":{"full_catalog":false,"catalog_remote_files":7,"catalog_verified":true,"region":"jp","platform":"iOS","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":5,"asset_bytes_verified":3130,"planned_remote_files":5,"embedded_locations":1,"decrypted_bundles":0},"export":{"full_export":false,"retained":true,"files":5,"bytes":3130},"publication_id":null}},{"id":"<UUID 3>","request":{"region":"jp","profile":"jp-incomplete","operation":"export"},"status":"failed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"export","completed":0,"failed":0,"total":null,"bytes":0},"failure":"pipeline_failed","retry_of":null},{"id":"<UUID 4>","request":{"region":"jp","profile":"jp-publish","operation":"export"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"publish","completed":7,"failed":0,"total":7,"bytes":6046},"failure":null,"retry_of":null,"outcome":{"verification":{"full_catalog":false,"catalog_remote_files":7,"catalog_verified":true,"region":"jp","platform":"iOS","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":5,"asset_bytes_verified":3130,"planned_remote_files":5,"embedded_locations":1,"decrypted_bundles":0},"export":{"full_export":false,"retained":true,"files":5,"bytes":3130},"publication_id":"<UUID 5>"}},{"id":"<UUID 6>","request":{"region":"hk","profile":"hk-stable","operation":"export"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"publish","completed":5,"failed":0,"total":5,"bytes":3130},"failure":null,"retry_of":null,"outcome":{"verification":{"full_catalog":false,"catalog_remote_files":7,"catalog_verified":true,"region":"hk","platform":"Android","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":5,"asset_bytes_verified":3130,"planned_remote_files":5,"embedded_locations":1,"decrypted_bundles":0},"export":{"full_export":false,"retained":true,"files":5,"bytes":3130},"publication_id":"<UUID 7>"}},{"id":"<UUID 8>","request":{"region":"hk","profile":"hk-partial","operation":"export"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"publish","completed":4,"failed":0,"total":4,"bytes":818},"failure":null,"retry_of":null,"outcome":{"verification":{"full_catalog":false,"catalog_remote_files":7,"catalog_verified":true,"region":"hk","platform":"Android","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":5,"asset_bytes_verified":3130,"planned_remote_files":5,"embedded_locations":1,"decrypted_bundles":0},"export":{"full_export":false,"retained":true,"files":4,"bytes":818,"failed":1},"publication_id":"<UUID 9>"}},{"id":"<UUID 10>","request":{"region":"jp","profile":"jp-limited","operation":"export"},"status":"failed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"export","completed":0,"failed":0,"total":null,"bytes":0},"failure":"pipeline_failed","retry_of":null},{"id":"<UUID 11>","request":{"region":"kr","profile":"kr-mismatch","operation":"verify"},"status":"failed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"verify","completed":0,"failed":0,"total":null,"bytes":0},"failure":"pipeline_failed","retry_of":null},{"id":"<UUID 12>","request":{"region":"en","profile":"en-absent","operation":"verify"},"status":"failed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"verify","completed":0,"failed":0,"total":null,"bytes":0},"failure":"pipeline_failed","retry_of":null}],"completions":[]}
+(no newline at the end)
+=== app.jsonl
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"listen":"127.0.0.1:<PORT>","message":"Sirius asset service listening"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 1>","message":"Job started","region":"jp","stage":"started"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 1>","message":"Job stage","stage":"verify"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 1>","message":"Job ended","region":"jp","status":"Completed"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 2>","message":"Job started","region":"jp","stage":"started"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 2>","message":"Job stage","stage":"verify"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 2>","message":"Job stage","stage":"export"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::export","queue_dropped_records":0,"fields":{"message":"export resource worker pool"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 2>","message":"Job stage","stage":"verify_export"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 2>","message":"Job ended","region":"jp","status":"Completed"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 3>","message":"Job started","region":"jp","stage":"started"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 3>","message":"Job stage","stage":"verify"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 3>","message":"Job stage","stage":"export"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::export","queue_dropped_records":0,"fields":{"message":"export resource worker pool"}}
+{"timestamp":"<TIME>+00:00","level":"WARN","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"error_code":"pipeline_failed","job_id":"<UUID 3>","message":"Job ended","region":"jp","status":"Failed"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 4>","message":"Job started","region":"jp","stage":"started"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 4>","message":"Job stage","stage":"verify"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 4>","message":"Job stage","stage":"export"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::export","queue_dropped_records":0,"fields":{"message":"export resource worker pool"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 4>","message":"Job stage","stage":"verify_export"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 4>","message":"Job stage","stage":"publish"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 4>","message":"Job ended","region":"jp","status":"Completed"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 6>","message":"Job started","region":"hk","stage":"started"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 6>","message":"Job stage","stage":"verify"}}
+{"timestamp":"<TIME>+00:00","level":"WARN","target":"sirius_asset_updater::region","queue_dropped_records":0,"fields":{"message":"Deprecated region alias accepted as hk; update inputs to use hk","region":"hk"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 6>","message":"Job stage","stage":"export"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::export","queue_dropped_records":0,"fields":{"message":"export resource worker pool"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 6>","message":"Job stage","stage":"verify_export"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 6>","message":"Job stage","stage":"publish"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 6>","message":"Job ended","region":"hk","status":"Completed"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 8>","message":"Job started","region":"hk","stage":"started"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 8>","message":"Job stage","stage":"verify"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 8>","message":"Job stage","stage":"export"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::export","queue_dropped_records":0,"fields":{"message":"export resource worker pool"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::export","queue_dropped_records":0,"fields":{"bytes":527,"completed":3,"failed":1,"message":"Resource export progress","stage":"export","total":5}}
+{"timestamp":"<TIME>+00:00","level":"WARN","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"failed":1,"message":"Export finished with failed resources; publishing the rest"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 8>","message":"Job stage","stage":"verify_export"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 8>","message":"Job stage","stage":"publish"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 8>","message":"Job ended","region":"hk","status":"Completed"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 10>","message":"Job started","region":"jp","stage":"started"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 10>","message":"Job stage","stage":"verify"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 10>","message":"Job stage","stage":"export"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::export","queue_dropped_records":0,"fields":{"message":"export resource worker pool"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::export","queue_dropped_records":0,"fields":{"bytes":527,"completed":3,"failed":1,"message":"Resource export progress","stage":"export","total":5}}
+{"timestamp":"<TIME>+00:00","level":"WARN","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"error_code":"pipeline_failed","job_id":"<UUID 10>","message":"Job ended","region":"jp","status":"Failed"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 11>","message":"Job started","region":"kr","stage":"started"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 11>","message":"Job stage","stage":"verify"}}
+{"timestamp":"<TIME>+00:00","level":"WARN","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"error_code":"pipeline_failed","job_id":"<UUID 11>","message":"Job ended","region":"kr","status":"Failed"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 12>","message":"Job started","region":"en","stage":"started"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 12>","message":"Job stage","stage":"verify"}}
+{"timestamp":"<TIME>+00:00","level":"WARN","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"error_code":"pipeline_failed","job_id":"<UUID 12>","message":"Job ended","region":"en","status":"Failed"}}

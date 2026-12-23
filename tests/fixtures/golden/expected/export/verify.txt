@@ -1,0 +1,44 @@
+=== complete export
+=== sirius-asset-updater verify-export export jp
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "region": "jp",
+  "resources_verified": 3,
+  "files_verified": 5,
+  "bytes_verified": 35,
+  "full_catalog": true,
+  "full_export": true,
+  "summary_sha256": "302042bf90ace6138fe924c169c0687708d97f5cb3441e8810e19b406b264c6f",
+  "journal_sha256": "62addd84c7d44edce4735f82387d2dc18377454e766187d0c2ceb47b4e5b7284"
+}
+=== other region
+=== sirius-asset-updater verify-export export hk
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"verification_failed","message":"Sirius asset command failed"}
+=== stderr
+published output failed offline integrity verification
+=== deprecated region alias
+=== sirius-asset-updater verify-export export tw
+exit code 1
+=== log
+<TIME>+00:00 WARN sirius_asset_updater::region dropped=0 {"message":"Deprecated region alias accepted as hk; update inputs to use hk","region":"hk"}
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"verification_failed","message":"Sirius asset command failed"}
+=== stderr
+published output failed offline integrity verification
+=== unlisted file
+=== sirius-asset-updater verify-export export jp
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"verification_failed","message":"Sirius asset command failed"}
+=== stderr
+published output failed offline integrity verification
+=== one changed byte
+=== sirius-asset-updater verify-export export jp
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"verification_failed","message":"Sirius asset command failed"}
+=== stderr
+published output failed offline integrity verification

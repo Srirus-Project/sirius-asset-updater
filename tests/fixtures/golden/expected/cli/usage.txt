@@ -1,0 +1,92 @@
+=== sirius-asset-updater --version
+exit code 0
+=== stdout
+sirius-asset-updater <VERSION>
+=== sirius-asset-updater --help
+exit code 0
+=== stdout
+usage: sirius-asset-updater [serve CONFIG | check | probe | verify DIRECTORY | verify-export DIRECTORY REGION(jp|hk|en|kr) | inspect-catalog FILE | inspect-keys FILE | export CONFIG | publish CONFIG | plan-storage CONFIG]
+check: offline config/secrets validation
+probe: refresh/read Game API snapshot without CDN requests
+no arguments: execute configured downloads
+=== sirius-asset-updater unknown
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_config","message":"Sirius asset command failed"}
+=== stderr
+usage: sirius-asset-updater [serve CONFIG | check | probe | verify DIRECTORY | verify-export DIRECTORY REGION(jp|hk|en|kr) | inspect-catalog FILE | inspect-keys FILE | export CONFIG | publish CONFIG | plan-storage CONFIG]
+invalid configuration
+=== sirius-asset-updater export
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_config","message":"Sirius asset command failed"}
+=== stderr
+usage: sirius-asset-updater [serve CONFIG | check | probe | verify DIRECTORY | verify-export DIRECTORY REGION(jp|hk|en|kr) | inspect-catalog FILE | inspect-keys FILE | export CONFIG | publish CONFIG | plan-storage CONFIG]
+invalid configuration
+=== sirius-asset-updater verify-export directory
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_config","message":"Sirius asset command failed"}
+=== stderr
+usage: sirius-asset-updater [serve CONFIG | check | probe | verify DIRECTORY | verify-export DIRECTORY REGION(jp|hk|en|kr) | inspect-catalog FILE | inspect-keys FILE | export CONFIG | publish CONFIG | plan-storage CONFIG]
+invalid configuration
+=== sirius-asset-updater
+exit code 1
+=== stderr
+invalid configuration
+=== sirius-asset-updater check
+exit code 1
+=== stderr
+invalid configuration
+=== sirius-asset-updater serve absent.yaml
+exit code 1
+=== stderr
+invalid application log configuration
+=== sirius-asset-updater export absent.yaml
+exit code 1
+=== stderr
+invalid application log configuration
+=== sirius-asset-updater publish absent.yaml
+exit code 1
+=== stderr
+invalid application log configuration
+=== sirius-asset-updater plan-storage absent.yaml
+exit code 1
+=== stderr
+invalid application log configuration
+=== sirius-asset-updater verify absent
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"verification_failed","message":"Sirius asset command failed"}
+=== stderr
+published output failed offline integrity verification
+=== sirius-asset-updater verify-export absent jp
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"verification_failed","message":"Sirius asset command failed"}
+=== stderr
+published output failed offline integrity verification
+=== sirius-asset-updater verify-export absent cn
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"reserved_region","message":"Sirius asset command failed"}
+=== stderr
+cn is reserved; no verified endpoint or protocol is available
+=== sirius-asset-updater verify-export absent xx
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_config","message":"Sirius asset command failed"}
+=== stderr
+invalid configuration
+=== sirius-asset-updater inspect-catalog absent.bin
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"io_failed","message":"Sirius asset command failed"}
+=== stderr
+local file operation failed
+=== sirius-asset-updater inspect-keys absent.bin
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"io_failed","message":"Sirius asset command failed"}
+=== stderr
+local file operation failed

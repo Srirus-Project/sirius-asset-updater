@@ -1,0 +1,20 @@
+=== sirius-asset-updater serve service.yaml
+exit code 0
+=== log
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"listen":"127.0.0.1:<PORT>","message":"Sirius asset service listening"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job started","region":"jp","stage":"started"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"verify"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job ended","region":"jp","status":"Completed"}
+=== requests to the receiver
+POST /completions
+    accept: */*
+    accept-encoding: identity
+    authorization: Bearer synthetic-notice
+    content-length: 609
+    content-type: application/json
+    host: 127.0.0.1:<PORT>
+    idempotency-key: <UUID 1>
+{"schema_version":1,"job_id":"<UUID 1>","request":{"region":"jp","profile":"jp-verify","operation":"verify"},"outcome":{"verification":{"full_catalog":true,"catalog_remote_files":7,"catalog_verified":true,"region":"jp","platform":"iOS","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":7,"asset_bytes_verified":12666,"planned_remote_files":7,"embedded_locations":1,"decrypted_bundles":0},"export":null,"publication_id":null},"completed_at":"<TIME>Z"}
+=== state/jobs.json
+{"schema_version":2,"jobs":[{"id":"<UUID 1>","request":{"region":"jp","profile":"jp-verify","operation":"verify"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"verify","completed":8,"failed":0,"total":8,"bytes":12666},"failure":null,"retry_of":null,"outcome":{"verification":{"full_catalog":true,"catalog_remote_files":7,"catalog_verified":true,"region":"jp","platform":"iOS","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":7,"asset_bytes_verified":12666,"planned_remote_files":7,"embedded_locations":1,"decrypted_bundles":0},"export":null,"publication_id":null}}],"completions":[]}
+(no newline at the end)

@@ -1,0 +1,20 @@
+{
+  "snapshot": {
+    "schema_version": 1,
+    "environment": "release",
+    "platform": "iOS",
+    "client_version": "1.0.4",
+    "protocol_version": "1.0.3",
+    "master_version": null,
+    "resource_version": "5.0.0",
+    "platform_hash": "0123456789abcdef0123456789abcdef",
+    "effective_cdn_root": "https://static.example",
+    "credential_ref": "GOLDEN_CDN_PASSWORD",
+    "observed_at": "2020-01-02T03:04:05Z",
+    "source": "remote"
+  },
+  "catalog_url": "https://static.example/asset/5.0.0/iOS/0123456789abcdef0123456789abcdef/catalog_main.bin",
+  "bytes": 2108,
+  "sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "downloaded_at": "2020-01-02T03:05:06Z"
+}

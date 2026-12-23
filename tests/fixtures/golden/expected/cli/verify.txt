@@ -1,0 +1,76 @@
+=== receipt of 1.2.9
+=== sirius-asset-updater verify download
+exit code 0
+=== stdout
+{
+  "full_catalog": true,
+  "catalog_remote_files": 7,
+  "catalog_verified": true,
+  "region": "jp",
+  "platform": "iOS",
+  "environment": "release",
+  "resource_version": "5.0.0",
+  "platform_hash": "0123456789abcdef0123456789abcdef",
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "asset_files_verified": 7,
+  "asset_bytes_verified": 12666,
+  "planned_remote_files": 7,
+  "embedded_locations": 1,
+  "decrypted_bundles": 0
+}
+=== receipt before 1.2.1 with the old region name
+=== sirius-asset-updater verify download
+exit code 0
+=== stdout
+{
+  "full_catalog": true,
+  "catalog_remote_files": 7,
+  "catalog_verified": true,
+  "region": "hk",
+  "platform": "Android",
+  "environment": "release",
+  "resource_version": "5.0.0",
+  "platform_hash": "0123456789abcdef0123456789abcdef",
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "asset_files_verified": 7,
+  "asset_bytes_verified": 12666,
+  "planned_remote_files": 7,
+  "embedded_locations": 1,
+  "decrypted_bundles": 0
+}
+=== log
+<TIME>+00:00 WARN sirius_asset_updater::region dropped=0 {"message":"Deprecated region alias accepted as hk; update inputs to use hk","region":"hk"}
+=== catalog-only receipt with a schema 1 snapshot
+=== sirius-asset-updater verify download
+exit code 0
+=== stdout
+{
+  "full_catalog": false,
+  "catalog_remote_files": 7,
+  "catalog_verified": true,
+  "region": "jp",
+  "platform": "iOS",
+  "environment": "release",
+  "resource_version": "5.0.0",
+  "platform_hash": "0123456789abcdef0123456789abcdef",
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "asset_files_verified": 0,
+  "asset_bytes_verified": 0,
+  "planned_remote_files": 7,
+  "embedded_locations": 1,
+  "decrypted_bundles": 0
+}
+=== one changed byte in an asset
+=== sirius-asset-updater verify download
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"verification_failed","message":"Sirius asset command failed"}
+=== stderr
+published output failed offline integrity verification
+=== changed location graph
+=== sirius-asset-updater verify download
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"verification_failed","message":"Sirius asset command failed"}
+=== stderr
+published output failed offline integrity verification

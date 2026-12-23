@@ -1,0 +1,1330 @@
+[
+  {
+    "source": "adv_bundle_0123456789abcdef0123456789abcdef",
+    "outputs": [
+      {
+        "path": "0_1.png",
+        "kind": "image_png",
+        "content": "28:0_1.png:back",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 1,
+          "class_id": 28,
+          "name": "back",
+          "container": "Assets/AddressableResources/Adv/Chat/Data/003_rana/data/back.png"
+        }
+      },
+      {
+        "path": "0_2.png",
+        "kind": "image_png",
+        "content": "213:0_2.png:back",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 2,
+          "class_id": 213,
+          "name": "back",
+          "container": "Assets/AddressableResources/Adv/Chat/Data/003_rana/data/back.png"
+        }
+      },
+      {
+        "path": "0_3.json",
+        "kind": "typetree_json",
+        "content": "1:0_3.json:HomeButton",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 3,
+          "class_id": 1,
+          "name": "HomeButton",
+          "container": "Assets/AddressableResources/UI/Home/HomeButton.prefab"
+        }
+      },
+      {
+        "path": "0_4.json",
+        "kind": "typetree_json",
+        "content": "114:0_4.json:HomeButton",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 4,
+          "class_id": 114,
+          "name": "HomeButton",
+          "container": "Assets/AddressableResources/UI/Home/HomeButton.prefab"
+        }
+      },
+      {
+        "path": "0_5.json",
+        "kind": "typetree_json",
+        "content": "114:0_5.json:None",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 5,
+          "class_id": 114,
+          "name": null,
+          "container": "Assets/AddressableResources/UI/Home/HomeButton.prefab"
+        }
+      },
+      {
+        "path": "0_6.json",
+        "kind": "typetree_json",
+        "content": "114:0_6.json:None",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 6,
+          "class_id": 114,
+          "name": null,
+          "container": "Assets/AddressableResources/UI/Home/HomeButton.prefab"
+        }
+      },
+      {
+        "path": "0_7.json",
+        "kind": "typetree_json",
+        "content": "4:0_7.json:None",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 7,
+          "class_id": 4,
+          "name": null,
+          "container": "Assets/AddressableResources/UI/Home/HomeButton.prefab"
+        }
+      },
+      {
+        "path": "0_8.json",
+        "kind": "typetree_json",
+        "content": "224:0_8.json:None",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 8,
+          "class_id": 224,
+          "name": null,
+          "container": "Assets/AddressableResources/UI/Home/HomeButton.prefab"
+        }
+      },
+      {
+        "path": "0_9.json",
+        "kind": "typetree_json",
+        "content": "142:0_9.json:x.bundle",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 9,
+          "class_id": 142,
+          "name": "x.bundle",
+          "container": null
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "ui/atlas.bundle",
+    "outputs": [
+      {
+        "path": "0_1.png",
+        "kind": "image_png",
+        "content": "28:0_1.png:btn_a",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 1,
+          "class_id": 28,
+          "name": "btn_a",
+          "container": "Assets/AddressableResources/Ui/Atlas.prefab"
+        }
+      },
+      {
+        "path": "0_2.png",
+        "kind": "image_png",
+        "content": "28:0_2.png:btn_b",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 2,
+          "class_id": 28,
+          "name": "btn_b",
+          "container": "Assets/AddressableResources/Ui/Atlas.prefab"
+        }
+      },
+      {
+        "path": "0_3.bytes",
+        "kind": "text_bytes",
+        "content": "49:0_3.bytes:story",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 3,
+          "class_id": 49,
+          "name": "story",
+          "container": "Assets/AddressableResources/Story/story.txt"
+        }
+      },
+      {
+        "path": "0_4.bytes",
+        "kind": "text_bytes",
+        "content": "49:0_4.bytes:x",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 4,
+          "class_id": 49,
+          "name": "x",
+          "container": "Assets/AddressableResources/Sound/x.acb.bytes"
+        }
+      },
+      {
+        "path": "0_5.json",
+        "kind": "typetree_json",
+        "content": "114:0_5.json:Pkg",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 5,
+          "class_id": 114,
+          "name": "Pkg",
+          "container": "Packages/com.x/../Pkg.asset"
+        }
+      },
+      {
+        "path": "0_6.ttf",
+        "kind": "font",
+        "content": "128:0_6.ttf:Round Font",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 6,
+          "class_id": 128,
+          "name": "Round Font",
+          "container": "Assets/AddressableResources/Font/round.ttf"
+        }
+      },
+      {
+        "path": "0_7.json",
+        "kind": "typetree_json",
+        "content": "21:0_7.json:Round Font Material",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 7,
+          "class_id": 21,
+          "name": "Round Font Material",
+          "container": "Assets/AddressableResources/Font/round.ttf"
+        }
+      },
+      {
+        "path": "0_8.shader",
+        "kind": "shader",
+        "content": "48:0_8.shader:Custom/Glow",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 8,
+          "class_id": 48,
+          "name": "Custom/Glow",
+          "container": "Assets/AddressableResources/Fx/Glow.shader"
+        }
+      },
+      {
+        "path": "0_9.obj",
+        "kind": "obj",
+        "content": "43:0_9.obj:Body",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 9,
+          "class_id": 43,
+          "name": "Body",
+          "container": "Assets/AddressableResources/Model/Body.fbx"
+        }
+      },
+      {
+        "path": "0_10.json",
+        "kind": "typetree_json",
+        "content": "114:0_10.json:",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 10,
+          "class_id": 114,
+          "name": "",
+          "container": null
+        }
+      },
+      {
+        "path": "0_11.json",
+        "kind": "typetree_json",
+        "content": "12345:0_11.json:None",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 11,
+          "class_id": 12345,
+          "name": null,
+          "container": null
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "classes.bundle",
+    "outputs": [
+      {
+        "path": "0_1.json",
+        "kind": "typetree_json",
+        "content": "1:0_1.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 1,
+          "class_id": 1,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/1/Every.asset"
+        }
+      },
+      {
+        "path": "0_2.json",
+        "kind": "typetree_json",
+        "content": "2:0_2.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 2,
+          "class_id": 2,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/2/Every.asset"
+        }
+      },
+      {
+        "path": "0_4.json",
+        "kind": "typetree_json",
+        "content": "4:0_4.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 4,
+          "class_id": 4,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/4/Every.asset"
+        }
+      },
+      {
+        "path": "0_8.json",
+        "kind": "typetree_json",
+        "content": "8:0_8.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 8,
+          "class_id": 8,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/8/Every.asset"
+        }
+      },
+      {
+        "path": "0_20.json",
+        "kind": "typetree_json",
+        "content": "20:0_20.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 20,
+          "class_id": 20,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/20/Every.asset"
+        }
+      },
+      {
+        "path": "0_21.json",
+        "kind": "typetree_json",
+        "content": "21:0_21.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 21,
+          "class_id": 21,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/21/Every.asset"
+        }
+      },
+      {
+        "path": "0_23.json",
+        "kind": "typetree_json",
+        "content": "23:0_23.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 23,
+          "class_id": 23,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/23/Every.asset"
+        }
+      },
+      {
+        "path": "0_25.json",
+        "kind": "typetree_json",
+        "content": "25:0_25.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 25,
+          "class_id": 25,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/25/Every.asset"
+        }
+      },
+      {
+        "path": "0_28.json",
+        "kind": "typetree_json",
+        "content": "28:0_28.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 28,
+          "class_id": 28,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/28/Every.asset"
+        }
+      },
+      {
+        "path": "0_33.json",
+        "kind": "typetree_json",
+        "content": "33:0_33.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 33,
+          "class_id": 33,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/33/Every.asset"
+        }
+      },
+      {
+        "path": "0_43.json",
+        "kind": "typetree_json",
+        "content": "43:0_43.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 43,
+          "class_id": 43,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/43/Every.asset"
+        }
+      },
+      {
+        "path": "0_48.json",
+        "kind": "typetree_json",
+        "content": "48:0_48.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 48,
+          "class_id": 48,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/48/Every.asset"
+        }
+      },
+      {
+        "path": "0_49.json",
+        "kind": "typetree_json",
+        "content": "49:0_49.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 49,
+          "class_id": 49,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/49/Every.asset"
+        }
+      },
+      {
+        "path": "0_50.json",
+        "kind": "typetree_json",
+        "content": "50:0_50.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 50,
+          "class_id": 50,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/50/Every.asset"
+        }
+      },
+      {
+        "path": "0_54.json",
+        "kind": "typetree_json",
+        "content": "54:0_54.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 54,
+          "class_id": 54,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/54/Every.asset"
+        }
+      },
+      {
+        "path": "0_56.json",
+        "kind": "typetree_json",
+        "content": "56:0_56.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 56,
+          "class_id": 56,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/56/Every.asset"
+        }
+      },
+      {
+        "path": "0_61.json",
+        "kind": "typetree_json",
+        "content": "61:0_61.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 61,
+          "class_id": 61,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/61/Every.asset"
+        }
+      },
+      {
+        "path": "0_64.json",
+        "kind": "typetree_json",
+        "content": "64:0_64.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 64,
+          "class_id": 64,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/64/Every.asset"
+        }
+      },
+      {
+        "path": "0_65.json",
+        "kind": "typetree_json",
+        "content": "65:0_65.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 65,
+          "class_id": 65,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/65/Every.asset"
+        }
+      },
+      {
+        "path": "0_74.json",
+        "kind": "typetree_json",
+        "content": "74:0_74.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 74,
+          "class_id": 74,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/74/Every.asset"
+        }
+      },
+      {
+        "path": "0_81.json",
+        "kind": "typetree_json",
+        "content": "81:0_81.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 81,
+          "class_id": 81,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/81/Every.asset"
+        }
+      },
+      {
+        "path": "0_82.json",
+        "kind": "typetree_json",
+        "content": "82:0_82.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 82,
+          "class_id": 82,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/82/Every.asset"
+        }
+      },
+      {
+        "path": "0_83.json",
+        "kind": "typetree_json",
+        "content": "83:0_83.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 83,
+          "class_id": 83,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/83/Every.asset"
+        }
+      },
+      {
+        "path": "0_84.json",
+        "kind": "typetree_json",
+        "content": "84:0_84.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 84,
+          "class_id": 84,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/84/Every.asset"
+        }
+      },
+      {
+        "path": "0_89.json",
+        "kind": "typetree_json",
+        "content": "89:0_89.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 89,
+          "class_id": 89,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/89/Every.asset"
+        }
+      },
+      {
+        "path": "0_90.json",
+        "kind": "typetree_json",
+        "content": "90:0_90.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 90,
+          "class_id": 90,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/90/Every.asset"
+        }
+      },
+      {
+        "path": "0_91.json",
+        "kind": "typetree_json",
+        "content": "91:0_91.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 91,
+          "class_id": 91,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/91/Every.asset"
+        }
+      },
+      {
+        "path": "0_95.json",
+        "kind": "typetree_json",
+        "content": "95:0_95.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 95,
+          "class_id": 95,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/95/Every.asset"
+        }
+      },
+      {
+        "path": "0_96.json",
+        "kind": "typetree_json",
+        "content": "96:0_96.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 96,
+          "class_id": 96,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/96/Every.asset"
+        }
+      },
+      {
+        "path": "0_102.json",
+        "kind": "typetree_json",
+        "content": "102:0_102.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 102,
+          "class_id": 102,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/102/Every.asset"
+        }
+      },
+      {
+        "path": "0_108.json",
+        "kind": "typetree_json",
+        "content": "108:0_108.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 108,
+          "class_id": 108,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/108/Every.asset"
+        }
+      },
+      {
+        "path": "0_111.json",
+        "kind": "typetree_json",
+        "content": "111:0_111.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 111,
+          "class_id": 111,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/111/Every.asset"
+        }
+      },
+      {
+        "path": "0_114.json",
+        "kind": "typetree_json",
+        "content": "114:0_114.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 114,
+          "class_id": 114,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/114/Every.asset"
+        }
+      },
+      {
+        "path": "0_115.json",
+        "kind": "typetree_json",
+        "content": "115:0_115.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 115,
+          "class_id": 115,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/115/Every.asset"
+        }
+      },
+      {
+        "path": "0_117.json",
+        "kind": "typetree_json",
+        "content": "117:0_117.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 117,
+          "class_id": 117,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/117/Every.asset"
+        }
+      },
+      {
+        "path": "0_120.json",
+        "kind": "typetree_json",
+        "content": "120:0_120.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 120,
+          "class_id": 120,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/120/Every.asset"
+        }
+      },
+      {
+        "path": "0_128.json",
+        "kind": "typetree_json",
+        "content": "128:0_128.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 128,
+          "class_id": 128,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/128/Every.asset"
+        }
+      },
+      {
+        "path": "0_135.json",
+        "kind": "typetree_json",
+        "content": "135:0_135.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 135,
+          "class_id": 135,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/135/Every.asset"
+        }
+      },
+      {
+        "path": "0_136.json",
+        "kind": "typetree_json",
+        "content": "136:0_136.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 136,
+          "class_id": 136,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/136/Every.asset"
+        }
+      },
+      {
+        "path": "0_137.json",
+        "kind": "typetree_json",
+        "content": "137:0_137.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 137,
+          "class_id": 137,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/137/Every.asset"
+        }
+      },
+      {
+        "path": "0_142.json",
+        "kind": "typetree_json",
+        "content": "142:0_142.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 142,
+          "class_id": 142,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/142/Every.asset"
+        }
+      },
+      {
+        "path": "0_152.json",
+        "kind": "typetree_json",
+        "content": "152:0_152.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 152,
+          "class_id": 152,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/152/Every.asset"
+        }
+      },
+      {
+        "path": "0_187.json",
+        "kind": "typetree_json",
+        "content": "187:0_187.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 187,
+          "class_id": 187,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/187/Every.asset"
+        }
+      },
+      {
+        "path": "0_198.json",
+        "kind": "typetree_json",
+        "content": "198:0_198.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 198,
+          "class_id": 198,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/198/Every.asset"
+        }
+      },
+      {
+        "path": "0_199.json",
+        "kind": "typetree_json",
+        "content": "199:0_199.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 199,
+          "class_id": 199,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/199/Every.asset"
+        }
+      },
+      {
+        "path": "0_205.json",
+        "kind": "typetree_json",
+        "content": "205:0_205.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 205,
+          "class_id": 205,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/205/Every.asset"
+        }
+      },
+      {
+        "path": "0_210.json",
+        "kind": "typetree_json",
+        "content": "210:0_210.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 210,
+          "class_id": 210,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/210/Every.asset"
+        }
+      },
+      {
+        "path": "0_212.json",
+        "kind": "typetree_json",
+        "content": "212:0_212.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 212,
+          "class_id": 212,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/212/Every.asset"
+        }
+      },
+      {
+        "path": "0_213.json",
+        "kind": "typetree_json",
+        "content": "213:0_213.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 213,
+          "class_id": 213,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/213/Every.asset"
+        }
+      },
+      {
+        "path": "0_221.json",
+        "kind": "typetree_json",
+        "content": "221:0_221.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 221,
+          "class_id": 221,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/221/Every.asset"
+        }
+      },
+      {
+        "path": "0_222.json",
+        "kind": "typetree_json",
+        "content": "222:0_222.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 222,
+          "class_id": 222,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/222/Every.asset"
+        }
+      },
+      {
+        "path": "0_223.json",
+        "kind": "typetree_json",
+        "content": "223:0_223.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 223,
+          "class_id": 223,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/223/Every.asset"
+        }
+      },
+      {
+        "path": "0_224.json",
+        "kind": "typetree_json",
+        "content": "224:0_224.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 224,
+          "class_id": 224,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/224/Every.asset"
+        }
+      },
+      {
+        "path": "0_225.json",
+        "kind": "typetree_json",
+        "content": "225:0_225.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 225,
+          "class_id": 225,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/225/Every.asset"
+        }
+      },
+      {
+        "path": "0_290.json",
+        "kind": "typetree_json",
+        "content": "290:0_290.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 290,
+          "class_id": 290,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/290/Every.asset"
+        }
+      },
+      {
+        "path": "0_320.json",
+        "kind": "typetree_json",
+        "content": "320:0_320.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 320,
+          "class_id": 320,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/320/Every.asset"
+        }
+      },
+      {
+        "path": "0_328.json",
+        "kind": "typetree_json",
+        "content": "328:0_328.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 328,
+          "class_id": 328,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/328/Every.asset"
+        }
+      },
+      {
+        "path": "0_329.json",
+        "kind": "typetree_json",
+        "content": "329:0_329.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 329,
+          "class_id": 329,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/329/Every.asset"
+        }
+      },
+      {
+        "path": "0_331.json",
+        "kind": "typetree_json",
+        "content": "331:0_331.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 331,
+          "class_id": 331,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/331/Every.asset"
+        }
+      },
+      {
+        "path": "0_687078895.json",
+        "kind": "typetree_json",
+        "content": "687078895:0_687078895.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 687078895,
+          "class_id": 687078895,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/687078895/Every.asset"
+        }
+      },
+      {
+        "path": "0_12345.json",
+        "kind": "typetree_json",
+        "content": "12345:0_12345.json:Thing",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 12345,
+          "class_id": 12345,
+          "name": "Thing",
+          "container": "Assets/AddressableResources/Class/12345/Every.asset"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "names.bundle",
+    "outputs": [
+      {
+        "path": "0_1.json",
+        "kind": "typetree_json",
+        "content": "one",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 1,
+          "class_id": 1,
+          "name": "Same",
+          "container": "Assets/AddressableResources/A/B.prefab"
+        }
+      },
+      {
+        "path": "0_2.json",
+        "kind": "typetree_json",
+        "content": "one",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 2,
+          "class_id": 1,
+          "name": "Same",
+          "container": "Assets/AddressableResources/A/B.prefab"
+        }
+      },
+      {
+        "path": "0_3.json",
+        "kind": "typetree_json",
+        "content": "two",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 3,
+          "class_id": 1,
+          "name": "Same",
+          "container": "Assets/AddressableResources/A/B.prefab"
+        }
+      },
+      {
+        "path": "0_4.json",
+        "kind": "typetree_json",
+        "content": "three",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 4,
+          "class_id": 1,
+          "name": "SAME",
+          "container": "Assets/AddressableResources/A/B.prefab"
+        }
+      },
+      {
+        "path": "0_5.json",
+        "kind": "typetree_json",
+        "content": "1:0_5.json:a/b:c(Clone)(Clone)",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 5,
+          "class_id": 1,
+          "name": "a/b:c(Clone)(Clone)",
+          "container": "Assets/AddressableResources/X.prefab"
+        }
+      },
+      {
+        "path": "0_6.json",
+        "kind": "typetree_json",
+        "content": "1:0_6.json:nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 6,
+          "class_id": 1,
+          "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+          "container": "Assets/AddressableResources/X.prefab"
+        }
+      },
+      {
+        "path": "0_7.json",
+        "kind": "typetree_json",
+        "content": "1:0_7.json:100%#1 名前",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 7,
+          "class_id": 1,
+          "name": "100%#1 名前",
+          "container": "Assets/AddressableResources/Ui/日本語/Panel.prefab"
+        }
+      },
+      {
+        "path": "0_8.json",
+        "kind": "typetree_json",
+        "content": "114:0_8.json:Home_Panel-2",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 8,
+          "class_id": 114,
+          "name": "Home_Panel-2",
+          "container": "Assets/AddressableResources/Ui/home panel 2.prefab"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef",
+    "outputs": [
+      {
+        "path": "00000.wav",
+        "kind": "hca_wav",
+        "content": "00000.wav"
+      },
+      {
+        "path": "00000.cues.json",
+        "kind": "cue_metadata",
+        "content": "[[\"voice_001\",0,0]]"
+      },
+      {
+        "path": "00001.wav",
+        "kind": "hca_wav",
+        "content": "00001.wav"
+      },
+      {
+        "path": "00001.cues.json",
+        "kind": "cue_metadata",
+        "content": "[[\"spot_nagi_01\",1,0],[\"IntroRandom\",2,0]]"
+      },
+      {
+        "path": "00002.adx",
+        "kind": "acb_raw_waveform",
+        "content": "00002.adx"
+      },
+      {
+        "path": "00002.cues.json",
+        "kind": "cue_metadata",
+        "content": "[]"
+      },
+      {
+        "path": "00003.flac",
+        "kind": "hca_flac",
+        "content": "00003.flac"
+      },
+      {
+        "path": "00003.wav",
+        "kind": "hca_wav",
+        "content": "00003.wav"
+      },
+      {
+        "path": "00003.cues.json",
+        "kind": "cue_metadata",
+        "content": "not json"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "cri_assets_cri/video/adv/m_13_3/m_13_3_0123456789abcdef0123456789abcdef",
+    "outputs": [
+      {
+        "path": "00000.ivf",
+        "kind": "usm_video_stream",
+        "content": "00000.ivf"
+      },
+      {
+        "path": "00001.wav",
+        "kind": "adx_wav",
+        "content": "00001.wav"
+      },
+      {
+        "path": "movie.mkv",
+        "kind": "usm_mkv",
+        "content": "movie.mkv"
+      },
+      {
+        "path": "movie.mp4",
+        "kind": "usm_mp4",
+        "content": "movie.mp4"
+      },
+      {
+        "path": "usm.json",
+        "kind": "usm_metadata_json",
+        "content": "usm.json"
+      },
+      {
+        "path": "container-mask.json",
+        "kind": "usm_masked_json",
+        "content": "container-mask.json"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "cri_assets_cri/video/alpha_0123456789abcdef0123456789abcdef",
+    "outputs": [
+      {
+        "path": "color/00000.m2v",
+        "kind": "usm_video_stream",
+        "content": "color/00000.m2v"
+      },
+      {
+        "path": "color/movie.mkv",
+        "kind": "usm_mkv",
+        "content": "color/movie.mkv"
+      },
+      {
+        "path": "color/usm.json",
+        "kind": "usm_metadata_json",
+        "content": "color/usm.json"
+      },
+      {
+        "path": "alpha/00000.m2v",
+        "kind": "usm_video_stream",
+        "content": "alpha/00000.m2v"
+      },
+      {
+        "path": "alpha/movie.mkv",
+        "kind": "usm_mkv",
+        "content": "alpha/movie.mkv"
+      },
+      {
+        "path": "alpha/usm.json",
+        "kind": "usm_metadata_json",
+        "content": "alpha/usm.json"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "embedded.bundle",
+    "outputs": [
+      {
+        "path": "0_5.json",
+        "kind": "typetree_json",
+        "content": "114:0_5.json:default_flick",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 5,
+          "class_id": 114,
+          "name": "default_flick",
+          "container": "Assets/AddressableResources/Cri/Sound/LiveSe/set/default_flick.asset"
+        }
+      },
+      {
+        "path": "0_5-0.acb/00000.wav",
+        "kind": "hca_wav",
+        "content": "114:0_5-0.acb/00000.wav:default_flick",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 50,
+          "class_id": 114,
+          "name": "default_flick",
+          "container": "Assets/AddressableResources/Cri/Sound/LiveSe/set/default_flick.asset"
+        }
+      },
+      {
+        "path": "0_5-0.acb/00000.cues.json",
+        "kind": "cue_metadata",
+        "content": "[[\"default_flick\",0,0],[\"Second\",1,0]]",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 50,
+          "class_id": 114,
+          "name": "default_flick",
+          "container": "Assets/AddressableResources/Cri/Sound/LiveSe/set/default_flick.asset"
+        }
+      },
+      {
+        "path": "0_6.bytes",
+        "kind": "text_bytes",
+        "content": "49:0_6.bytes:A_Song-002",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 6,
+          "class_id": 49,
+          "name": "A_Song-002",
+          "container": "Assets/AddressableResources/Cri/Sound/MusicScore/a_song.asset"
+        }
+      },
+      {
+        "path": "0_7.bytes",
+        "kind": "text_bytes",
+        "content": "49:0_7.bytes:A_Song-003",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 7,
+          "class_id": 49,
+          "name": "A_Song-003",
+          "container": "Assets/AddressableResources/Cri/Sound/MusicScore/a_song.asset"
+        }
+      },
+      {
+        "path": "0_8_layer_0000.png",
+        "kind": "image_png",
+        "content": "layer",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 8,
+          "class_id": 187,
+          "name": "Clouds",
+          "container": "Assets/AddressableResources/Fx/Clouds.asset"
+        }
+      },
+      {
+        "path": "0_8_layer_0001.png",
+        "kind": "image_png",
+        "content": "layer",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 8,
+          "class_id": 187,
+          "name": "Clouds",
+          "container": "Assets/AddressableResources/Fx/Clouds.asset"
+        }
+      },
+      {
+        "path": "playable_0000.json",
+        "kind": "playable_json",
+        "content": "114:playable_0000.json:Director",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 0,
+          "class_id": 114,
+          "name": "Director",
+          "container": "Assets/AddressableResources/Timeline/Opening.playable"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "raw/opaque_0123456789abcdef0123456789abcdef.bundle",
+    "outputs": [
+      {
+        "path": "raw/raw/opaque_0123456789abcdef0123456789abcdef.bundle",
+        "kind": "raw_bundle",
+        "content": "opaque"
+      }
+    ],
+    "errors": []
+  }
+]

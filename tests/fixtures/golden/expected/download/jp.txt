@@ -1,0 +1,392 @@
+=== first run
+=== sirius-asset-updater
+exit code 0
+=== stdout
+downloads/catalog-jp-iOS-<UUID 1>
+=== log
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"output_preflight"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"snapshot"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"catalog_download"}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":272,"completed":1,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":527,"completed":2,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":2839,"completed":3,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":3083,"completed":4,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":6827,"completed":5,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":12619,"completed":6,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":12666,"completed":7,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"message":"Rechecking download version","stage":"version_recheck"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"publish"}
+=== requests to the Game API
+GET /api/v1/system
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-refresh
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /internal/v1/resources/snapshot
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-internal
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /api/v1/system
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-refresh
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /internal/v1/resources/snapshot
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-internal
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+=== requests to the CDN
+GET /asset/5.0.0/iOS/0123456789abcdef0123456789abcdef/catalog_main.bin
+    accept: */*
+    accept-encoding: gzip
+    authorization: Basic c3ludGhldGljLXVzZXI6c3ludGhldGljLXBhc3N3b3Jk
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /asset/5.0.0/iOS/0123456789abcdef0123456789abcdef/bundles/array.bundle
+    accept: */*
+    accept-encoding: gzip
+    authorization: Basic c3ludGhldGljLXVzZXI6c3ludGhldGljLXBhc3N3b3Jk
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /asset/5.0.0/iOS/0123456789abcdef0123456789abcdef/bundles/clip.bundle
+    accept: */*
+    accept-encoding: gzip
+    authorization: Basic c3ludGhldGljLXVzZXI6c3ludGhldGljLXBhc3N3b3Jk
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /asset/5.0.0/iOS/0123456789abcdef0123456789abcdef/bundles/texture.bundle
+    accept: */*
+    accept-encoding: gzip
+    authorization: Basic c3ludGhldGljLXVzZXI6c3ludGhldGljLXBhc3N3b3Jk
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /asset/5.0.0/iOS/0123456789abcdef0123456789abcdef/bundles/typed.bundle
+    accept: */*
+    accept-encoding: gzip
+    authorization: Basic c3ludGhldGljLXVzZXI6c3ludGhldGljLXBhc3N3b3Jk
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /asset/5.0.0/iOS/0123456789abcdef0123456789abcdef/cri_assets_cri/movie/opening_00000000000000000000000000000002
+    accept: */*
+    accept-encoding: gzip
+    authorization: Basic c3ludGhldGljLXVzZXI6c3ludGhldGljLXBhc3N3b3Jk
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /asset/5.0.0/iOS/0123456789abcdef0123456789abcdef/cri_assets_cri/sound/voice_00000000000000000000000000000001
+    accept: */*
+    accept-encoding: gzip
+    authorization: Basic c3ludGhldGljLXVzZXI6c3ludGhldGljLXBhc3N3b3Jk
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /asset/5.0.0/iOS/0123456789abcdef0123456789abcdef/plain/opaque.bundle
+    accept: */*
+    accept-encoding: gzip
+    authorization: Basic c3ludGhldGljLXVzZXI6c3ludGhldGljLXBhc3N3b3Jk
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+=== files in downloads/catalog-jp-iOS-<UUID 1>
+assets/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+assets/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+assets/bundles/texture.bundle 2312 ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1
+assets/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+assets/cri_assets_cri/movie/opening_00000000000000000000000000000002 3744 2cff0f46f9cc14722e501ed3a040df05bdb13df3366b6bb2e1497a4acbcf37b9
+assets/cri_assets_cri/sound/voice_00000000000000000000000000000001 5792 f1b69273e3ca7efad68cca020c767f2d8fd57776de36e1ceb4ab3c5ab0fcf7e1
+assets/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+catalog_main.bin 2108 b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40
+locations.json 1872 766c5b55d5eab7b3c80c6446961d6b2b5e6d57670a59263a23d63562f277345e
+receipt.json
+=== downloads/catalog-jp-iOS-<UUID 1>/receipt.json
+{
+  "snapshot": {
+    "region": "jp",
+    "schema_version": 2,
+    "environment": "release",
+    "platform": "iOS",
+    "client_version": "1.0.4",
+    "protocol_version": "1.0.4",
+    "master_version": "7",
+    "resource_version": "5.0.0",
+    "platform_hash": "0123456789abcdef0123456789abcdef",
+    "effective_cdn_root": "https://127.0.0.1:<PORT>",
+    "credential_ref": "GOLDEN_CDN_PASSWORD",
+    "observed_at": "<TIME>Z",
+    "source": "remote"
+  },
+  "catalog_url": "https://127.0.0.1:<PORT>/asset/5.0.0/iOS/0123456789abcdef0123456789abcdef/catalog_main.bin",
+  "bytes": 2108,
+  "sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "downloaded_at": "<TIME>Z",
+  "catalog_layout": "jp",
+  "bundle_base_url": "https://127.0.0.1:<PORT>/asset/5.0.0/iOS/0123456789abcdef0123456789abcdef",
+  "update": {
+    "selection": {
+      "keys": [],
+      "include": [],
+      "exclude": [],
+      "priority": []
+    },
+    "cache_hits": 0,
+    "assets": [
+      {
+        "relative_path": "bundles/array.bundle",
+        "provider": "encrypted_bundle",
+        "bytes": 272,
+        "downloaded_sha256": "4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd",
+        "stored_sha256": "4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd",
+        "decrypted": false
+      },
+      {
+        "relative_path": "bundles/clip.bundle",
+        "provider": "encrypted_bundle",
+        "bytes": 255,
+        "downloaded_sha256": "430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c",
+        "stored_sha256": "430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c",
+        "decrypted": false
+      },
+      {
+        "relative_path": "bundles/texture.bundle",
+        "provider": "encrypted_bundle",
+        "bytes": 2312,
+        "downloaded_sha256": "ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1",
+        "stored_sha256": "ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1",
+        "decrypted": false
+      },
+      {
+        "relative_path": "bundles/typed.bundle",
+        "provider": "encrypted_bundle",
+        "bytes": 244,
+        "downloaded_sha256": "68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343",
+        "stored_sha256": "68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343",
+        "decrypted": false
+      },
+      {
+        "relative_path": "cri_assets_cri/movie/opening_00000000000000000000000000000002",
+        "provider": "cri",
+        "bytes": 3744,
+        "downloaded_sha256": "2cff0f46f9cc14722e501ed3a040df05bdb13df3366b6bb2e1497a4acbcf37b9",
+        "stored_sha256": "2cff0f46f9cc14722e501ed3a040df05bdb13df3366b6bb2e1497a4acbcf37b9",
+        "decrypted": false
+      },
+      {
+        "relative_path": "cri_assets_cri/sound/voice_00000000000000000000000000000001",
+        "provider": "cri",
+        "bytes": 5792,
+        "downloaded_sha256": "f1b69273e3ca7efad68cca020c767f2d8fd57776de36e1ceb4ab3c5ab0fcf7e1",
+        "stored_sha256": "f1b69273e3ca7efad68cca020c767f2d8fd57776de36e1ceb4ab3c5ab0fcf7e1",
+        "decrypted": false
+      },
+      {
+        "relative_path": "plain/opaque.bundle",
+        "provider": "unity_bundle",
+        "bytes": 47,
+        "downloaded_sha256": "f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901",
+        "stored_sha256": "f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901",
+        "decrypted": false
+      }
+    ],
+    "embedded_locations": 1,
+    "logical_locations": 1,
+    "total_bytes": 12666
+  }
+}
+(no newline at the end)
+=== sirius-asset-updater verify downloads/catalog-jp-iOS-<UUID 1>
+exit code 0
+=== stdout
+{
+  "full_catalog": true,
+  "catalog_remote_files": 7,
+  "catalog_verified": true,
+  "region": "jp",
+  "platform": "iOS",
+  "environment": "release",
+  "resource_version": "5.0.0",
+  "platform_hash": "0123456789abcdef0123456789abcdef",
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "asset_files_verified": 7,
+  "asset_bytes_verified": 12666,
+  "planned_remote_files": 7,
+  "embedded_locations": 1,
+  "decrypted_bundles": 0
+}
+=== second run uses the cache
+=== sirius-asset-updater
+exit code 0
+=== stdout
+downloads/catalog-jp-iOS-<UUID 2>
+=== log
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"output_preflight"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"snapshot"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"catalog_download"}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":272,"completed":1,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":527,"completed":2,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":2839,"completed":3,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":3083,"completed":4,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":6827,"completed":5,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":12619,"completed":6,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":12666,"completed":7,"message":"Asset download progress","stage":"asset","total":7}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"message":"Rechecking download version","stage":"version_recheck"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"publish"}
+=== requests to the Game API
+GET /api/v1/system
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-refresh
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /internal/v1/resources/snapshot
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-internal
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /api/v1/system
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-refresh
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /internal/v1/resources/snapshot
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-internal
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+=== requests to the CDN
+GET /asset/5.0.0/iOS/0123456789abcdef0123456789abcdef/catalog_main.bin
+    accept: */*
+    accept-encoding: gzip
+    authorization: Basic c3ludGhldGljLXVzZXI6c3ludGhldGljLXBhc3N3b3Jk
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+=== files in downloads/catalog-jp-iOS-<UUID 2>
+assets/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+assets/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+assets/bundles/texture.bundle 2312 ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1
+assets/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+assets/cri_assets_cri/movie/opening_00000000000000000000000000000002 3744 2cff0f46f9cc14722e501ed3a040df05bdb13df3366b6bb2e1497a4acbcf37b9
+assets/cri_assets_cri/sound/voice_00000000000000000000000000000001 5792 f1b69273e3ca7efad68cca020c767f2d8fd57776de36e1ceb4ab3c5ab0fcf7e1
+assets/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+catalog_main.bin 2108 b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40
+locations.json 1872 766c5b55d5eab7b3c80c6446961d6b2b5e6d57670a59263a23d63562f277345e
+receipt.json
+=== downloads/catalog-jp-iOS-<UUID 2>/receipt.json
+{
+  "snapshot": {
+    "region": "jp",
+    "schema_version": 2,
+    "environment": "release",
+    "platform": "iOS",
+    "client_version": "1.0.4",
+    "protocol_version": "1.0.4",
+    "master_version": "7",
+    "resource_version": "5.0.0",
+    "platform_hash": "0123456789abcdef0123456789abcdef",
+    "effective_cdn_root": "https://127.0.0.1:<PORT>",
+    "credential_ref": "GOLDEN_CDN_PASSWORD",
+    "observed_at": "<TIME>Z",
+    "source": "remote"
+  },
+  "catalog_url": "https://127.0.0.1:<PORT>/asset/5.0.0/iOS/0123456789abcdef0123456789abcdef/catalog_main.bin",
+  "bytes": 2108,
+  "sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "downloaded_at": "<TIME>Z",
+  "catalog_layout": "jp",
+  "bundle_base_url": "https://127.0.0.1:<PORT>/asset/5.0.0/iOS/0123456789abcdef0123456789abcdef",
+  "update": {
+    "selection": {
+      "keys": [],
+      "include": [],
+      "exclude": [],
+      "priority": []
+    },
+    "cache_hits": 7,
+    "assets": [
+      {
+        "relative_path": "bundles/array.bundle",
+        "provider": "encrypted_bundle",
+        "bytes": 272,
+        "downloaded_sha256": "4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd",
+        "stored_sha256": "4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd",
+        "decrypted": false
+      },
+      {
+        "relative_path": "bundles/clip.bundle",
+        "provider": "encrypted_bundle",
+        "bytes": 255,
+        "downloaded_sha256": "430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c",
+        "stored_sha256": "430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c",
+        "decrypted": false
+      },
+      {
+        "relative_path": "bundles/texture.bundle",
+        "provider": "encrypted_bundle",
+        "bytes": 2312,
+        "downloaded_sha256": "ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1",
+        "stored_sha256": "ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1",
+        "decrypted": false
+      },
+      {
+        "relative_path": "bundles/typed.bundle",
+        "provider": "encrypted_bundle",
+        "bytes": 244,
+        "downloaded_sha256": "68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343",
+        "stored_sha256": "68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343",
+        "decrypted": false
+      },
+      {
+        "relative_path": "cri_assets_cri/movie/opening_00000000000000000000000000000002",
+        "provider": "cri",
+        "bytes": 3744,
+        "downloaded_sha256": "2cff0f46f9cc14722e501ed3a040df05bdb13df3366b6bb2e1497a4acbcf37b9",
+        "stored_sha256": "2cff0f46f9cc14722e501ed3a040df05bdb13df3366b6bb2e1497a4acbcf37b9",
+        "decrypted": false
+      },
+      {
+        "relative_path": "cri_assets_cri/sound/voice_00000000000000000000000000000001",
+        "provider": "cri",
+        "bytes": 5792,
+        "downloaded_sha256": "f1b69273e3ca7efad68cca020c767f2d8fd57776de36e1ceb4ab3c5ab0fcf7e1",
+        "stored_sha256": "f1b69273e3ca7efad68cca020c767f2d8fd57776de36e1ceb4ab3c5ab0fcf7e1",
+        "decrypted": false
+      },
+      {
+        "relative_path": "plain/opaque.bundle",
+        "provider": "unity_bundle",
+        "bytes": 47,
+        "downloaded_sha256": "f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901",
+        "stored_sha256": "f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901",
+        "decrypted": false
+      }
+    ],
+    "embedded_locations": 1,
+    "logical_locations": 1,
+    "total_bytes": 12666
+  }
+}
+(no newline at the end)
+=== sirius-asset-updater verify downloads/catalog-jp-iOS-<UUID 2>
+exit code 0
+=== stdout
+{
+  "full_catalog": true,
+  "catalog_remote_files": 7,
+  "catalog_verified": true,
+  "region": "jp",
+  "platform": "iOS",
+  "environment": "release",
+  "resource_version": "5.0.0",
+  "platform_hash": "0123456789abcdef0123456789abcdef",
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "asset_files_verified": 7,
+  "asset_bytes_verified": 12666,
+  "planned_remote_files": 7,
+  "embedded_locations": 1,
+  "decrypted_bundles": 0
+}

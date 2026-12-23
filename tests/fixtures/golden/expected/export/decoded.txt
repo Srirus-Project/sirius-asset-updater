@@ -1,0 +1,283 @@
+=== native decoders
+=== sirius-asset-updater export export.yaml
+exit code 0
+=== stdout
+{
+  "ffi_conversions": 0,
+  "media_fallbacks": 0,
+  "media_retries": 0,
+  "full_catalog": false,
+  "full_export": false,
+  "selection": {
+    "providers": [],
+    "unity_class_ids": [],
+    "embedded_audio": true
+  },
+  "read_kinds": {
+    "default": "auto",
+    "classes": {}
+  },
+  "cri": {
+    "acb": "decode",
+    "usm": "decode"
+  },
+  "raw_bundles": null,
+  "image": [
+    {
+      "format": "png"
+    },
+    {
+      "format": "webp"
+    }
+  ],
+  "audio": "wav",
+  "video": "source",
+  "media_backend": "cli",
+  "selected_unity_objects": 4,
+  "skipped_unity_objects": 0,
+  "schema_version": 4,
+  "region": "jp",
+  "platform": "iOS",
+  "complete": true,
+  "input_files": 6,
+  "catalog_files": 7,
+  "unity_objects": 4,
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "cache_hits": 0,
+  "succeeded": 6,
+  "failed": 0,
+  "output_files": 18,
+  "output_bytes": 15402,
+  "payloads": {
+    "acb_raw_waveform": 1,
+    "audio_raw": 1,
+    "cue_metadata": 3,
+    "hca_wav": 3,
+    "image_png": 3,
+    "image_webp": 3,
+    "typetree_json": 1,
+    "usm_masked_json": 1,
+    "usm_metadata_json": 1,
+    "usm_video_stream": 1
+  },
+  "retained": true
+}
+=== log
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+=== files in native
+00000/0_41_layer_0000.png 129 cbe9389119a5e83bb39ac173c9e9154e5aef69eaadd40de2a36ccbde7774078c
+00000/0_41_layer_0000.webp 202 4b299d49a2edc1f21a122198c9a1eb25d19666e8bdbb85c3dea1dfac2b5088d3
+00000/0_41_layer_0001.png 137 d203af4e5382504e53636bf2b190c749240c6f1e19fc16b539cafdf4d60e98ac
+00000/0_41_layer_0001.webp 202 8b1c54e6ffd541f9f8fcf2d8da185013d7c56c40588ceec67c2b5c20425fdc8a
+00001/0_29.fsb 31 d559e9e542012d2341078e938f008ef72933d2ea726bc5bddd8319cf3f6a9558
+00002/0_7.png 209 b4d9db0b80aacd859eb6021565f31fbbe6141735699c7db67789fbc04a3e86be
+00002/0_7.webp 204 3706cfd9173e9786360e3d03b356c1bc383c362c7c7b60770aec234777699726
+00003/0_19.json 12 dc60e632a90329ccfd34fbe904d94704dbbb6669575185e26389854ff64139c3
+00004/00000.m2v 587 b85499c8b461a3dd42d6e177b63587e8402263f8cdb07cb85fcf9fe805ee3d01
+00004/00001.wav 4140 b22a61181ece1440924656379764f834e7812c478978b906da6b7d08228ed603
+00004/container-mask.json 4 b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b
+00004/usm.json 1072 8ca4d09dd4515219e39d119639fabf1ebf49f20a484b2da95e4c319f40e62253
+00005/00000.cues.json 41 43bb8943cb6ce2f98410544462716e1a3c066dfcbd1975240f98c79cb1fa1c35
+00005/00000.wav 4140 b22a61181ece1440924656379764f834e7812c478978b906da6b7d08228ed603
+00005/00001.cues.json 48 68c847e1962255eb1f677cc5f8fe2d082ced72d413d9a5e9d8ae1ba6aba9db68
+00005/00001.wav 4140 c5486c58e819a2e2ea2a5757b6e0247c4dde91a56bc1ff4392ec79a3ae1bbddb
+00005/00002.adx 64 1508ceb36c0048abd373babfcddd3f1070849fcaefab8e9cbd3dbb7e39d9deb9
+00005/00002.cues.json 40 3dc99c33bc572f8deff7cdc0445e7af92cac2f4ff8ef520134a19a91e6d5a9c0
+resources.jsonl 4749 8ed395681397ee84bc5f6378c219c4fb329b52a8bb534c3f8df4cf2382c0b22b
+summary.json 1183 0fb4e511be50fdf93f935793b35ac71af92a07ac5ab711149297bb33ba4d490e
+=== native/resources.jsonl
+{"cache_hit":false,"source":"bundles/array.bundle","output_directory":"00000","source_sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","objects":1,"selected_objects":1,"skipped_objects":0,"outputs":[{"path":"0_41_layer_0000.png","kind":"image_png","bytes":129,"sha256":"cbe9389119a5e83bb39ac173c9e9154e5aef69eaadd40de2a36ccbde7774078c","object":{"source_file":"array.bundle","path_id":41,"class_id":187,"name":"../../array","container":null}},{"path":"0_41_layer_0000.webp","kind":"image_webp","bytes":202,"sha256":"4b299d49a2edc1f21a122198c9a1eb25d19666e8bdbb85c3dea1dfac2b5088d3","object":{"source_file":"array.bundle","path_id":41,"class_id":187,"name":"../../array","container":null}},{"path":"0_41_layer_0001.png","kind":"image_png","bytes":137,"sha256":"d203af4e5382504e53636bf2b190c749240c6f1e19fc16b539cafdf4d60e98ac","object":{"source_file":"array.bundle","path_id":41,"class_id":187,"name":"../../array","container":null}},{"path":"0_41_layer_0001.webp","kind":"image_webp","bytes":202,"sha256":"8b1c54e6ffd541f9f8fcf2d8da185013d7c56c40588ceec67c2b5c20425fdc8a","object":{"source_file":"array.bundle","path_id":41,"class_id":187,"name":"../../array","container":null}}],"errors":[]}
+{"cache_hit":false,"source":"bundles/clip.bundle","output_directory":"00001","source_sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c","objects":1,"selected_objects":1,"skipped_objects":0,"outputs":[{"path":"0_29.fsb","kind":"audio_raw","bytes":31,"sha256":"d559e9e542012d2341078e938f008ef72933d2ea726bc5bddd8319cf3f6a9558","object":{"source_file":"clip.bundle","path_id":29,"class_id":83,"name":"../../unsafe-name","container":null}}],"errors":[]}
+{"cache_hit":false,"source":"bundles/texture.bundle","output_directory":"00002","source_sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","objects":1,"selected_objects":1,"skipped_objects":0,"outputs":[{"path":"0_7.png","kind":"image_png","bytes":209,"sha256":"b4d9db0b80aacd859eb6021565f31fbbe6141735699c7db67789fbc04a3e86be","object":{"source_file":"texture.bundle","path_id":7,"class_id":28,"name":"test","container":null}},{"path":"0_7.webp","kind":"image_webp","bytes":204,"sha256":"3706cfd9173e9786360e3d03b356c1bc383c362c7c7b60770aec234777699726","object":{"source_file":"texture.bundle","path_id":7,"class_id":28,"name":"test","container":null}}],"errors":[]}
+{"cache_hit":false,"source":"bundles/typed.bundle","output_directory":"00003","source_sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","objects":1,"selected_objects":1,"skipped_objects":0,"outputs":[{"path":"0_19.json","kind":"typetree_json","bytes":12,"sha256":"dc60e632a90329ccfd34fbe904d94704dbbb6669575185e26389854ff64139c3","object":{"source_file":"typed.bundle","path_id":19,"class_id":12345,"name":null,"container":null}}],"errors":[]}
+{"cache_hit":false,"source":"cri_assets_cri/movie/opening_00000000000000000000000000000002","output_directory":"00004","source_sha256":"2cff0f46f9cc14722e501ed3a040df05bdb13df3366b6bb2e1497a4acbcf37b9","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"00000.m2v","kind":"usm_video_stream","bytes":587,"sha256":"b85499c8b461a3dd42d6e177b63587e8402263f8cdb07cb85fcf9fe805ee3d01"},{"path":"00001.wav","kind":"hca_wav","bytes":4140,"sha256":"b22a61181ece1440924656379764f834e7812c478978b906da6b7d08228ed603"},{"path":"usm.json","kind":"usm_metadata_json","bytes":1072,"sha256":"8ca4d09dd4515219e39d119639fabf1ebf49f20a484b2da95e4c319f40e62253"},{"path":"container-mask.json","kind":"usm_masked_json","bytes":4,"sha256":"b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"}],"errors":[]}
+{"cache_hit":false,"source":"cri_assets_cri/sound/voice_00000000000000000000000000000001","output_directory":"00005","source_sha256":"f1b69273e3ca7efad68cca020c767f2d8fd57776de36e1ceb4ab3c5ab0fcf7e1","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"00000.wav","kind":"hca_wav","bytes":4140,"sha256":"b22a61181ece1440924656379764f834e7812c478978b906da6b7d08228ed603"},{"path":"00000.cues.json","kind":"cue_metadata","bytes":41,"sha256":"43bb8943cb6ce2f98410544462716e1a3c066dfcbd1975240f98c79cb1fa1c35"},{"path":"00001.wav","kind":"hca_wav","bytes":4140,"sha256":"c5486c58e819a2e2ea2a5757b6e0247c4dde91a56bc1ff4392ec79a3ae1bbddb"},{"path":"00001.cues.json","kind":"cue_metadata","bytes":48,"sha256":"68c847e1962255eb1f677cc5f8fe2d082ced72d413d9a5e9d8ae1ba6aba9db68"},{"path":"00002.adx","kind":"acb_raw_waveform","bytes":64,"sha256":"1508ceb36c0048abd373babfcddd3f1070849fcaefab8e9cbd3dbb7e39d9deb9"},{"path":"00002.cues.json","kind":"cue_metadata","bytes":40,"sha256":"3dc99c33bc572f8deff7cdc0445e7af92cac2f4ff8ef520134a19a91e6d5a9c0"}],"errors":[]}
+=== sirius-asset-updater verify-export native jp
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "region": "jp",
+  "resources_verified": 6,
+  "files_verified": 18,
+  "bytes_verified": 15402,
+  "full_catalog": false,
+  "full_export": false,
+  "summary_sha256": "0fb4e511be50fdf93f935793b35ac71af92a07ac5ab711149297bb33ba4d490e",
+  "journal_sha256": "8ed395681397ee84bc5f6378c219c4fb329b52a8bb534c3f8df4cf2382c0b22b"
+}
+=== raw objects and containers
+=== sirius-asset-updater export export.yaml
+exit code 0
+=== stdout
+{
+  "ffi_conversions": 0,
+  "media_fallbacks": 0,
+  "media_retries": 0,
+  "full_catalog": false,
+  "full_export": false,
+  "selection": {
+    "providers": [],
+    "unity_class_ids": [],
+    "embedded_audio": true
+  },
+  "read_kinds": {
+    "default": "object_raw",
+    "classes": {}
+  },
+  "cri": {
+    "acb": "preserve",
+    "usm": "preserve"
+  },
+  "raw_bundles": null,
+  "image": [
+    {
+      "format": "png"
+    },
+    {
+      "format": "webp"
+    }
+  ],
+  "audio": "wav",
+  "video": "source",
+  "media_backend": "cli",
+  "selected_unity_objects": 4,
+  "skipped_unity_objects": 0,
+  "schema_version": 4,
+  "region": "jp",
+  "platform": "iOS",
+  "complete": true,
+  "input_files": 6,
+  "catalog_files": 7,
+  "unity_objects": 4,
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "cache_hits": 0,
+  "succeeded": 6,
+  "failed": 0,
+  "output_files": 6,
+  "output_bytes": 11947,
+  "payloads": {
+    "cri_acb_container": 1,
+    "cri_usm_container": 1,
+    "raw_object": 4
+  },
+  "retained": true
+}
+=== log
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+=== files in raw
+00000/0_41.object.bin 128 5567bb408406f3dfdfe39eca395e306be1bcfd8e17f067c03a0e261e07b04a21
+00001/0_29.object.bin 111 6d12e4a0230fbaa3f0195c397f9e1f421c104495acfe9dc3bba17a4cfb6bc3ef
+00002/0_7.object.bin 2168 4afaf3ab834ffb0de1bdb6a1c65c49c50a025ae03f33331580a39fd6b8f5fa1e
+00003/0_19.object.bin 4 e8a4b2ee7ede79a3afb332b5b6cc3d952a65fd8cffb897f5d18016577c33d7cc
+00004/container.usm 3744 2cff0f46f9cc14722e501ed3a040df05bdb13df3366b6bb2e1497a4acbcf37b9
+00005/container.acb 5792 f1b69273e3ca7efad68cca020c767f2d8fd57776de36e1ceb4ab3c5ab0fcf7e1
+resources.jsonl 2749 a85b0a44e955a5d5a032c84940135fb216ab4b711472bbdebeb16dc02e8d1989
+summary.json 1035 88dc8ae6932918d477c1a7d72cfe2d32bc28dac8a3d5bfc7f777e1a931276416
+=== raw/resources.jsonl
+{"cache_hit":false,"source":"bundles/array.bundle","output_directory":"00000","source_sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","objects":1,"selected_objects":1,"skipped_objects":0,"outputs":[{"path":"0_41.object.bin","kind":"raw_object","bytes":128,"sha256":"5567bb408406f3dfdfe39eca395e306be1bcfd8e17f067c03a0e261e07b04a21","object":{"source_file":"array.bundle","path_id":41,"class_id":187,"name":"../../array","container":null}}],"errors":[]}
+{"cache_hit":false,"source":"bundles/clip.bundle","output_directory":"00001","source_sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c","objects":1,"selected_objects":1,"skipped_objects":0,"outputs":[{"path":"0_29.object.bin","kind":"raw_object","bytes":111,"sha256":"6d12e4a0230fbaa3f0195c397f9e1f421c104495acfe9dc3bba17a4cfb6bc3ef","object":{"source_file":"clip.bundle","path_id":29,"class_id":83,"name":"../../unsafe-name","container":null}}],"errors":[]}
+{"cache_hit":false,"source":"bundles/texture.bundle","output_directory":"00002","source_sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","objects":1,"selected_objects":1,"skipped_objects":0,"outputs":[{"path":"0_7.object.bin","kind":"raw_object","bytes":2168,"sha256":"4afaf3ab834ffb0de1bdb6a1c65c49c50a025ae03f33331580a39fd6b8f5fa1e","object":{"source_file":"texture.bundle","path_id":7,"class_id":28,"name":"test","container":null}}],"errors":[]}
+{"cache_hit":false,"source":"bundles/typed.bundle","output_directory":"00003","source_sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","objects":1,"selected_objects":1,"skipped_objects":0,"outputs":[{"path":"0_19.object.bin","kind":"raw_object","bytes":4,"sha256":"e8a4b2ee7ede79a3afb332b5b6cc3d952a65fd8cffb897f5d18016577c33d7cc","object":{"source_file":"typed.bundle","path_id":19,"class_id":12345,"name":null,"container":null}}],"errors":[]}
+{"cache_hit":false,"source":"cri_assets_cri/movie/opening_00000000000000000000000000000002","output_directory":"00004","source_sha256":"2cff0f46f9cc14722e501ed3a040df05bdb13df3366b6bb2e1497a4acbcf37b9","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"container.usm","kind":"cri_usm_container","bytes":3744,"sha256":"2cff0f46f9cc14722e501ed3a040df05bdb13df3366b6bb2e1497a4acbcf37b9"}],"errors":[]}
+{"cache_hit":false,"source":"cri_assets_cri/sound/voice_00000000000000000000000000000001","output_directory":"00005","source_sha256":"f1b69273e3ca7efad68cca020c767f2d8fd57776de36e1ceb4ab3c5ab0fcf7e1","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"container.acb","kind":"cri_acb_container","bytes":5792,"sha256":"f1b69273e3ca7efad68cca020c767f2d8fd57776de36e1ceb4ab3c5ab0fcf7e1"}],"errors":[]}
+=== sirius-asset-updater verify-export raw jp
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "region": "jp",
+  "resources_verified": 6,
+  "files_verified": 6,
+  "bytes_verified": 11947,
+  "full_catalog": false,
+  "full_export": false,
+  "summary_sha256": "88dc8ae6932918d477c1a7d72cfe2d32bc28dac8a3d5bfc7f777e1a931276416",
+  "journal_sha256": "a85b0a44e955a5d5a032c84940135fb216ab4b711472bbdebeb16dc02e8d1989"
+}
+=== one Unity class
+=== sirius-asset-updater export export.yaml
+exit code 0
+=== stdout
+{
+  "ffi_conversions": 0,
+  "media_fallbacks": 0,
+  "media_retries": 0,
+  "full_catalog": false,
+  "full_export": false,
+  "selection": {
+    "providers": [
+      "unity"
+    ],
+    "unity_class_ids": [
+      28
+    ],
+    "embedded_audio": true
+  },
+  "read_kinds": {
+    "default": "auto",
+    "classes": {}
+  },
+  "cri": {
+    "acb": "decode",
+    "usm": "decode"
+  },
+  "raw_bundles": null,
+  "image": [
+    {
+      "format": "png"
+    },
+    {
+      "format": "webp"
+    }
+  ],
+  "audio": "wav",
+  "video": "source",
+  "media_backend": "cli",
+  "selected_unity_objects": 1,
+  "skipped_unity_objects": 3,
+  "schema_version": 4,
+  "region": "jp",
+  "platform": "iOS",
+  "complete": true,
+  "input_files": 4,
+  "catalog_files": 7,
+  "unity_objects": 4,
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "cache_hits": 0,
+  "succeeded": 4,
+  "failed": 0,
+  "output_files": 2,
+  "output_bytes": 413,
+  "payloads": {
+    "image_png": 1,
+    "image_webp": 1
+  },
+  "retained": true
+}
+=== log
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+=== files in selected
+00002/0_7.png 209 b4d9db0b80aacd859eb6021565f31fbbe6141735699c7db67789fbc04a3e86be
+00002/0_7.webp 204 3706cfd9173e9786360e3d03b356c1bc383c362c7c7b60770aec234777699726
+resources.jsonl 1412 bfa1c2ff87b1fa568871b48f639c1652ca8f12bfdeceda82c5a22cf78cedb974
+summary.json 1020 384650ecd735b19cf018c8f8025da745a1db032e5bf5addc84b3a2c53a243a6f
+=== selected/resources.jsonl
+{"cache_hit":false,"source":"bundles/array.bundle","output_directory":"00000","source_sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","objects":1,"selected_objects":0,"skipped_objects":1,"outputs":[],"errors":[]}
+{"cache_hit":false,"source":"bundles/clip.bundle","output_directory":"00001","source_sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c","objects":1,"selected_objects":0,"skipped_objects":1,"outputs":[],"errors":[]}
+{"cache_hit":false,"source":"bundles/texture.bundle","output_directory":"00002","source_sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","objects":1,"selected_objects":1,"skipped_objects":0,"outputs":[{"path":"0_7.png","kind":"image_png","bytes":209,"sha256":"b4d9db0b80aacd859eb6021565f31fbbe6141735699c7db67789fbc04a3e86be","object":{"source_file":"texture.bundle","path_id":7,"class_id":28,"name":"test","container":null}},{"path":"0_7.webp","kind":"image_webp","bytes":204,"sha256":"3706cfd9173e9786360e3d03b356c1bc383c362c7c7b60770aec234777699726","object":{"source_file":"texture.bundle","path_id":7,"class_id":28,"name":"test","container":null}}],"errors":[]}
+{"cache_hit":false,"source":"bundles/typed.bundle","output_directory":"00003","source_sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","objects":1,"selected_objects":0,"skipped_objects":1,"outputs":[],"errors":[]}
+=== sirius-asset-updater verify-export selected jp
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "region": "jp",
+  "resources_verified": 4,
+  "files_verified": 2,
+  "bytes_verified": 413,
+  "full_catalog": false,
+  "full_export": false,
+  "summary_sha256": "384650ecd735b19cf018c8f8025da745a1db032e5bf5addc84b3a2c53a243a6f",
+  "journal_sha256": "bfa1c2ff87b1fa568871b48f639c1652ca8f12bfdeceda82c5a22cf78cedb974"
+}

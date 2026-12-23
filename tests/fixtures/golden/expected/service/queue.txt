@@ -1,0 +1,155 @@
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+{"region":"jp","profile":"jp-update","operation":"update"}
+=== response
+HTTP/1.1 202 Accepted
+content-type: application/json
+content-length: 253
+connection: close
+date: <HTTP DATE>
+
+{"id":"<UUID 1>","request":{"region":"jp","profile":"jp-update","operation":"update"},"status":"queued","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"","completed":0,"failed":0,"total":null,"bytes":0},"failure":null,"retry_of":null}
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+idempotency-key: golden-1
+{"region":"jp","profile":"jp-verify","operation":"verify"}
+=== response
+HTTP/1.1 202 Accepted
+content-type: application/json
+content-length: 341
+connection: close
+date: <HTTP DATE>
+
+{"id":"<UUID 2>","request":{"region":"jp","profile":"jp-verify","operation":"verify"},"status":"queued","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"","completed":0,"failed":0,"total":null,"bytes":0},"failure":null,"retry_of":null,"idempotency_sha256":"2442ffeede6ab0781f47fb14845f2683237ccb5e6cd26af1d2be97f972d24b9e"}
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+idempotency-key: golden-1
+{"region":"jp","profile":"jp-verify","operation":"verify"}
+=== response
+HTTP/1.1 202 Accepted
+content-type: application/json
+content-length: 341
+connection: close
+date: <HTTP DATE>
+
+{"id":"<UUID 2>","request":{"region":"jp","profile":"jp-verify","operation":"verify"},"status":"queued","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"","completed":0,"failed":0,"total":null,"bytes":0},"failure":null,"retry_of":null,"idempotency_sha256":"2442ffeede6ab0781f47fb14845f2683237ccb5e6cd26af1d2be97f972d24b9e"}
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+idempotency-key: golden-1
+{"region":"jp","profile":"jp-update","operation":"update"}
+=== response
+HTTP/1.1 409 Conflict
+content-type: application/json
+content-length: 59
+connection: close
+date: <HTTP DATE>
+
+{"error":"job transition conflicts with its current state"}
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+idempotency-key: golden-2
+{"region":"jp","profile":"jp-verify","operation":"verify"}
+=== response
+HTTP/1.1 429 Too Many Requests
+content-type: application/json
+content-length: 29
+connection: close
+date: <HTTP DATE>
+
+{"error":"job queue is full"}
+=== GET /api/v1/jobs
+authorization: Bearer synthetic-service
+=== response
+HTTP/1.1 200 OK
+content-type: application/json
+content-length: 606
+connection: close
+date: <HTTP DATE>
+
+[{"id":"<UUID 1>","request":{"region":"jp","profile":"jp-update","operation":"update"},"status":"running","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"download","completed":0,"failed":0,"total":null,"bytes":0},"failure":null,"retry_of":null},{"id":"<UUID 2>","request":{"region":"jp","profile":"jp-verify","operation":"verify"},"status":"queued","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"","completed":0,"failed":0,"total":null,"bytes":0},"failure":null,"retry_of":null,"idempotency_sha256":"2442ffeede6ab0781f47fb14845f2683237ccb5e6cd26af1d2be97f972d24b9e"}]
+=== POST /api/v1/jobs/<UUID 1>/retry
+authorization: Bearer synthetic-service
+=== response
+HTTP/1.1 409 Conflict
+content-type: application/json
+content-length: 59
+connection: close
+date: <HTTP DATE>
+
+{"error":"job transition conflicts with its current state"}
+=== POST /api/v1/jobs/<UUID 2>/cancel
+authorization: Bearer synthetic-service
+=== response
+HTTP/1.1 202 Accepted
+content-type: application/json
+content-length: 344
+connection: close
+date: <HTTP DATE>
+
+{"id":"<UUID 2>","request":{"region":"jp","profile":"jp-verify","operation":"verify"},"status":"cancelled","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"","completed":0,"failed":0,"total":null,"bytes":0},"failure":null,"retry_of":null,"idempotency_sha256":"2442ffeede6ab0781f47fb14845f2683237ccb5e6cd26af1d2be97f972d24b9e"}
+=== POST /api/v1/jobs/<UUID 2>/cancel
+authorization: Bearer synthetic-service
+=== response
+HTTP/1.1 409 Conflict
+content-type: application/json
+content-length: 59
+connection: close
+date: <HTTP DATE>
+
+{"error":"job transition conflicts with its current state"}
+=== POST /api/v1/jobs/<UUID 2>/retry
+authorization: Bearer synthetic-service
+=== response
+HTTP/1.1 202 Accepted
+content-type: application/json
+content-length: 259
+connection: close
+date: <HTTP DATE>
+
+{"id":"<UUID 3>","request":{"region":"jp","profile":"jp-verify","operation":"verify"},"status":"queued","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"","completed":0,"failed":0,"total":null,"bytes":0},"failure":null,"retry_of":"<UUID 2>"}
+=== POST /api/v1/jobs/<UUID 1>/cancel
+authorization: Bearer synthetic-service
+=== response
+HTTP/1.1 202 Accepted
+content-type: application/json
+content-length: 265
+connection: close
+date: <HTTP DATE>
+
+{"id":"<UUID 1>","request":{"region":"jp","profile":"jp-update","operation":"update"},"status":"cancelling","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"download","completed":0,"failed":0,"total":null,"bytes":0},"failure":null,"retry_of":null}
+=== GET /api/v1/jobs
+authorization: Bearer synthetic-service
+=== response
+HTTP/1.1 200 OK
+content-type: application/json
+content-length: 1356
+connection: close
+date: <HTTP DATE>
+
+[{"id":"<UUID 1>","request":{"region":"jp","profile":"jp-update","operation":"update"},"status":"cancelled","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"download","completed":0,"failed":0,"total":null,"bytes":0},"failure":null,"retry_of":null},{"id":"<UUID 2>","request":{"region":"jp","profile":"jp-verify","operation":"verify"},"status":"cancelled","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"","completed":0,"failed":0,"total":null,"bytes":0},"failure":null,"retry_of":null,"idempotency_sha256":"2442ffeede6ab0781f47fb14845f2683237ccb5e6cd26af1d2be97f972d24b9e"},{"id":"<UUID 3>","request":{"region":"jp","profile":"jp-verify","operation":"verify"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"verify","completed":8,"failed":0,"total":8,"bytes":12666},"failure":null,"retry_of":"<UUID 2>","outcome":{"verification":{"full_catalog":true,"catalog_remote_files":7,"catalog_verified":true,"region":"jp","platform":"iOS","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":7,"asset_bytes_verified":12666,"planned_remote_files":7,"embedded_locations":1,"decrypted_bundles":0},"export":null,"publication_id":null}}]
+=== sirius-asset-updater serve service.yaml
+exit code 0
+=== log
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"listen":"127.0.0.1:<PORT>","message":"Sirius asset service listening"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job started","region":"jp","stage":"started"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"download"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"output_preflight"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"snapshot"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job ended","region":"jp","status":"Cancelled"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 3>","message":"Job started","region":"jp","stage":"started"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 3>","message":"Job stage","stage":"verify"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 3>","message":"Job ended","region":"jp","status":"Completed"}
+=== state/jobs.json
+{"schema_version":2,"jobs":[{"id":"<UUID 1>","request":{"region":"jp","profile":"jp-update","operation":"update"},"status":"cancelled","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"download","completed":0,"failed":0,"total":null,"bytes":0},"failure":null,"retry_of":null},{"id":"<UUID 2>","request":{"region":"jp","profile":"jp-verify","operation":"verify"},"status":"cancelled","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"","completed":0,"failed":0,"total":null,"bytes":0},"failure":null,"retry_of":null,"idempotency_sha256":"2442ffeede6ab0781f47fb14845f2683237ccb5e6cd26af1d2be97f972d24b9e"},{"id":"<UUID 3>","request":{"region":"jp","profile":"jp-verify","operation":"verify"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"verify","completed":8,"failed":0,"total":8,"bytes":12666},"failure":null,"retry_of":"<UUID 2>","outcome":{"verification":{"full_catalog":true,"catalog_remote_files":7,"catalog_verified":true,"region":"jp","platform":"iOS","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":7,"asset_bytes_verified":12666,"planned_remote_files":7,"embedded_locations":1,"decrypted_bundles":0},"export":null,"publication_id":null}}],"completions":[]}
+(no newline at the end)
+=== cancellation disabled
+=== POST /api/v1/jobs/<UUID 3>/cancel
+authorization: Bearer synthetic-service
+=== response
+HTTP/1.1 409 Conflict
+content-type: application/json
+content-length: 57
+connection: close
+date: <HTTP DATE>
+
+{"error":"job cancellation is disabled by configuration"}

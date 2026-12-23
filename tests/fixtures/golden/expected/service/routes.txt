@@ -1,0 +1,321 @@
+=== GET /health
+=== response
+HTTP/1.1 200 OK
+content-type: text/plain; charset=utf-8
+x-request-id: <UUID 1>
+content-length: 2
+connection: close
+date: <HTTP DATE>
+
+ok
+=== GET /
+=== response
+HTTP/1.1 404 Not Found
+x-request-id: <UUID 2>
+connection: close
+content-length: 0
+date: <HTTP DATE>
+=== DELETE /health
+=== response
+HTTP/1.1 405 Method Not Allowed
+x-request-id: <UUID 3>
+allow: GET,HEAD
+connection: close
+content-length: 0
+date: <HTTP DATE>
+=== GET /api/v1/jobs
+=== response
+HTTP/1.1 401 Unauthorized
+x-request-id: <UUID 4>
+connection: close
+content-length: 0
+date: <HTTP DATE>
+=== GET /api/v1/jobs
+authorization: Bearer other
+user-agent: golden/1
+=== response
+HTTP/1.1 401 Unauthorized
+x-request-id: <UUID 5>
+connection: close
+content-length: 0
+date: <HTTP DATE>
+=== GET /api/v1/jobs
+authorization: Bearer synthetic-service
+authorization: Bearer synthetic-service
+user-agent: golden/1
+=== response
+HTTP/1.1 401 Unauthorized
+x-request-id: <UUID 6>
+connection: close
+content-length: 0
+date: <HTTP DATE>
+=== GET /api/v1/jobs
+authorization: Bearer synthetic-service
+=== response
+HTTP/1.1 401 Unauthorized
+x-request-id: <UUID 7>
+connection: close
+content-length: 0
+date: <HTTP DATE>
+=== GET /api/v1/jobs
+authorization: Bearer synthetic-service
+user-agent: curl/8
+=== response
+HTTP/1.1 401 Unauthorized
+x-request-id: <UUID 8>
+connection: close
+content-length: 0
+date: <HTTP DATE>
+=== POST /api/v1/jobs/absent/cancel
+=== response
+HTTP/1.1 401 Unauthorized
+x-request-id: <UUID 9>
+connection: close
+content-length: 0
+date: <HTTP DATE>
+=== GET /api/v1/jobs
+authorization: Bearer synthetic-service
+user-agent: golden/1
+=== response
+HTTP/1.1 200 OK
+content-type: application/json
+x-request-id: <UUID 10>
+content-length: 2
+connection: close
+date: <HTTP DATE>
+
+[]
+=== PUT /api/v1/jobs
+authorization: Bearer synthetic-service
+user-agent: golden/1
+=== response
+HTTP/1.1 405 Method Not Allowed
+x-request-id: <UUID 11>
+allow: GET,HEAD,POST
+connection: close
+content-length: 0
+date: <HTTP DATE>
+=== GET /api/v1/completion-notifications
+authorization: Bearer synthetic-service
+user-agent: golden/1
+=== response
+HTTP/1.1 200 OK
+content-type: application/json
+x-request-id: <UUID 12>
+content-length: 61
+connection: close
+date: <HTTP DATE>
+
+{"pending_events":0,"unconfigured_deliveries":0,"targets":[]}
+=== GET /api/v1/jobs/absent
+authorization: Bearer synthetic-service
+user-agent: golden/1
+=== response
+HTTP/1.1 404 Not Found
+content-type: application/json
+x-request-id: <UUID 13>
+content-length: 25
+connection: close
+date: <HTTP DATE>
+
+{"error":"job not found"}
+=== POST /api/v1/jobs/absent/cancel
+authorization: Bearer synthetic-service
+user-agent: golden/1
+=== response
+HTTP/1.1 404 Not Found
+content-type: application/json
+x-request-id: <UUID 14>
+content-length: 25
+connection: close
+date: <HTTP DATE>
+
+{"error":"job not found"}
+=== POST /api/v1/jobs/absent/retry
+authorization: Bearer synthetic-service
+user-agent: golden/1
+=== response
+HTTP/1.1 404 Not Found
+content-type: application/json
+x-request-id: <UUID 15>
+content-length: 25
+connection: close
+date: <HTTP DATE>
+
+{"error":"job not found"}
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+user-agent: golden/1
+=== response
+HTTP/1.1 400 Bad Request
+content-type: application/json
+x-request-id: <UUID 16>
+content-length: 49
+connection: close
+date: <HTTP DATE>
+
+{"error":"invalid job request or service limits"}
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+user-agent: golden/1
+{}
+=== response
+HTTP/1.1 400 Bad Request
+content-type: application/json
+x-request-id: <UUID 17>
+content-length: 49
+connection: close
+date: <HTTP DATE>
+
+{"error":"invalid job request or service limits"}
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+user-agent: golden/1
+{"region":"jp","profile":"jp-verify","operation":"verify","unknown":1}
+=== response
+HTTP/1.1 400 Bad Request
+content-type: application/json
+x-request-id: <UUID 18>
+content-length: 49
+connection: close
+date: <HTTP DATE>
+
+{"error":"invalid job request or service limits"}
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+user-agent: golden/1
+{"region":"xx","profile":"jp-verify","operation":"verify"}
+=== response
+HTTP/1.1 400 Bad Request
+content-type: application/json
+x-request-id: <UUID 19>
+content-length: 49
+connection: close
+date: <HTTP DATE>
+
+{"error":"invalid job request or service limits"}
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+user-agent: golden/1
+{"region":"hk","profile":"jp-verify","operation":"verify"}
+=== response
+HTTP/1.1 400 Bad Request
+content-type: application/json
+x-request-id: <UUID 20>
+content-length: 49
+connection: close
+date: <HTTP DATE>
+
+{"error":"invalid job request or service limits"}
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+user-agent: golden/1
+{"region":"jp","profile":"absent","operation":"verify"}
+=== response
+HTTP/1.1 400 Bad Request
+content-type: application/json
+x-request-id: <UUID 21>
+content-length: 49
+connection: close
+date: <HTTP DATE>
+
+{"error":"invalid job request or service limits"}
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+user-agent: golden/1
+{"region":"jp","profile":"jp-verify","operation":"update"}
+=== response
+HTTP/1.1 400 Bad Request
+content-type: application/json
+x-request-id: <UUID 22>
+content-length: 49
+connection: close
+date: <HTTP DATE>
+
+{"error":"invalid job request or service limits"}
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+user-agent: golden/1
+{"region":"jp","profile":"jp-verify","operation":"export"}
+=== response
+HTTP/1.1 400 Bad Request
+content-type: application/json
+x-request-id: <UUID 23>
+content-length: 49
+connection: close
+date: <HTTP DATE>
+
+{"error":"invalid job request or service limits"}
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+user-agent: golden/1
+(8193 bytes)
+=== response
+HTTP/1.1 413 Payload Too Large
+content-type: text/plain; charset=utf-8
+x-request-id: <UUID 24>
+content-length: 56
+connection: close
+date: <HTTP DATE>
+
+Failed to buffer the request body: length limit exceeded
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+user-agent: golden/1
+idempotency-key: not allowed
+{"region":"jp","profile":"jp-verify","operation":"verify"}
+=== response
+HTTP/1.1 400 Bad Request
+content-type: application/json
+x-request-id: <UUID 25>
+content-length: 49
+connection: close
+date: <HTTP DATE>
+
+{"error":"invalid job request or service limits"}
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+user-agent: golden/1
+idempotency-key: a
+idempotency-key: a
+{"region":"jp","profile":"jp-verify","operation":"verify"}
+=== response
+HTTP/1.1 400 Bad Request
+content-type: application/json
+x-request-id: <UUID 26>
+content-length: 49
+connection: close
+date: <HTTP DATE>
+
+{"error":"invalid job request or service limits"}
+=== sirius-asset-updater serve service.yaml
+exit code 0
+=== log
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"listen":"127.0.0.1:<PORT>","message":"Sirius asset service listening"}
+=== access.jsonl
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 1>","method":"GET","route":"/health","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":200,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 2>","method":"GET","route":"<unmatched>","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":404,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 3>","method":"DELETE","route":"/health","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":405,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 4>","method":"GET","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":401,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 5>","method":"GET","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":401,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 6>","method":"GET","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":401,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 7>","method":"GET","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":401,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 8>","method":"GET","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":401,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 9>","method":"POST","route":"/api/v1/jobs/{id}/cancel","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":401,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 10>","method":"GET","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":200,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 11>","method":"PUT","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":405,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 12>","method":"GET","route":"/api/v1/completion-notifications","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":200,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 13>","method":"GET","route":"/api/v1/jobs/{id}","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":404,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 14>","method":"POST","route":"/api/v1/jobs/{id}/cancel","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":404,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 15>","method":"POST","route":"/api/v1/jobs/{id}/retry","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":404,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 16>","method":"POST","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":400,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 17>","method":"POST","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":400,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 18>","method":"POST","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":400,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 19>","method":"POST","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":400,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 20>","method":"POST","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":400,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 21>","method":"POST","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":400,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 22>","method":"POST","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":400,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 23>","method":"POST","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":400,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 24>","method":"POST","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":413,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 25>","method":"POST","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":400,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}
+{"timestamp":"<TIME>+00:00","request_id":"<UUID 26>","method":"POST","route":"/api/v1/jobs","peer_ip":"127.0.0.1","client_ip":"127.0.0.1","status":400,"outcome":"response","duration_ms":<TIME>,"queue_dropped_records":0}

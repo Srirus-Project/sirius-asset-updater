@@ -1,0 +1,602 @@
+=== default options
+=== sirius-asset-updater publish publish.yaml
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "id": "<UUID 1>",
+  "region": "jp",
+  "files": 120,
+  "bytes": 2448,
+  "providers": [
+    {
+      "name": "local",
+      "prefix": "assets",
+      "layout": "stable",
+      "stable": {
+        "files": 120,
+        "uploaded": 120,
+        "unchanged": 0,
+        "pruned": 0,
+        "deduplicated": 1,
+        "renamed": 2,
+        "failed_resources": 0,
+        "carried_forward": 0
+      }
+    }
+  ],
+  "local_removed": false
+}
+=== published/assets/_sirius/files.jsonl
+{"path":"adv/chat/data/003_rana/data/back.png","bytes":15,"sha256":"d0a91ebfd961cc2b706e3228def53cc2ee46b94d589c89d29f6478f70319cc75","content_type":"image/png","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Adv/Chat/Data/003_rana/data/back.png","name":"back"}
+{"path":"adv/chat/data/003_rana/data/back.assets/sprite/back.png","bytes":16,"sha256":"296e241b77109eac690d5de2c116c152cd3edc12ca0e2b259e31fd9c65d5f606","content_type":"image/png","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"image_png","class_id":213,"container":"Assets/AddressableResources/Adv/Chat/Data/003_rana/data/back.png","name":"back"}
+{"path":"ui/home/homebutton.assets/gameobject/homebutton.json","bytes":21,"sha256":"6f179939ee3e5375348f76a638a58d264e450331dfb0022a2bd1862c69fbeb87","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab","name":"HomeButton"}
+{"path":"ui/home/homebutton.json","bytes":23,"sha256":"e3fd6044162bfa8de688c76c0c000efe44d9c536e3ededa389c8c6f8b8097a8a","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab","name":"HomeButton"}
+{"path":"ui/home/homebutton.assets/monobehaviour/monobehaviour_0.json","bytes":17,"sha256":"c7f046c4cef46c61350ca44de034d8cbb8dad766e13d34e33dcb6fbb0acadded","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
+{"path":"ui/home/homebutton.assets/monobehaviour/monobehaviour_1.json","bytes":17,"sha256":"a12f4e2d0d49f9056c0cde1777f2b551f7a1ad5263a537c1e7946e2ff7e895c6","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
+{"path":"ui/home/homebutton.assets/transform/transform_0.json","bytes":15,"sha256":"ccbd589ae421621172fef7dfcc8e26c6c8a1ae83ea9b25537a29f31f4443019d","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":4,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
+{"path":"ui/home/homebutton.assets/recttransform/recttransform_0.json","bytes":17,"sha256":"fc9ecedd5ff490b347fa965892d0d3221a8b138a92cfa0b8a86fc406cbd4b48b","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":224,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
+{"path":"_bundles/adv_bundle/asset_bundle/x.bundle.json","bytes":21,"sha256":"b239b9fe4f4f6b785b420f6b80aae7dcc8407b98a61d6444e4348ea5c98fd66d","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":142,"name":"x.bundle"}
+{"path":"ui/atlas.assets/texture2d/btn_a.png","bytes":16,"sha256":"4349d67ab63809c46bac166cf16cc7999b5336c034de8e05cba5674e47602ece","content_type":"image/png","source":"ui/atlas.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Atlas.prefab","name":"btn_a"}
+{"path":"ui/atlas.assets/texture2d/btn_b.png","bytes":16,"sha256":"953313942879949fa244b3893dca71ccc258276875831f44ad98f789f880c015","content_type":"image/png","source":"ui/atlas.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Atlas.prefab","name":"btn_b"}
+{"path":"story/story.txt","bytes":18,"sha256":"c4ce03937e9fc4fcf4d506aea0ca36de2ee4e109ea123df1387eda03df33246e","content_type":"text/plain; charset=utf-8","source":"ui/atlas.bundle","kind":"text_bytes","class_id":49,"container":"Assets/AddressableResources/Story/story.txt","name":"story"}
+{"path":"sound/x.acb","bytes":14,"sha256":"0b07bee72ad22dcdb13cf28116dad0f28de67099472dd1f49faff1ca937f6912","content_type":"application/octet-stream","source":"ui/atlas.bundle","kind":"text_bytes","class_id":49,"container":"Assets/AddressableResources/Sound/x.acb.bytes","name":"x"}
+{"path":"packages/com.x/pkg.json","bytes":16,"sha256":"81d22610d3a6ab1acf4d1fac51c8952016ad4b128f173f1feab0ea8cfcb4000d","content_type":"application/json","source":"ui/atlas.bundle","kind":"typetree_json","class_id":114,"container":"Packages/com.x/../Pkg.asset","name":"Pkg"}
+{"path":"font/round font.ttf","bytes":22,"sha256":"437b97c59636aececfc36bb964f12a786d44f5d157d4914b9c7af33d055d6ec3","content_type":"font/ttf","source":"ui/atlas.bundle","kind":"font","class_id":128,"container":"Assets/AddressableResources/Font/round.ttf","name":"Round Font"}
+{"path":"font/round.assets/material/round font material.json","bytes":31,"sha256":"6de4fcfd0aaf5450b6d2307eab9cbb4ddd93f91d9e7cf09747b3f4883c27bcb2","content_type":"application/json","source":"ui/atlas.bundle","kind":"typetree_json","class_id":21,"container":"Assets/AddressableResources/Font/round.ttf","name":"Round Font Material"}
+{"path":"fx/glow.assets/shader/custom_glow.shader","bytes":25,"sha256":"ac36d71cbb814b86ac7be3b6f0f8faf03ac858d9393cfef02ae1751fe2a4ac0b","content_type":"text/plain; charset=utf-8","source":"ui/atlas.bundle","kind":"shader","class_id":48,"container":"Assets/AddressableResources/Fx/Glow.shader","name":"Custom/Glow"}
+{"path":"model/body.assets/mesh/body.obj","bytes":15,"sha256":"d9fd4728d1b6476a7a099e73e829c5d6c6045299a6754af5280399372c420184","content_type":"text/plain; charset=utf-8","source":"ui/atlas.bundle","kind":"obj","class_id":43,"container":"Assets/AddressableResources/Model/Body.fbx","name":"Body"}
+{"path":"_bundles/atlas/monobehaviour/monobehaviour_0.json","bytes":14,"sha256":"b21e1d5f4d51114ed78f66e4a573136560bb6ae6f9ad049cb6b74842b798ad55","content_type":"application/json","source":"ui/atlas.bundle","kind":"typetree_json","class_id":114,"name":""}
+{"path":"_bundles/atlas/class_id12345/classid12345_0.json","bytes":20,"sha256":"9199d3236d06769a443cd5fddadbdbae73c201feb41e3da2a41c2547eb4d6e1f","content_type":"application/json","source":"ui/atlas.bundle","kind":"typetree_json","class_id":12345}
+{"path":"class/1/every.assets/gameobject/thing.json","bytes":16,"sha256":"0f7bccf1daf8e63d00a89807e7dc2ef1860723ffd165e3778f12fe6c659bf1f9","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/Class/1/Every.asset","name":"Thing"}
+{"path":"class/2/every.assets/component/thing.json","bytes":16,"sha256":"bf5e6ac364c463ab9e96bcd99d1e2e584333bb4d6077bcbadc86c6abd40339f2","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":2,"container":"Assets/AddressableResources/Class/2/Every.asset","name":"Thing"}
+{"path":"class/4/every.assets/transform/thing.json","bytes":16,"sha256":"9d20d89e7aa180c2a2114e87b4fee30ea2ddc9ea75bf72b17f869de23d45dc10","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":4,"container":"Assets/AddressableResources/Class/4/Every.asset","name":"Thing"}
+{"path":"class/8/every.assets/behaviour/thing.json","bytes":16,"sha256":"1228ec4ac3e5e3ff93b05d9b185a64cfae359242bc5b04de5f4fa7530201dc11","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":8,"container":"Assets/AddressableResources/Class/8/Every.asset","name":"Thing"}
+{"path":"class/20/every.assets/camera/thing.json","bytes":18,"sha256":"4c57353c4fadad1da176efc477ec414341e113d93f8b05a4bda1923dde709138","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":20,"container":"Assets/AddressableResources/Class/20/Every.asset","name":"Thing"}
+{"path":"class/21/every.assets/material/thing.json","bytes":18,"sha256":"53f5f8292bcf5ba9c97f448bd874c95ecd93c25dd6bcc31d8f0dc32551c385ea","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":21,"container":"Assets/AddressableResources/Class/21/Every.asset","name":"Thing"}
+{"path":"class/23/every.assets/mesh_renderer/thing.json","bytes":18,"sha256":"3445c962b8fda2dddb43ff5e36a14d902baf196301cbe122decccbf8e95d5708","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":23,"container":"Assets/AddressableResources/Class/23/Every.asset","name":"Thing"}
+{"path":"class/25/every.assets/renderer/thing.json","bytes":18,"sha256":"81f56b6411bef3489dcd21646f159454e842f69669f86007177c4b30ac67be8f","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":25,"container":"Assets/AddressableResources/Class/25/Every.asset","name":"Thing"}
+{"path":"class/28/every.assets/texture2d/thing.json","bytes":18,"sha256":"4e902b9834e99ebcc7a32043e1935b07e77117381ebae7ced856b4d8d1dbe357","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":28,"container":"Assets/AddressableResources/Class/28/Every.asset","name":"Thing"}
+{"path":"class/33/every.assets/mesh_filter/thing.json","bytes":18,"sha256":"9636f5f8798fdbf6e971844e8d1bd92352b92e89362c364477affc4786647448","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":33,"container":"Assets/AddressableResources/Class/33/Every.asset","name":"Thing"}
+{"path":"class/43/every.assets/mesh/thing.json","bytes":18,"sha256":"b005bcce982a3c5c01f06356edf9c0a5e76fe43bc0dc799ca43ce6d95f272f13","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":43,"container":"Assets/AddressableResources/Class/43/Every.asset","name":"Thing"}
+{"path":"class/48/every.assets/shader/thing.json","bytes":18,"sha256":"5e55732b3621e0341de5c4b17d8ae07cd806ba16e156548a46545dfdd154284a","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":48,"container":"Assets/AddressableResources/Class/48/Every.asset","name":"Thing"}
+{"path":"class/49/every.assets/text_asset/thing.json","bytes":18,"sha256":"a344fe0c4294106e3075b65f924303e6b1246b0cbe93de377e613a6001622662","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":49,"container":"Assets/AddressableResources/Class/49/Every.asset","name":"Thing"}
+{"path":"class/50/every.assets/rigidbody2_d/thing.json","bytes":18,"sha256":"839670113cef61131ad4845c33932d33ba810368cc39609d6d41387fcf59ce0e","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":50,"container":"Assets/AddressableResources/Class/50/Every.asset","name":"Thing"}
+{"path":"class/54/every.assets/rigidbody/thing.json","bytes":18,"sha256":"a8ef938c18a707f3b99d924795125703359de02ad9feb7fb50c1b136d00bad17","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":54,"container":"Assets/AddressableResources/Class/54/Every.asset","name":"Thing"}
+{"path":"class/56/every.assets/collider/thing.json","bytes":18,"sha256":"cc7624aa4963861fb92a3812ea14801ab4bc0668e95c35adbc429a6b4cdd761e","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":56,"container":"Assets/AddressableResources/Class/56/Every.asset","name":"Thing"}
+{"path":"class/61/every.assets/box_collider2_d/thing.json","bytes":18,"sha256":"c6f77f8012b51d0aa710c53df396ae9820fde07d7385ce58318828ac60ba3539","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":61,"container":"Assets/AddressableResources/Class/61/Every.asset","name":"Thing"}
+{"path":"class/64/every.assets/mesh_collider/thing.json","bytes":18,"sha256":"bed4aedcba83cd5112b876b49682c86ae96e87256ee556c595bfc02571beb726","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":64,"container":"Assets/AddressableResources/Class/64/Every.asset","name":"Thing"}
+{"path":"class/65/every.assets/box_collider/thing.json","bytes":18,"sha256":"8e2fad5120eced0105000ce493779535b59c7ee5823b4068ff2134f1be25b4d9","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":65,"container":"Assets/AddressableResources/Class/65/Every.asset","name":"Thing"}
+{"path":"class/74/every.assets/animation_clip/thing.json","bytes":18,"sha256":"a025c8a1806f1bb91dbe54cf5cca6864eae8b73b2689bd5d420e5fa3601e7e67","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":74,"container":"Assets/AddressableResources/Class/74/Every.asset","name":"Thing"}
+{"path":"class/81/every.assets/audio_listener/thing.json","bytes":18,"sha256":"bc98ba798f253ebc7109a72afefc4ecd7711126daffa99b38c2aca235008b4f3","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":81,"container":"Assets/AddressableResources/Class/81/Every.asset","name":"Thing"}
+{"path":"class/82/every.assets/audio_source/thing.json","bytes":18,"sha256":"6f9c37e71207d65a279d7bcb93fcb703cd022b31a7ce750eb6be042f2ce8b20c","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":82,"container":"Assets/AddressableResources/Class/82/Every.asset","name":"Thing"}
+{"path":"class/83/every.json","bytes":18,"sha256":"59b75587d97c4f47e436cabbcff1637cd37a016465a866f5973da27a545bc25c","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":83,"container":"Assets/AddressableResources/Class/83/Every.asset","name":"Thing"}
+{"path":"class/84/every.assets/render_texture/thing.json","bytes":18,"sha256":"7f5d1d1058b41669bf45a78fff9430b741bab5f8fc3205acbb9b561023f9d1d1","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":84,"container":"Assets/AddressableResources/Class/84/Every.asset","name":"Thing"}
+{"path":"class/89/every.assets/cubemap/thing.json","bytes":18,"sha256":"88ac2f69d675e806af1142200fabd347c27ba9f43fa2ad59e6af7ff63ddca065","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":89,"container":"Assets/AddressableResources/Class/89/Every.asset","name":"Thing"}
+{"path":"class/90/every.assets/avatar/thing.json","bytes":18,"sha256":"93e3f859920ef819c439dbe9ca3f92c96f6dad7e269013ecfc5eb2cef576b93e","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":90,"container":"Assets/AddressableResources/Class/90/Every.asset","name":"Thing"}
+{"path":"class/91/every.assets/animator_controller/thing.json","bytes":18,"sha256":"3b1ce6557decc04845b418ab49075cc2e1102cdf0b1f143296274565082b91a5","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":91,"container":"Assets/AddressableResources/Class/91/Every.asset","name":"Thing"}
+{"path":"class/95/every.assets/animator/thing.json","bytes":18,"sha256":"13e3e990b6df499480a7adad531d3bf8482804c456acb4b99610cf07923e3dd9","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":95,"container":"Assets/AddressableResources/Class/95/Every.asset","name":"Thing"}
+{"path":"class/96/every.assets/trail_renderer/thing.json","bytes":18,"sha256":"2b957e961d6bd4a038f348aa54a8590f6f09136c99ed56f92d5e2fee1740b6cb","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":96,"container":"Assets/AddressableResources/Class/96/Every.asset","name":"Thing"}
+{"path":"class/102/every.assets/text_mesh/thing.json","bytes":20,"sha256":"7efa517c4c972716780a4cb15ef88342fa8724c0fbc9c8d7deb0af1e2258e423","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":102,"container":"Assets/AddressableResources/Class/102/Every.asset","name":"Thing"}
+{"path":"class/108/every.assets/light/thing.json","bytes":20,"sha256":"4d6899511a90fb9273630bea5131aa06f5c1901c0c1305b77ec81e7cf3ac762d","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":108,"container":"Assets/AddressableResources/Class/108/Every.asset","name":"Thing"}
+{"path":"class/111/every.assets/animation/thing.json","bytes":20,"sha256":"2999052c82e06673b05dc31cb4d778aa4d7954c5fac9f87f116eb4a75efbc1c0","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":111,"container":"Assets/AddressableResources/Class/111/Every.asset","name":"Thing"}
+{"path":"class/114/every.assets/monobehaviour/thing.json","bytes":20,"sha256":"3f61c2e0701da9a3dfca63769360499ebc7660d23a8cfb637f89326fe22328dc","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Class/114/Every.asset","name":"Thing"}
+{"path":"class/115/every.assets/monoscript/thing.json","bytes":20,"sha256":"898ce99a45270e5aa6e67436ae6d91fcab30b3ba4c80b1efa9ad1193ee0f4d33","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":115,"container":"Assets/AddressableResources/Class/115/Every.asset","name":"Thing"}
+{"path":"class/117/every.assets/texture3d/thing.json","bytes":20,"sha256":"7604cd314961adc600a18b86db5b12a14e28e38aee443ff73ec14aa5b254a402","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":117,"container":"Assets/AddressableResources/Class/117/Every.asset","name":"Thing"}
+{"path":"class/120/every.assets/line_renderer/thing.json","bytes":20,"sha256":"92d6d94f96a9bf5a3349282e59db6b85298e7f267dfc2d2aef421a226c03a55d","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":120,"container":"Assets/AddressableResources/Class/120/Every.asset","name":"Thing"}
+{"path":"class/128/thing.json","bytes":20,"sha256":"bffb2c477ba1452399b0f4b8ebe93dca2902044ca726bf1124142ea18bde1105","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":128,"container":"Assets/AddressableResources/Class/128/Every.asset","name":"Thing"}
+{"path":"class/135/every.assets/sphere_collider/thing.json","bytes":20,"sha256":"94b932f911082686f314a1ad02d632c3cacad686f657c5686fc696798b1f9089","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":135,"container":"Assets/AddressableResources/Class/135/Every.asset","name":"Thing"}
+{"path":"class/136/every.assets/capsule_collider/thing.json","bytes":20,"sha256":"800f0a087a7e47768960e1ccccac168d95c01ba6315850f0b8c07317dc58f23b","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":136,"container":"Assets/AddressableResources/Class/136/Every.asset","name":"Thing"}
+{"path":"class/137/every.assets/skinned_mesh_renderer/thing.json","bytes":20,"sha256":"236c9a3ca810f2984de2c2e4ae2931086cafe4f1fbe7a77b161a4f74e01e4ee8","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":137,"container":"Assets/AddressableResources/Class/137/Every.asset","name":"Thing"}
+{"path":"class/142/every.assets/asset_bundle/thing.json","bytes":20,"sha256":"5f302c3b38e87b2f80e651962202bd3923f3d937018adf414549951d6a24acb2","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":142,"container":"Assets/AddressableResources/Class/142/Every.asset","name":"Thing"}
+{"path":"class/152/every.json","bytes":20,"sha256":"d599d3df3482fe46fafa2e3c854a9056850f48ad12da04382a68e5a57f440fc6","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":152,"container":"Assets/AddressableResources/Class/152/Every.asset","name":"Thing"}
+{"path":"class/187/every.assets/texture2d_array/thing.json","bytes":20,"sha256":"fe5ba903a0ba46a3f3bae5d2324135767ba51c3f5b506797d459b9b2eff1af58","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":187,"container":"Assets/AddressableResources/Class/187/Every.asset","name":"Thing"}
+{"path":"class/198/every.assets/particle_system/thing.json","bytes":20,"sha256":"512e62561e0e98b3a7a5141e69751e8d852c3a2ccee86180afb8e9ed713f7254","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":198,"container":"Assets/AddressableResources/Class/198/Every.asset","name":"Thing"}
+{"path":"class/199/every.assets/particle_system_renderer/thing.json","bytes":20,"sha256":"a92c388a1cc7e615876dd78971a772232b3f627f3a026b54d4ad5330f7c6efa3","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":199,"container":"Assets/AddressableResources/Class/199/Every.asset","name":"Thing"}
+{"path":"class/205/every.assets/lod_group/thing.json","bytes":20,"sha256":"3d9d4dbd16160d9a224abaaa7ed2cb1e5f233ec8ad98d5943627242421226514","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":205,"container":"Assets/AddressableResources/Class/205/Every.asset","name":"Thing"}
+{"path":"class/210/every.assets/sorting_group/thing.json","bytes":20,"sha256":"6bddb8490328e524cc8093031c691366325145380542ad5e1284b90cba51c0d2","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":210,"container":"Assets/AddressableResources/Class/210/Every.asset","name":"Thing"}
+{"path":"class/212/every.assets/sprite_renderer/thing.json","bytes":20,"sha256":"93bd2c63ff9d30d7e7515462551c261cb9a3dcdf25b0c1831ee1968d53cdcaf0","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":212,"container":"Assets/AddressableResources/Class/212/Every.asset","name":"Thing"}
+{"path":"class/213/every.assets/sprite/thing.json","bytes":20,"sha256":"80cd60c308721b90372a74ea6af12ceeca6e80acb4f5dfaebfc049ca21afcc74","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":213,"container":"Assets/AddressableResources/Class/213/Every.asset","name":"Thing"}
+{"path":"class/221/every.assets/animator_override_controller/thing.json","bytes":20,"sha256":"ee354dfd40c757d049dfe1b2e235a3a6a0a01bf07ee1f5cfe72d80f28c9d982e","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":221,"container":"Assets/AddressableResources/Class/221/Every.asset","name":"Thing"}
+{"path":"class/222/every.assets/canvas_renderer/thing.json","bytes":20,"sha256":"2ea6eb9824f1f552079db4c53742d1f8ac4eccd7040e72c3420554cef130aced","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":222,"container":"Assets/AddressableResources/Class/222/Every.asset","name":"Thing"}
+{"path":"class/223/every.assets/canvas/thing.json","bytes":20,"sha256":"e0207df5d463255b27b8985efba83716d15627197fea25779d0e5df60bede4a2","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":223,"container":"Assets/AddressableResources/Class/223/Every.asset","name":"Thing"}
+{"path":"class/224/every.assets/recttransform/thing.json","bytes":20,"sha256":"144b2edc92cc0818e86b3e675cec35cfc4c9450590b0e4798cb7abb1a35e61fa","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":224,"container":"Assets/AddressableResources/Class/224/Every.asset","name":"Thing"}
+{"path":"class/225/every.assets/canvas_group/thing.json","bytes":20,"sha256":"3e8662b5f1e0bc7264ad569c5dd27b16f3ae2bc1aa5fa3ebc3f06ee0142e70b1","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":225,"container":"Assets/AddressableResources/Class/225/Every.asset","name":"Thing"}
+{"path":"class/290/every.assets/asset_bundle_manifest/thing.json","bytes":20,"sha256":"7b3c364aa1fd96ac672cd8e90b7b3adc708f65d335c1df7078f8fee4b971d906","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":290,"container":"Assets/AddressableResources/Class/290/Every.asset","name":"Thing"}
+{"path":"class/320/every.assets/playable_director/thing.json","bytes":20,"sha256":"bbd017fdd150dab03a824de4955ecdd5a06b2708f09d254a1bb199f3fca61204","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":320,"container":"Assets/AddressableResources/Class/320/Every.asset","name":"Thing"}
+{"path":"class/328/every.assets/video_player/thing.json","bytes":20,"sha256":"66af27e01a5feb439a469af72e78c26737b99e7562baee118c46b487ba5cca2b","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":328,"container":"Assets/AddressableResources/Class/328/Every.asset","name":"Thing"}
+{"path":"class/329/every.json","bytes":20,"sha256":"352e6764f6c71f5d15579aa9d580778af91a5900edd058f568a087c0806d1450","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":329,"container":"Assets/AddressableResources/Class/329/Every.asset","name":"Thing"}
+{"path":"class/331/every.assets/sprite_mask/thing.json","bytes":20,"sha256":"d3e424fe24196d4528727721cc51d37e4c6757df0a651f7aed8662a10e5f7ef0","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":331,"container":"Assets/AddressableResources/Class/331/Every.asset","name":"Thing"}
+{"path":"class/687078895/every.json","bytes":32,"sha256":"a233dcfb16602632ea8e244816c6fe26fab28b219059568e549364fa066fdb14","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":687078895,"container":"Assets/AddressableResources/Class/687078895/Every.asset","name":"Thing"}
+{"path":"class/12345/every.json","bytes":24,"sha256":"98993a0c3336525e95d55dcfcb794672261dfc1c7f476d6ac84f156780d5789d","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":12345,"container":"Assets/AddressableResources/Class/12345/Every.asset","name":"Thing"}
+{"path":"a/b.assets/gameobject/same.json","bytes":3,"sha256":"7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/A/B.prefab","name":"Same"}
+{"path":"a/b.assets/gameobject/same__dup2.json","bytes":3,"sha256":"3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/A/B.prefab","name":"Same"}
+{"path":"a/b.assets/gameobject/same__dup3.json","bytes":5,"sha256":"8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/A/B.prefab","name":"SAME"}
+{"path":"x.assets/gameobject/a_b_c__clone2.json","bytes":30,"sha256":"63060a43146bfdc9598975e9a23c579ab40602b1c004012332b0543057a48278","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/X.prefab","name":"a/b:c(Clone)(Clone)"}
+{"path":"x.assets/gameobject/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn__truncated.json","bytes":311,"sha256":"175de10f0429239dd7eb04de1c4f23581737733dbcbc46cbdd52ce080e50091d","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/X.prefab","name":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"}
+{"path":"ui/日本語/panel.assets/gameobject/100__1 名前.json","bytes":24,"sha256":"24d04e82db196a4a36db2c8e2faa2a3799a43b9522d0f4512ffb352fc9381ed6","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/Ui/日本語/Panel.prefab","name":"100%#1 名前"}
+{"path":"ui/home panel 2.json","bytes":25,"sha256":"faa2097d673ef51fbd44829910c85a821f2d7bbcb4df99db8e964c7f9b2fde0f","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/home panel 2.prefab","name":"Home_Panel-2"}
+{"path":"cri/sound/adv_voice_10436/voice_001.wav","bytes":9,"sha256":"b0870273c1bcae4c0a516b9fb1b74c21ebe5bcae3042f4ba0047672dca64aecd","content_type":"audio/wav","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+{"path":"cri/sound/adv_voice_10436/voice_001.cues.json","bytes":19,"sha256":"3ddad4882e563c73b8a18605a0f85bdd8415625a2e6921d05e5e001494a31bc4","content_type":"application/json","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"cri/sound/adv_voice_10436/spot_nagi_01.wav","bytes":9,"sha256":"85b62714b8bbfb551e9e1da3adbbdcf8d652d9d597ea23e4ae01867f2b0a0d8d","content_type":"audio/wav","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+{"path":"cri/sound/adv_voice_10436/introrandom.wav","bytes":9,"sha256":"85b62714b8bbfb551e9e1da3adbbdcf8d652d9d597ea23e4ae01867f2b0a0d8d","content_type":"audio/wav","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+{"path":"cri/sound/adv_voice_10436/spot_nagi_01.cues.json","bytes":42,"sha256":"710f0db0ac0bd3a2d0739592b426cbd667533030f687d5e474b195225c6c4e65","content_type":"application/json","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"cri/sound/adv_voice_10436/00002.adx","bytes":9,"sha256":"7b36b7cfafd5fd3c0f21e62662d83bce5090af1f9df683ccf3c0427f939e8d94","content_type":"application/octet-stream","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"acb_raw_waveform"}
+{"path":"cri/sound/adv_voice_10436/00002.cues.json","bytes":2,"sha256":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","content_type":"application/json","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"cri/sound/adv_voice_10436/00003.flac","bytes":10,"sha256":"ad1a8eb15c5b0caae48b5fba42c691bf57a293b669c494b98c2b1ede311c297d","content_type":"audio/flac","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"hca_flac"}
+{"path":"cri/sound/adv_voice_10436/00003.wav","bytes":9,"sha256":"fdbd0c93099b09b7cc0ea33a2aa2cfd3800aaeea59c4b08f7c1328fd61f6cded","content_type":"audio/wav","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+{"path":"cri/sound/adv_voice_10436/00003.cues.json","bytes":8,"sha256":"7ccfa1fbf3940e6f0c0375d87c0f9235a50514e14cb427bdfaf5077987b26ccf","content_type":"application/json","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"cri/video/adv/m_13_3/m_13_3/m_13_3.ivf","bytes":9,"sha256":"34bbcbc1167998f29da48d03c6802661ce5b727b5066753bec7629327a5520c5","content_type":"video/x-ivf","source":"cri_assets_cri/video/adv/m_13_3/m_13_3_0123456789abcdef0123456789abcdef","kind":"usm_video_stream"}
+{"path":"cri/video/adv/m_13_3/m_13_3/m_13_3.wav","bytes":9,"sha256":"85b62714b8bbfb551e9e1da3adbbdcf8d652d9d597ea23e4ae01867f2b0a0d8d","content_type":"audio/wav","source":"cri_assets_cri/video/adv/m_13_3/m_13_3_0123456789abcdef0123456789abcdef","kind":"adx_wav"}
+{"path":"cri/video/adv/m_13_3/m_13_3/m_13_3.mkv","bytes":9,"sha256":"adea38c60e9831c2dd2120e8d8799f058d07962cf283a1eb63a5addfe889460c","content_type":"video/x-matroska","source":"cri_assets_cri/video/adv/m_13_3/m_13_3_0123456789abcdef0123456789abcdef","kind":"usm_mkv"}
+{"path":"cri/video/adv/m_13_3/m_13_3/m_13_3.mp4","bytes":9,"sha256":"bdc80faa2d15ce597445f8d20746213504c108eec562fdd787940a48303ad538","content_type":"video/mp4","source":"cri_assets_cri/video/adv/m_13_3/m_13_3_0123456789abcdef0123456789abcdef","kind":"usm_mp4"}
+{"path":"cri/video/adv/m_13_3/m_13_3/m_13_3.usm.json","bytes":8,"sha256":"fa6623be2212f34ca22eba432d068428e545e99f87975d6f82261f8cb62f87fd","content_type":"application/json","source":"cri_assets_cri/video/adv/m_13_3/m_13_3_0123456789abcdef0123456789abcdef","kind":"usm_metadata_json"}
+{"path":"cri/video/adv/m_13_3/m_13_3/m_13_3.container-mask.json","bytes":19,"sha256":"d165ce1ded91b8658073055cd2fc84343e3c9a14d4aaebb00fe256301cdab9e8","content_type":"application/json","source":"cri_assets_cri/video/adv/m_13_3/m_13_3_0123456789abcdef0123456789abcdef","kind":"usm_masked_json"}
+{"path":"cri/video/alpha/alpha.m2v","bytes":15,"sha256":"af26e743baecff4dc13ff5429111cbab3d3b6dbed4be6e9bc1b5a98621405ab7","content_type":"video/mpeg","source":"cri_assets_cri/video/alpha_0123456789abcdef0123456789abcdef","kind":"usm_video_stream"}
+{"path":"cri/video/alpha/alpha.mkv","bytes":15,"sha256":"478d0e047d9ec5e9388cb583b21775498e8ae18de5fd669c48c08c155b7ec4c9","content_type":"video/x-matroska","source":"cri_assets_cri/video/alpha_0123456789abcdef0123456789abcdef","kind":"usm_mkv"}
+{"path":"cri/video/alpha/alpha.usm.json","bytes":14,"sha256":"864117ad168ac9085f899327a5b0db676f5a1a3e99792e1b54436cd9c5992913","content_type":"application/json","source":"cri_assets_cri/video/alpha_0123456789abcdef0123456789abcdef","kind":"usm_metadata_json"}
+{"path":"cri/video/alpha/alpha.alpha.m2v","bytes":15,"sha256":"250febe432c542ceea5d214d5f15faa0579ab1382bd4ea2be7b9e47e3c13de55","content_type":"video/mpeg","source":"cri_assets_cri/video/alpha_0123456789abcdef0123456789abcdef","kind":"usm_video_stream"}
+{"path":"cri/video/alpha/alpha.alpha.mkv","bytes":15,"sha256":"2201c7f23a7ba6043539da60fe1d2b95e141c743351dcbf2252151068b2bbc8d","content_type":"video/x-matroska","source":"cri_assets_cri/video/alpha_0123456789abcdef0123456789abcdef","kind":"usm_mkv"}
+{"path":"cri/video/alpha/alpha.alpha.usm.json","bytes":14,"sha256":"09f566b1d811c38c24393e7d19edb313026968573d2c37f47152dd293bcf0d63","content_type":"application/json","source":"cri_assets_cri/video/alpha_0123456789abcdef0123456789abcdef","kind":"usm_metadata_json"}
+{"path":"cri/sound/livese/set/default_flick.json","bytes":26,"sha256":"2a1facd4c3649dd1551cc22ac012df9fa66f5e9ef8fb3b4d5e97bf2ac7843b12","content_type":"application/json","source":"embedded.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Cri/Sound/LiveSe/set/default_flick.asset","name":"default_flick"}
+{"path":"cri/sound/livese/set/default_flick/default_flick.wav","bytes":37,"sha256":"c23feec2a128fa438afea8ce2388c3d14c7216879b3eee544766294b6eebf393","content_type":"audio/wav","source":"embedded.bundle","kind":"hca_wav","class_id":114,"container":"Assets/AddressableResources/Cri/Sound/LiveSe/set/default_flick.asset","name":"default_flick"}
+{"path":"cri/sound/livese/set/default_flick/second.wav","bytes":37,"sha256":"c23feec2a128fa438afea8ce2388c3d14c7216879b3eee544766294b6eebf393","content_type":"audio/wav","source":"embedded.bundle","kind":"hca_wav","class_id":114,"container":"Assets/AddressableResources/Cri/Sound/LiveSe/set/default_flick.asset","name":"default_flick"}
+{"path":"cri/sound/livese/set/default_flick/default_flick.cues.json","bytes":38,"sha256":"4a23c7a9cd02fecbce341302423870f72b9aa6bb3fc0ce9b2bd02e82d913479b","content_type":"application/json","source":"embedded.bundle","kind":"cue_metadata","class_id":114,"container":"Assets/AddressableResources/Cri/Sound/LiveSe/set/default_flick.asset","name":"default_flick"}
+{"path":"cri/sound/musicscore/a_song.assets/text_asset/a_song-002.bytes","bytes":23,"sha256":"966253c948692f0b0381f7ee26de41e1211ca81e229aeb6f3cd4e1f42fff2335","content_type":"application/octet-stream","source":"embedded.bundle","kind":"text_bytes","class_id":49,"container":"Assets/AddressableResources/Cri/Sound/MusicScore/a_song.asset","name":"A_Song-002"}
+{"path":"cri/sound/musicscore/a_song.assets/text_asset/a_song-003.bytes","bytes":23,"sha256":"73b81dac7a1c462f22c4b4745a3afbf09ae3775985b4b7e6be9e448cc1b06cbc","content_type":"application/octet-stream","source":"embedded.bundle","kind":"text_bytes","class_id":49,"container":"Assets/AddressableResources/Cri/Sound/MusicScore/a_song.asset","name":"A_Song-003"}
+{"path":"fx/clouds.assets/texture2d_array/clouds/layer_0000.png","bytes":5,"sha256":"dac1d7cfa95021764849fd102524e141488c5e3a90f861dbb5a12d9ac8584f85","content_type":"image/png","source":"embedded.bundle","kind":"image_png","class_id":187,"container":"Assets/AddressableResources/Fx/Clouds.asset","name":"Clouds"}
+{"path":"fx/clouds.assets/texture2d_array/clouds/layer_0001.png","bytes":5,"sha256":"dac1d7cfa95021764849fd102524e141488c5e3a90f861dbb5a12d9ac8584f85","content_type":"image/png","source":"embedded.bundle","kind":"image_png","class_id":187,"container":"Assets/AddressableResources/Fx/Clouds.asset","name":"Clouds"}
+{"path":"timeline/opening.json","bytes":31,"sha256":"0c86411a2ad113ff986d59a4d01c4a3120f14331e9c1454da6ac1b08cf98ecc3","content_type":"application/json","source":"embedded.bundle","kind":"playable_json","class_id":114,"container":"Assets/AddressableResources/Timeline/Opening.playable","name":"Director"}
+{"path":"raw/opaque_0123456789abcdef0123456789abcdef.bundle/opaque_0123456789abcdef0123456789abcdef.bundle.opaque_0123456789abcdef0123456789abcdef.bundle","bytes":6,"sha256":"6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d","content_type":"application/octet-stream","source":"raw/opaque_0123456789abcdef0123456789abcdef.bundle","kind":"raw_bundle"}
+=== published/assets/_sirius/version.json
+{
+  "schema_version": 1,
+  "layout": "stable",
+  "region": "jp",
+  "publication_id": "<UUID 1>",
+  "files": 120,
+  "bytes": 2448,
+  "uploaded": 120,
+  "unchanged": 0,
+  "pruned": 0,
+  "deduplicated": 1,
+  "renamed": 2,
+  "completed_at": "<TIME>+00:00",
+  "verification": {
+    "schema_version": 1,
+    "region": "jp",
+    "resources_verified": 9,
+    "files_verified": 119,
+    "bytes_verified": 2405,
+    "full_catalog": true,
+    "full_export": true,
+    "summary_sha256": "5c4e3e9498e85cf1ff2c08a2db6f4db72a0974583b5d4612939139aeb0dcbada",
+    "journal_sha256": "8e751112b95d16e6d11d1f76e0607aabf0a086393565d8c0d0febc5311058ef2"
+  }
+}
+(no newline at the end)
+=== files in published
+assets/_bundles/adv_bundle/asset_bundle/x.bundle.json 21 b239b9fe4f4f6b785b420f6b80aae7dcc8407b98a61d6444e4348ea5c98fd66d
+assets/_bundles/atlas/class_id12345/classid12345_0.json 20 9199d3236d06769a443cd5fddadbdbae73c201feb41e3da2a41c2547eb4d6e1f
+assets/_bundles/atlas/monobehaviour/monobehaviour_0.json 14 b21e1d5f4d51114ed78f66e4a573136560bb6ae6f9ad049cb6b74842b798ad55
+assets/_sirius/files.jsonl 37603 f842703e4631205b43aba393acaf5d79cecd8f1cebaaccd2a01b723876cb00fc
+assets/_sirius/summary.json 876 5c4e3e9498e85cf1ff2c08a2db6f4db72a0974583b5d4612939139aeb0dcbada
+assets/_sirius/version.json
+assets/a/b.assets/gameobject/same.json 3 7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed
+assets/a/b.assets/gameobject/same__dup2.json 3 3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3
+assets/a/b.assets/gameobject/same__dup3.json 5 8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f
+assets/adv/chat/data/003_rana/data/back.assets/sprite/back.png 16 296e241b77109eac690d5de2c116c152cd3edc12ca0e2b259e31fd9c65d5f606
+assets/adv/chat/data/003_rana/data/back.png 15 d0a91ebfd961cc2b706e3228def53cc2ee46b94d589c89d29f6478f70319cc75
+assets/class/1/every.assets/gameobject/thing.json 16 0f7bccf1daf8e63d00a89807e7dc2ef1860723ffd165e3778f12fe6c659bf1f9
+assets/class/102/every.assets/text_mesh/thing.json 20 7efa517c4c972716780a4cb15ef88342fa8724c0fbc9c8d7deb0af1e2258e423
+assets/class/108/every.assets/light/thing.json 20 4d6899511a90fb9273630bea5131aa06f5c1901c0c1305b77ec81e7cf3ac762d
+assets/class/111/every.assets/animation/thing.json 20 2999052c82e06673b05dc31cb4d778aa4d7954c5fac9f87f116eb4a75efbc1c0
+assets/class/114/every.assets/monobehaviour/thing.json 20 3f61c2e0701da9a3dfca63769360499ebc7660d23a8cfb637f89326fe22328dc
+assets/class/115/every.assets/monoscript/thing.json 20 898ce99a45270e5aa6e67436ae6d91fcab30b3ba4c80b1efa9ad1193ee0f4d33
+assets/class/117/every.assets/texture3d/thing.json 20 7604cd314961adc600a18b86db5b12a14e28e38aee443ff73ec14aa5b254a402
+assets/class/120/every.assets/line_renderer/thing.json 20 92d6d94f96a9bf5a3349282e59db6b85298e7f267dfc2d2aef421a226c03a55d
+assets/class/12345/every.json 24 98993a0c3336525e95d55dcfcb794672261dfc1c7f476d6ac84f156780d5789d
+assets/class/128/thing.json 20 bffb2c477ba1452399b0f4b8ebe93dca2902044ca726bf1124142ea18bde1105
+assets/class/135/every.assets/sphere_collider/thing.json 20 94b932f911082686f314a1ad02d632c3cacad686f657c5686fc696798b1f9089
+assets/class/136/every.assets/capsule_collider/thing.json 20 800f0a087a7e47768960e1ccccac168d95c01ba6315850f0b8c07317dc58f23b
+assets/class/137/every.assets/skinned_mesh_renderer/thing.json 20 236c9a3ca810f2984de2c2e4ae2931086cafe4f1fbe7a77b161a4f74e01e4ee8
+assets/class/142/every.assets/asset_bundle/thing.json 20 5f302c3b38e87b2f80e651962202bd3923f3d937018adf414549951d6a24acb2
+assets/class/152/every.json 20 d599d3df3482fe46fafa2e3c854a9056850f48ad12da04382a68e5a57f440fc6
+assets/class/187/every.assets/texture2d_array/thing.json 20 fe5ba903a0ba46a3f3bae5d2324135767ba51c3f5b506797d459b9b2eff1af58
+assets/class/198/every.assets/particle_system/thing.json 20 512e62561e0e98b3a7a5141e69751e8d852c3a2ccee86180afb8e9ed713f7254
+assets/class/199/every.assets/particle_system_renderer/thing.json 20 a92c388a1cc7e615876dd78971a772232b3f627f3a026b54d4ad5330f7c6efa3
+assets/class/2/every.assets/component/thing.json 16 bf5e6ac364c463ab9e96bcd99d1e2e584333bb4d6077bcbadc86c6abd40339f2
+assets/class/20/every.assets/camera/thing.json 18 4c57353c4fadad1da176efc477ec414341e113d93f8b05a4bda1923dde709138
+assets/class/205/every.assets/lod_group/thing.json 20 3d9d4dbd16160d9a224abaaa7ed2cb1e5f233ec8ad98d5943627242421226514
+assets/class/21/every.assets/material/thing.json 18 53f5f8292bcf5ba9c97f448bd874c95ecd93c25dd6bcc31d8f0dc32551c385ea
+assets/class/210/every.assets/sorting_group/thing.json 20 6bddb8490328e524cc8093031c691366325145380542ad5e1284b90cba51c0d2
+assets/class/212/every.assets/sprite_renderer/thing.json 20 93bd2c63ff9d30d7e7515462551c261cb9a3dcdf25b0c1831ee1968d53cdcaf0
+assets/class/213/every.assets/sprite/thing.json 20 80cd60c308721b90372a74ea6af12ceeca6e80acb4f5dfaebfc049ca21afcc74
+assets/class/221/every.assets/animator_override_controller/thing.json 20 ee354dfd40c757d049dfe1b2e235a3a6a0a01bf07ee1f5cfe72d80f28c9d982e
+assets/class/222/every.assets/canvas_renderer/thing.json 20 2ea6eb9824f1f552079db4c53742d1f8ac4eccd7040e72c3420554cef130aced
+assets/class/223/every.assets/canvas/thing.json 20 e0207df5d463255b27b8985efba83716d15627197fea25779d0e5df60bede4a2
+assets/class/224/every.assets/recttransform/thing.json 20 144b2edc92cc0818e86b3e675cec35cfc4c9450590b0e4798cb7abb1a35e61fa
+assets/class/225/every.assets/canvas_group/thing.json 20 3e8662b5f1e0bc7264ad569c5dd27b16f3ae2bc1aa5fa3ebc3f06ee0142e70b1
+assets/class/23/every.assets/mesh_renderer/thing.json 18 3445c962b8fda2dddb43ff5e36a14d902baf196301cbe122decccbf8e95d5708
+assets/class/25/every.assets/renderer/thing.json 18 81f56b6411bef3489dcd21646f159454e842f69669f86007177c4b30ac67be8f
+assets/class/28/every.assets/texture2d/thing.json 18 4e902b9834e99ebcc7a32043e1935b07e77117381ebae7ced856b4d8d1dbe357
+assets/class/290/every.assets/asset_bundle_manifest/thing.json 20 7b3c364aa1fd96ac672cd8e90b7b3adc708f65d335c1df7078f8fee4b971d906
+assets/class/320/every.assets/playable_director/thing.json 20 bbd017fdd150dab03a824de4955ecdd5a06b2708f09d254a1bb199f3fca61204
+assets/class/328/every.assets/video_player/thing.json 20 66af27e01a5feb439a469af72e78c26737b99e7562baee118c46b487ba5cca2b
+assets/class/329/every.json 20 352e6764f6c71f5d15579aa9d580778af91a5900edd058f568a087c0806d1450
+assets/class/33/every.assets/mesh_filter/thing.json 18 9636f5f8798fdbf6e971844e8d1bd92352b92e89362c364477affc4786647448
+assets/class/331/every.assets/sprite_mask/thing.json 20 d3e424fe24196d4528727721cc51d37e4c6757df0a651f7aed8662a10e5f7ef0
+assets/class/4/every.assets/transform/thing.json 16 9d20d89e7aa180c2a2114e87b4fee30ea2ddc9ea75bf72b17f869de23d45dc10
+assets/class/43/every.assets/mesh/thing.json 18 b005bcce982a3c5c01f06356edf9c0a5e76fe43bc0dc799ca43ce6d95f272f13
+assets/class/48/every.assets/shader/thing.json 18 5e55732b3621e0341de5c4b17d8ae07cd806ba16e156548a46545dfdd154284a
+assets/class/49/every.assets/text_asset/thing.json 18 a344fe0c4294106e3075b65f924303e6b1246b0cbe93de377e613a6001622662
+assets/class/50/every.assets/rigidbody2_d/thing.json 18 839670113cef61131ad4845c33932d33ba810368cc39609d6d41387fcf59ce0e
+assets/class/54/every.assets/rigidbody/thing.json 18 a8ef938c18a707f3b99d924795125703359de02ad9feb7fb50c1b136d00bad17
+assets/class/56/every.assets/collider/thing.json 18 cc7624aa4963861fb92a3812ea14801ab4bc0668e95c35adbc429a6b4cdd761e
+assets/class/61/every.assets/box_collider2_d/thing.json 18 c6f77f8012b51d0aa710c53df396ae9820fde07d7385ce58318828ac60ba3539
+assets/class/64/every.assets/mesh_collider/thing.json 18 bed4aedcba83cd5112b876b49682c86ae96e87256ee556c595bfc02571beb726
+assets/class/65/every.assets/box_collider/thing.json 18 8e2fad5120eced0105000ce493779535b59c7ee5823b4068ff2134f1be25b4d9
+assets/class/687078895/every.json 32 a233dcfb16602632ea8e244816c6fe26fab28b219059568e549364fa066fdb14
+assets/class/74/every.assets/animation_clip/thing.json 18 a025c8a1806f1bb91dbe54cf5cca6864eae8b73b2689bd5d420e5fa3601e7e67
+assets/class/8/every.assets/behaviour/thing.json 16 1228ec4ac3e5e3ff93b05d9b185a64cfae359242bc5b04de5f4fa7530201dc11
+assets/class/81/every.assets/audio_listener/thing.json 18 bc98ba798f253ebc7109a72afefc4ecd7711126daffa99b38c2aca235008b4f3
+assets/class/82/every.assets/audio_source/thing.json 18 6f9c37e71207d65a279d7bcb93fcb703cd022b31a7ce750eb6be042f2ce8b20c
+assets/class/83/every.json 18 59b75587d97c4f47e436cabbcff1637cd37a016465a866f5973da27a545bc25c
+assets/class/84/every.assets/render_texture/thing.json 18 7f5d1d1058b41669bf45a78fff9430b741bab5f8fc3205acbb9b561023f9d1d1
+assets/class/89/every.assets/cubemap/thing.json 18 88ac2f69d675e806af1142200fabd347c27ba9f43fa2ad59e6af7ff63ddca065
+assets/class/90/every.assets/avatar/thing.json 18 93e3f859920ef819c439dbe9ca3f92c96f6dad7e269013ecfc5eb2cef576b93e
+assets/class/91/every.assets/animator_controller/thing.json 18 3b1ce6557decc04845b418ab49075cc2e1102cdf0b1f143296274565082b91a5
+assets/class/95/every.assets/animator/thing.json 18 13e3e990b6df499480a7adad531d3bf8482804c456acb4b99610cf07923e3dd9
+assets/class/96/every.assets/trail_renderer/thing.json 18 2b957e961d6bd4a038f348aa54a8590f6f09136c99ed56f92d5e2fee1740b6cb
+assets/cri/sound/adv_voice_10436/00002.adx 9 7b36b7cfafd5fd3c0f21e62662d83bce5090af1f9df683ccf3c0427f939e8d94
+assets/cri/sound/adv_voice_10436/00002.cues.json 2 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+assets/cri/sound/adv_voice_10436/00003.cues.json 8 7ccfa1fbf3940e6f0c0375d87c0f9235a50514e14cb427bdfaf5077987b26ccf
+assets/cri/sound/adv_voice_10436/00003.flac 10 ad1a8eb15c5b0caae48b5fba42c691bf57a293b669c494b98c2b1ede311c297d
+assets/cri/sound/adv_voice_10436/00003.wav 9 fdbd0c93099b09b7cc0ea33a2aa2cfd3800aaeea59c4b08f7c1328fd61f6cded
+assets/cri/sound/adv_voice_10436/introrandom.wav 9 85b62714b8bbfb551e9e1da3adbbdcf8d652d9d597ea23e4ae01867f2b0a0d8d
+assets/cri/sound/adv_voice_10436/spot_nagi_01.cues.json 42 710f0db0ac0bd3a2d0739592b426cbd667533030f687d5e474b195225c6c4e65
+assets/cri/sound/adv_voice_10436/spot_nagi_01.wav 9 85b62714b8bbfb551e9e1da3adbbdcf8d652d9d597ea23e4ae01867f2b0a0d8d
+assets/cri/sound/adv_voice_10436/voice_001.cues.json 19 3ddad4882e563c73b8a18605a0f85bdd8415625a2e6921d05e5e001494a31bc4
+assets/cri/sound/adv_voice_10436/voice_001.wav 9 b0870273c1bcae4c0a516b9fb1b74c21ebe5bcae3042f4ba0047672dca64aecd
+assets/cri/sound/livese/set/default_flick.json 26 2a1facd4c3649dd1551cc22ac012df9fa66f5e9ef8fb3b4d5e97bf2ac7843b12
+assets/cri/sound/livese/set/default_flick/default_flick.cues.json 38 4a23c7a9cd02fecbce341302423870f72b9aa6bb3fc0ce9b2bd02e82d913479b
+assets/cri/sound/livese/set/default_flick/default_flick.wav 37 c23feec2a128fa438afea8ce2388c3d14c7216879b3eee544766294b6eebf393
+assets/cri/sound/livese/set/default_flick/second.wav 37 c23feec2a128fa438afea8ce2388c3d14c7216879b3eee544766294b6eebf393
+assets/cri/sound/musicscore/a_song.assets/text_asset/a_song-002.bytes 23 966253c948692f0b0381f7ee26de41e1211ca81e229aeb6f3cd4e1f42fff2335
+assets/cri/sound/musicscore/a_song.assets/text_asset/a_song-003.bytes 23 73b81dac7a1c462f22c4b4745a3afbf09ae3775985b4b7e6be9e448cc1b06cbc
+assets/cri/video/adv/m_13_3/m_13_3/m_13_3.container-mask.json 19 d165ce1ded91b8658073055cd2fc84343e3c9a14d4aaebb00fe256301cdab9e8
+assets/cri/video/adv/m_13_3/m_13_3/m_13_3.ivf 9 34bbcbc1167998f29da48d03c6802661ce5b727b5066753bec7629327a5520c5
+assets/cri/video/adv/m_13_3/m_13_3/m_13_3.mkv 9 adea38c60e9831c2dd2120e8d8799f058d07962cf283a1eb63a5addfe889460c
+assets/cri/video/adv/m_13_3/m_13_3/m_13_3.mp4 9 bdc80faa2d15ce597445f8d20746213504c108eec562fdd787940a48303ad538
+assets/cri/video/adv/m_13_3/m_13_3/m_13_3.usm.json 8 fa6623be2212f34ca22eba432d068428e545e99f87975d6f82261f8cb62f87fd
+assets/cri/video/adv/m_13_3/m_13_3/m_13_3.wav 9 85b62714b8bbfb551e9e1da3adbbdcf8d652d9d597ea23e4ae01867f2b0a0d8d
+assets/cri/video/alpha/alpha.alpha.m2v 15 250febe432c542ceea5d214d5f15faa0579ab1382bd4ea2be7b9e47e3c13de55
+assets/cri/video/alpha/alpha.alpha.mkv 15 2201c7f23a7ba6043539da60fe1d2b95e141c743351dcbf2252151068b2bbc8d
+assets/cri/video/alpha/alpha.alpha.usm.json 14 09f566b1d811c38c24393e7d19edb313026968573d2c37f47152dd293bcf0d63
+assets/cri/video/alpha/alpha.m2v 15 af26e743baecff4dc13ff5429111cbab3d3b6dbed4be6e9bc1b5a98621405ab7
+assets/cri/video/alpha/alpha.mkv 15 478d0e047d9ec5e9388cb583b21775498e8ae18de5fd669c48c08c155b7ec4c9
+assets/cri/video/alpha/alpha.usm.json 14 864117ad168ac9085f899327a5b0db676f5a1a3e99792e1b54436cd9c5992913
+assets/font/round font.ttf 22 437b97c59636aececfc36bb964f12a786d44f5d157d4914b9c7af33d055d6ec3
+assets/font/round.assets/material/round font material.json 31 6de4fcfd0aaf5450b6d2307eab9cbb4ddd93f91d9e7cf09747b3f4883c27bcb2
+assets/fx/clouds.assets/texture2d_array/clouds/layer_0000.png 5 dac1d7cfa95021764849fd102524e141488c5e3a90f861dbb5a12d9ac8584f85
+assets/fx/clouds.assets/texture2d_array/clouds/layer_0001.png 5 dac1d7cfa95021764849fd102524e141488c5e3a90f861dbb5a12d9ac8584f85
+assets/fx/glow.assets/shader/custom_glow.shader 25 ac36d71cbb814b86ac7be3b6f0f8faf03ac858d9393cfef02ae1751fe2a4ac0b
+assets/model/body.assets/mesh/body.obj 15 d9fd4728d1b6476a7a099e73e829c5d6c6045299a6754af5280399372c420184
+assets/packages/com.x/pkg.json 16 81d22610d3a6ab1acf4d1fac51c8952016ad4b128f173f1feab0ea8cfcb4000d
+assets/raw/opaque_0123456789abcdef0123456789abcdef.bundle/opaque_0123456789abcdef0123456789abcdef.bundle.opaque_0123456789abcdef0123456789abcdef.bundle 6 6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d
+assets/sound/x.acb 14 0b07bee72ad22dcdb13cf28116dad0f28de67099472dd1f49faff1ca937f6912
+assets/story/story.txt 18 c4ce03937e9fc4fcf4d506aea0ca36de2ee4e109ea123df1387eda03df33246e
+assets/timeline/opening.json 31 0c86411a2ad113ff986d59a4d01c4a3120f14331e9c1454da6ac1b08cf98ecc3
+assets/ui/atlas.assets/texture2d/btn_a.png 16 4349d67ab63809c46bac166cf16cc7999b5336c034de8e05cba5674e47602ece
+assets/ui/atlas.assets/texture2d/btn_b.png 16 953313942879949fa244b3893dca71ccc258276875831f44ad98f789f880c015
+assets/ui/home panel 2.json 25 faa2097d673ef51fbd44829910c85a821f2d7bbcb4df99db8e964c7f9b2fde0f
+assets/ui/home/homebutton.assets/gameobject/homebutton.json 21 6f179939ee3e5375348f76a638a58d264e450331dfb0022a2bd1862c69fbeb87
+assets/ui/home/homebutton.assets/monobehaviour/monobehaviour_0.json 17 c7f046c4cef46c61350ca44de034d8cbb8dad766e13d34e33dcb6fbb0acadded
+assets/ui/home/homebutton.assets/monobehaviour/monobehaviour_1.json 17 a12f4e2d0d49f9056c0cde1777f2b551f7a1ad5263a537c1e7946e2ff7e895c6
+assets/ui/home/homebutton.assets/recttransform/recttransform_0.json 17 fc9ecedd5ff490b347fa965892d0d3221a8b138a92cfa0b8a86fc406cbd4b48b
+assets/ui/home/homebutton.assets/transform/transform_0.json 15 ccbd589ae421621172fef7dfcc8e26c6c8a1ae83ea9b25537a29f31f4443019d
+assets/ui/home/homebutton.json 23 e3fd6044162bfa8de688c76c0c000efe44d9c536e3ededa389c8c6f8b8097a8a
+assets/ui/日本語/panel.assets/gameobject/100__1 名前.json 24 24d04e82db196a4a36db2c8e2faa2a3799a43b9522d0f4512ffb352fc9381ed6
+assets/x.assets/gameobject/a_b_c__clone2.json 30 63060a43146bfdc9598975e9a23c579ab40602b1c004012332b0543057a48278
+assets/x.assets/gameobject/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn__truncated.json 311 175de10f0429239dd7eb04de1c4f23581737733dbcbc46cbdd52ce080e50091d
+=== original case, other prefixes
+=== sirius-asset-updater publish publish.yaml
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "id": "<UUID 2>",
+  "region": "jp",
+  "files": 120,
+  "bytes": 2448,
+  "providers": [
+    {
+      "name": "local",
+      "prefix": "assets",
+      "layout": "stable",
+      "stable": {
+        "files": 120,
+        "uploaded": 120,
+        "unchanged": 0,
+        "pruned": 0,
+        "deduplicated": 1,
+        "renamed": 2,
+        "failed_resources": 0,
+        "carried_forward": 0
+      }
+    }
+  ],
+  "local_removed": false
+}
+=== published/assets/_sirius/files.jsonl
+{"path":"AddressableResources/Adv/Chat/Data/003_rana/data/back.png","bytes":15,"sha256":"d0a91ebfd961cc2b706e3228def53cc2ee46b94d589c89d29f6478f70319cc75","content_type":"image/png","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Adv/Chat/Data/003_rana/data/back.png","name":"back"}
+{"path":"AddressableResources/Adv/Chat/Data/003_rana/data/back.assets/sprite/back.png","bytes":16,"sha256":"296e241b77109eac690d5de2c116c152cd3edc12ca0e2b259e31fd9c65d5f606","content_type":"image/png","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"image_png","class_id":213,"container":"Assets/AddressableResources/Adv/Chat/Data/003_rana/data/back.png","name":"back"}
+{"path":"AddressableResources/UI/Home/HomeButton.assets/gameobject/HomeButton.json","bytes":21,"sha256":"6f179939ee3e5375348f76a638a58d264e450331dfb0022a2bd1862c69fbeb87","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab","name":"HomeButton"}
+{"path":"AddressableResources/UI/Home/HomeButton.json","bytes":23,"sha256":"e3fd6044162bfa8de688c76c0c000efe44d9c536e3ededa389c8c6f8b8097a8a","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab","name":"HomeButton"}
+{"path":"AddressableResources/UI/Home/HomeButton.assets/monobehaviour/MonoBehaviour_0.json","bytes":17,"sha256":"c7f046c4cef46c61350ca44de034d8cbb8dad766e13d34e33dcb6fbb0acadded","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
+{"path":"AddressableResources/UI/Home/HomeButton.assets/monobehaviour/MonoBehaviour_1.json","bytes":17,"sha256":"a12f4e2d0d49f9056c0cde1777f2b551f7a1ad5263a537c1e7946e2ff7e895c6","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
+{"path":"AddressableResources/UI/Home/HomeButton.assets/transform/Transform_0.json","bytes":15,"sha256":"ccbd589ae421621172fef7dfcc8e26c6c8a1ae83ea9b25537a29f31f4443019d","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":4,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
+{"path":"AddressableResources/UI/Home/HomeButton.assets/recttransform/RectTransform_0.json","bytes":17,"sha256":"fc9ecedd5ff490b347fa965892d0d3221a8b138a92cfa0b8a86fc406cbd4b48b","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":224,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
+{"path":"_bundles/adv_bundle/asset_bundle/x.bundle.json","bytes":21,"sha256":"b239b9fe4f4f6b785b420f6b80aae7dcc8407b98a61d6444e4348ea5c98fd66d","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":142,"name":"x.bundle"}
+{"path":"AddressableResources/Ui/Atlas.assets/texture2d/btn_a.png","bytes":16,"sha256":"4349d67ab63809c46bac166cf16cc7999b5336c034de8e05cba5674e47602ece","content_type":"image/png","source":"ui/atlas.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Atlas.prefab","name":"btn_a"}
+{"path":"AddressableResources/Ui/Atlas.assets/texture2d/btn_b.png","bytes":16,"sha256":"953313942879949fa244b3893dca71ccc258276875831f44ad98f789f880c015","content_type":"image/png","source":"ui/atlas.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Atlas.prefab","name":"btn_b"}
+{"path":"AddressableResources/Story/story.txt","bytes":18,"sha256":"c4ce03937e9fc4fcf4d506aea0ca36de2ee4e109ea123df1387eda03df33246e","content_type":"text/plain; charset=utf-8","source":"ui/atlas.bundle","kind":"text_bytes","class_id":49,"container":"Assets/AddressableResources/Story/story.txt","name":"story"}
+{"path":"AddressableResources/Sound/x.acb","bytes":14,"sha256":"0b07bee72ad22dcdb13cf28116dad0f28de67099472dd1f49faff1ca937f6912","content_type":"application/octet-stream","source":"ui/atlas.bundle","kind":"text_bytes","class_id":49,"container":"Assets/AddressableResources/Sound/x.acb.bytes","name":"x"}
+{"path":"com.x/Pkg.json","bytes":16,"sha256":"81d22610d3a6ab1acf4d1fac51c8952016ad4b128f173f1feab0ea8cfcb4000d","content_type":"application/json","source":"ui/atlas.bundle","kind":"typetree_json","class_id":114,"container":"Packages/com.x/../Pkg.asset","name":"Pkg"}
+{"path":"AddressableResources/Font/Round Font.ttf","bytes":22,"sha256":"437b97c59636aececfc36bb964f12a786d44f5d157d4914b9c7af33d055d6ec3","content_type":"font/ttf","source":"ui/atlas.bundle","kind":"font","class_id":128,"container":"Assets/AddressableResources/Font/round.ttf","name":"Round Font"}
+{"path":"AddressableResources/Font/round.assets/material/Round Font Material.json","bytes":31,"sha256":"6de4fcfd0aaf5450b6d2307eab9cbb4ddd93f91d9e7cf09747b3f4883c27bcb2","content_type":"application/json","source":"ui/atlas.bundle","kind":"typetree_json","class_id":21,"container":"Assets/AddressableResources/Font/round.ttf","name":"Round Font Material"}
+{"path":"AddressableResources/Fx/Glow.assets/shader/Custom_Glow.shader","bytes":25,"sha256":"ac36d71cbb814b86ac7be3b6f0f8faf03ac858d9393cfef02ae1751fe2a4ac0b","content_type":"text/plain; charset=utf-8","source":"ui/atlas.bundle","kind":"shader","class_id":48,"container":"Assets/AddressableResources/Fx/Glow.shader","name":"Custom/Glow"}
+{"path":"AddressableResources/Model/Body.assets/mesh/Body.obj","bytes":15,"sha256":"d9fd4728d1b6476a7a099e73e829c5d6c6045299a6754af5280399372c420184","content_type":"text/plain; charset=utf-8","source":"ui/atlas.bundle","kind":"obj","class_id":43,"container":"Assets/AddressableResources/Model/Body.fbx","name":"Body"}
+{"path":"_bundles/atlas/monobehaviour/MonoBehaviour_0.json","bytes":14,"sha256":"b21e1d5f4d51114ed78f66e4a573136560bb6ae6f9ad049cb6b74842b798ad55","content_type":"application/json","source":"ui/atlas.bundle","kind":"typetree_json","class_id":114,"name":""}
+{"path":"_bundles/atlas/class_id12345/ClassID12345_0.json","bytes":20,"sha256":"9199d3236d06769a443cd5fddadbdbae73c201feb41e3da2a41c2547eb4d6e1f","content_type":"application/json","source":"ui/atlas.bundle","kind":"typetree_json","class_id":12345}
+{"path":"AddressableResources/Class/1/Every.assets/gameobject/Thing.json","bytes":16,"sha256":"0f7bccf1daf8e63d00a89807e7dc2ef1860723ffd165e3778f12fe6c659bf1f9","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/Class/1/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/2/Every.assets/component/Thing.json","bytes":16,"sha256":"bf5e6ac364c463ab9e96bcd99d1e2e584333bb4d6077bcbadc86c6abd40339f2","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":2,"container":"Assets/AddressableResources/Class/2/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/4/Every.assets/transform/Thing.json","bytes":16,"sha256":"9d20d89e7aa180c2a2114e87b4fee30ea2ddc9ea75bf72b17f869de23d45dc10","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":4,"container":"Assets/AddressableResources/Class/4/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/8/Every.assets/behaviour/Thing.json","bytes":16,"sha256":"1228ec4ac3e5e3ff93b05d9b185a64cfae359242bc5b04de5f4fa7530201dc11","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":8,"container":"Assets/AddressableResources/Class/8/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/20/Every.assets/camera/Thing.json","bytes":18,"sha256":"4c57353c4fadad1da176efc477ec414341e113d93f8b05a4bda1923dde709138","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":20,"container":"Assets/AddressableResources/Class/20/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/21/Every.assets/material/Thing.json","bytes":18,"sha256":"53f5f8292bcf5ba9c97f448bd874c95ecd93c25dd6bcc31d8f0dc32551c385ea","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":21,"container":"Assets/AddressableResources/Class/21/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/23/Every.assets/mesh_renderer/Thing.json","bytes":18,"sha256":"3445c962b8fda2dddb43ff5e36a14d902baf196301cbe122decccbf8e95d5708","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":23,"container":"Assets/AddressableResources/Class/23/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/25/Every.assets/renderer/Thing.json","bytes":18,"sha256":"81f56b6411bef3489dcd21646f159454e842f69669f86007177c4b30ac67be8f","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":25,"container":"Assets/AddressableResources/Class/25/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/28/Every.assets/texture2d/Thing.json","bytes":18,"sha256":"4e902b9834e99ebcc7a32043e1935b07e77117381ebae7ced856b4d8d1dbe357","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":28,"container":"Assets/AddressableResources/Class/28/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/33/Every.assets/mesh_filter/Thing.json","bytes":18,"sha256":"9636f5f8798fdbf6e971844e8d1bd92352b92e89362c364477affc4786647448","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":33,"container":"Assets/AddressableResources/Class/33/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/43/Every.assets/mesh/Thing.json","bytes":18,"sha256":"b005bcce982a3c5c01f06356edf9c0a5e76fe43bc0dc799ca43ce6d95f272f13","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":43,"container":"Assets/AddressableResources/Class/43/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/48/Every.assets/shader/Thing.json","bytes":18,"sha256":"5e55732b3621e0341de5c4b17d8ae07cd806ba16e156548a46545dfdd154284a","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":48,"container":"Assets/AddressableResources/Class/48/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/49/Every.assets/text_asset/Thing.json","bytes":18,"sha256":"a344fe0c4294106e3075b65f924303e6b1246b0cbe93de377e613a6001622662","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":49,"container":"Assets/AddressableResources/Class/49/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/50/Every.assets/rigidbody2_d/Thing.json","bytes":18,"sha256":"839670113cef61131ad4845c33932d33ba810368cc39609d6d41387fcf59ce0e","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":50,"container":"Assets/AddressableResources/Class/50/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/54/Every.assets/rigidbody/Thing.json","bytes":18,"sha256":"a8ef938c18a707f3b99d924795125703359de02ad9feb7fb50c1b136d00bad17","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":54,"container":"Assets/AddressableResources/Class/54/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/56/Every.assets/collider/Thing.json","bytes":18,"sha256":"cc7624aa4963861fb92a3812ea14801ab4bc0668e95c35adbc429a6b4cdd761e","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":56,"container":"Assets/AddressableResources/Class/56/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/61/Every.assets/box_collider2_d/Thing.json","bytes":18,"sha256":"c6f77f8012b51d0aa710c53df396ae9820fde07d7385ce58318828ac60ba3539","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":61,"container":"Assets/AddressableResources/Class/61/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/64/Every.assets/mesh_collider/Thing.json","bytes":18,"sha256":"bed4aedcba83cd5112b876b49682c86ae96e87256ee556c595bfc02571beb726","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":64,"container":"Assets/AddressableResources/Class/64/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/65/Every.assets/box_collider/Thing.json","bytes":18,"sha256":"8e2fad5120eced0105000ce493779535b59c7ee5823b4068ff2134f1be25b4d9","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":65,"container":"Assets/AddressableResources/Class/65/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/74/Every.assets/animation_clip/Thing.json","bytes":18,"sha256":"a025c8a1806f1bb91dbe54cf5cca6864eae8b73b2689bd5d420e5fa3601e7e67","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":74,"container":"Assets/AddressableResources/Class/74/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/81/Every.assets/audio_listener/Thing.json","bytes":18,"sha256":"bc98ba798f253ebc7109a72afefc4ecd7711126daffa99b38c2aca235008b4f3","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":81,"container":"Assets/AddressableResources/Class/81/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/82/Every.assets/audio_source/Thing.json","bytes":18,"sha256":"6f9c37e71207d65a279d7bcb93fcb703cd022b31a7ce750eb6be042f2ce8b20c","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":82,"container":"Assets/AddressableResources/Class/82/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/83/Every.json","bytes":18,"sha256":"59b75587d97c4f47e436cabbcff1637cd37a016465a866f5973da27a545bc25c","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":83,"container":"Assets/AddressableResources/Class/83/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/84/Every.assets/render_texture/Thing.json","bytes":18,"sha256":"7f5d1d1058b41669bf45a78fff9430b741bab5f8fc3205acbb9b561023f9d1d1","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":84,"container":"Assets/AddressableResources/Class/84/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/89/Every.assets/cubemap/Thing.json","bytes":18,"sha256":"88ac2f69d675e806af1142200fabd347c27ba9f43fa2ad59e6af7ff63ddca065","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":89,"container":"Assets/AddressableResources/Class/89/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/90/Every.assets/avatar/Thing.json","bytes":18,"sha256":"93e3f859920ef819c439dbe9ca3f92c96f6dad7e269013ecfc5eb2cef576b93e","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":90,"container":"Assets/AddressableResources/Class/90/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/91/Every.assets/animator_controller/Thing.json","bytes":18,"sha256":"3b1ce6557decc04845b418ab49075cc2e1102cdf0b1f143296274565082b91a5","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":91,"container":"Assets/AddressableResources/Class/91/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/95/Every.assets/animator/Thing.json","bytes":18,"sha256":"13e3e990b6df499480a7adad531d3bf8482804c456acb4b99610cf07923e3dd9","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":95,"container":"Assets/AddressableResources/Class/95/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/96/Every.assets/trail_renderer/Thing.json","bytes":18,"sha256":"2b957e961d6bd4a038f348aa54a8590f6f09136c99ed56f92d5e2fee1740b6cb","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":96,"container":"Assets/AddressableResources/Class/96/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/102/Every.assets/text_mesh/Thing.json","bytes":20,"sha256":"7efa517c4c972716780a4cb15ef88342fa8724c0fbc9c8d7deb0af1e2258e423","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":102,"container":"Assets/AddressableResources/Class/102/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/108/Every.assets/light/Thing.json","bytes":20,"sha256":"4d6899511a90fb9273630bea5131aa06f5c1901c0c1305b77ec81e7cf3ac762d","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":108,"container":"Assets/AddressableResources/Class/108/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/111/Every.assets/animation/Thing.json","bytes":20,"sha256":"2999052c82e06673b05dc31cb4d778aa4d7954c5fac9f87f116eb4a75efbc1c0","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":111,"container":"Assets/AddressableResources/Class/111/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/114/Every.assets/monobehaviour/Thing.json","bytes":20,"sha256":"3f61c2e0701da9a3dfca63769360499ebc7660d23a8cfb637f89326fe22328dc","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Class/114/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/115/Every.assets/monoscript/Thing.json","bytes":20,"sha256":"898ce99a45270e5aa6e67436ae6d91fcab30b3ba4c80b1efa9ad1193ee0f4d33","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":115,"container":"Assets/AddressableResources/Class/115/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/117/Every.assets/texture3d/Thing.json","bytes":20,"sha256":"7604cd314961adc600a18b86db5b12a14e28e38aee443ff73ec14aa5b254a402","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":117,"container":"Assets/AddressableResources/Class/117/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/120/Every.assets/line_renderer/Thing.json","bytes":20,"sha256":"92d6d94f96a9bf5a3349282e59db6b85298e7f267dfc2d2aef421a226c03a55d","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":120,"container":"Assets/AddressableResources/Class/120/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/128/Thing.json","bytes":20,"sha256":"bffb2c477ba1452399b0f4b8ebe93dca2902044ca726bf1124142ea18bde1105","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":128,"container":"Assets/AddressableResources/Class/128/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/135/Every.assets/sphere_collider/Thing.json","bytes":20,"sha256":"94b932f911082686f314a1ad02d632c3cacad686f657c5686fc696798b1f9089","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":135,"container":"Assets/AddressableResources/Class/135/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/136/Every.assets/capsule_collider/Thing.json","bytes":20,"sha256":"800f0a087a7e47768960e1ccccac168d95c01ba6315850f0b8c07317dc58f23b","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":136,"container":"Assets/AddressableResources/Class/136/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/137/Every.assets/skinned_mesh_renderer/Thing.json","bytes":20,"sha256":"236c9a3ca810f2984de2c2e4ae2931086cafe4f1fbe7a77b161a4f74e01e4ee8","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":137,"container":"Assets/AddressableResources/Class/137/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/142/Every.assets/asset_bundle/Thing.json","bytes":20,"sha256":"5f302c3b38e87b2f80e651962202bd3923f3d937018adf414549951d6a24acb2","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":142,"container":"Assets/AddressableResources/Class/142/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/152/Every.json","bytes":20,"sha256":"d599d3df3482fe46fafa2e3c854a9056850f48ad12da04382a68e5a57f440fc6","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":152,"container":"Assets/AddressableResources/Class/152/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/187/Every.assets/texture2d_array/Thing.json","bytes":20,"sha256":"fe5ba903a0ba46a3f3bae5d2324135767ba51c3f5b506797d459b9b2eff1af58","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":187,"container":"Assets/AddressableResources/Class/187/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/198/Every.assets/particle_system/Thing.json","bytes":20,"sha256":"512e62561e0e98b3a7a5141e69751e8d852c3a2ccee86180afb8e9ed713f7254","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":198,"container":"Assets/AddressableResources/Class/198/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/199/Every.assets/particle_system_renderer/Thing.json","bytes":20,"sha256":"a92c388a1cc7e615876dd78971a772232b3f627f3a026b54d4ad5330f7c6efa3","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":199,"container":"Assets/AddressableResources/Class/199/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/205/Every.assets/lod_group/Thing.json","bytes":20,"sha256":"3d9d4dbd16160d9a224abaaa7ed2cb1e5f233ec8ad98d5943627242421226514","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":205,"container":"Assets/AddressableResources/Class/205/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/210/Every.assets/sorting_group/Thing.json","bytes":20,"sha256":"6bddb8490328e524cc8093031c691366325145380542ad5e1284b90cba51c0d2","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":210,"container":"Assets/AddressableResources/Class/210/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/212/Every.assets/sprite_renderer/Thing.json","bytes":20,"sha256":"93bd2c63ff9d30d7e7515462551c261cb9a3dcdf25b0c1831ee1968d53cdcaf0","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":212,"container":"Assets/AddressableResources/Class/212/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/213/Every.assets/sprite/Thing.json","bytes":20,"sha256":"80cd60c308721b90372a74ea6af12ceeca6e80acb4f5dfaebfc049ca21afcc74","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":213,"container":"Assets/AddressableResources/Class/213/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/221/Every.assets/animator_override_controller/Thing.json","bytes":20,"sha256":"ee354dfd40c757d049dfe1b2e235a3a6a0a01bf07ee1f5cfe72d80f28c9d982e","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":221,"container":"Assets/AddressableResources/Class/221/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/222/Every.assets/canvas_renderer/Thing.json","bytes":20,"sha256":"2ea6eb9824f1f552079db4c53742d1f8ac4eccd7040e72c3420554cef130aced","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":222,"container":"Assets/AddressableResources/Class/222/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/223/Every.assets/canvas/Thing.json","bytes":20,"sha256":"e0207df5d463255b27b8985efba83716d15627197fea25779d0e5df60bede4a2","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":223,"container":"Assets/AddressableResources/Class/223/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/224/Every.assets/recttransform/Thing.json","bytes":20,"sha256":"144b2edc92cc0818e86b3e675cec35cfc4c9450590b0e4798cb7abb1a35e61fa","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":224,"container":"Assets/AddressableResources/Class/224/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/225/Every.assets/canvas_group/Thing.json","bytes":20,"sha256":"3e8662b5f1e0bc7264ad569c5dd27b16f3ae2bc1aa5fa3ebc3f06ee0142e70b1","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":225,"container":"Assets/AddressableResources/Class/225/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/290/Every.assets/asset_bundle_manifest/Thing.json","bytes":20,"sha256":"7b3c364aa1fd96ac672cd8e90b7b3adc708f65d335c1df7078f8fee4b971d906","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":290,"container":"Assets/AddressableResources/Class/290/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/320/Every.assets/playable_director/Thing.json","bytes":20,"sha256":"bbd017fdd150dab03a824de4955ecdd5a06b2708f09d254a1bb199f3fca61204","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":320,"container":"Assets/AddressableResources/Class/320/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/328/Every.assets/video_player/Thing.json","bytes":20,"sha256":"66af27e01a5feb439a469af72e78c26737b99e7562baee118c46b487ba5cca2b","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":328,"container":"Assets/AddressableResources/Class/328/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/329/Every.json","bytes":20,"sha256":"352e6764f6c71f5d15579aa9d580778af91a5900edd058f568a087c0806d1450","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":329,"container":"Assets/AddressableResources/Class/329/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/331/Every.assets/sprite_mask/Thing.json","bytes":20,"sha256":"d3e424fe24196d4528727721cc51d37e4c6757df0a651f7aed8662a10e5f7ef0","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":331,"container":"Assets/AddressableResources/Class/331/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/687078895/Every.json","bytes":32,"sha256":"a233dcfb16602632ea8e244816c6fe26fab28b219059568e549364fa066fdb14","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":687078895,"container":"Assets/AddressableResources/Class/687078895/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/12345/Every.json","bytes":24,"sha256":"98993a0c3336525e95d55dcfcb794672261dfc1c7f476d6ac84f156780d5789d","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":12345,"container":"Assets/AddressableResources/Class/12345/Every.asset","name":"Thing"}
+{"path":"AddressableResources/A/B.assets/gameobject/Same.json","bytes":3,"sha256":"7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/A/B.prefab","name":"Same"}
+{"path":"AddressableResources/A/B.assets/gameobject/Same__dup2.json","bytes":3,"sha256":"3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/A/B.prefab","name":"Same"}
+{"path":"AddressableResources/A/B.assets/gameobject/SAME__dup3.json","bytes":5,"sha256":"8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/A/B.prefab","name":"SAME"}
+{"path":"AddressableResources/X.assets/gameobject/a_b_c__clone2.json","bytes":30,"sha256":"63060a43146bfdc9598975e9a23c579ab40602b1c004012332b0543057a48278","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/X.prefab","name":"a/b:c(Clone)(Clone)"}
+{"path":"AddressableResources/X.assets/gameobject/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn__truncated.json","bytes":311,"sha256":"175de10f0429239dd7eb04de1c4f23581737733dbcbc46cbdd52ce080e50091d","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/X.prefab","name":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"}
+{"path":"AddressableResources/Ui/日本語/Panel.assets/gameobject/100__1 名前.json","bytes":24,"sha256":"24d04e82db196a4a36db2c8e2faa2a3799a43b9522d0f4512ffb352fc9381ed6","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/Ui/日本語/Panel.prefab","name":"100%#1 名前"}
+{"path":"AddressableResources/Ui/home panel 2.json","bytes":25,"sha256":"faa2097d673ef51fbd44829910c85a821f2d7bbcb4df99db8e964c7f9b2fde0f","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/home panel 2.prefab","name":"Home_Panel-2"}
+{"path":"cri/sound/adv_voice_10436/voice_001.wav","bytes":9,"sha256":"b0870273c1bcae4c0a516b9fb1b74c21ebe5bcae3042f4ba0047672dca64aecd","content_type":"audio/wav","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+{"path":"cri/sound/adv_voice_10436/voice_001.cues.json","bytes":19,"sha256":"3ddad4882e563c73b8a18605a0f85bdd8415625a2e6921d05e5e001494a31bc4","content_type":"application/json","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"cri/sound/adv_voice_10436/spot_nagi_01.wav","bytes":9,"sha256":"85b62714b8bbfb551e9e1da3adbbdcf8d652d9d597ea23e4ae01867f2b0a0d8d","content_type":"audio/wav","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+{"path":"cri/sound/adv_voice_10436/IntroRandom.wav","bytes":9,"sha256":"85b62714b8bbfb551e9e1da3adbbdcf8d652d9d597ea23e4ae01867f2b0a0d8d","content_type":"audio/wav","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+{"path":"cri/sound/adv_voice_10436/spot_nagi_01.cues.json","bytes":42,"sha256":"710f0db0ac0bd3a2d0739592b426cbd667533030f687d5e474b195225c6c4e65","content_type":"application/json","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"cri/sound/adv_voice_10436/00002.adx","bytes":9,"sha256":"7b36b7cfafd5fd3c0f21e62662d83bce5090af1f9df683ccf3c0427f939e8d94","content_type":"application/octet-stream","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"acb_raw_waveform"}
+{"path":"cri/sound/adv_voice_10436/00002.cues.json","bytes":2,"sha256":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","content_type":"application/json","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"cri/sound/adv_voice_10436/00003.flac","bytes":10,"sha256":"ad1a8eb15c5b0caae48b5fba42c691bf57a293b669c494b98c2b1ede311c297d","content_type":"audio/flac","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"hca_flac"}
+{"path":"cri/sound/adv_voice_10436/00003.wav","bytes":9,"sha256":"fdbd0c93099b09b7cc0ea33a2aa2cfd3800aaeea59c4b08f7c1328fd61f6cded","content_type":"audio/wav","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+{"path":"cri/sound/adv_voice_10436/00003.cues.json","bytes":8,"sha256":"7ccfa1fbf3940e6f0c0375d87c0f9235a50514e14cb427bdfaf5077987b26ccf","content_type":"application/json","source":"cri_assets_cri/sound/adv_voice_10436_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"cri/video/adv/m_13_3/m_13_3/m_13_3.ivf","bytes":9,"sha256":"34bbcbc1167998f29da48d03c6802661ce5b727b5066753bec7629327a5520c5","content_type":"video/x-ivf","source":"cri_assets_cri/video/adv/m_13_3/m_13_3_0123456789abcdef0123456789abcdef","kind":"usm_video_stream"}
+{"path":"cri/video/adv/m_13_3/m_13_3/m_13_3.wav","bytes":9,"sha256":"85b62714b8bbfb551e9e1da3adbbdcf8d652d9d597ea23e4ae01867f2b0a0d8d","content_type":"audio/wav","source":"cri_assets_cri/video/adv/m_13_3/m_13_3_0123456789abcdef0123456789abcdef","kind":"adx_wav"}
+{"path":"cri/video/adv/m_13_3/m_13_3/m_13_3.mkv","bytes":9,"sha256":"adea38c60e9831c2dd2120e8d8799f058d07962cf283a1eb63a5addfe889460c","content_type":"video/x-matroska","source":"cri_assets_cri/video/adv/m_13_3/m_13_3_0123456789abcdef0123456789abcdef","kind":"usm_mkv"}
+{"path":"cri/video/adv/m_13_3/m_13_3/m_13_3.mp4","bytes":9,"sha256":"bdc80faa2d15ce597445f8d20746213504c108eec562fdd787940a48303ad538","content_type":"video/mp4","source":"cri_assets_cri/video/adv/m_13_3/m_13_3_0123456789abcdef0123456789abcdef","kind":"usm_mp4"}
+{"path":"cri/video/adv/m_13_3/m_13_3/m_13_3.usm.json","bytes":8,"sha256":"fa6623be2212f34ca22eba432d068428e545e99f87975d6f82261f8cb62f87fd","content_type":"application/json","source":"cri_assets_cri/video/adv/m_13_3/m_13_3_0123456789abcdef0123456789abcdef","kind":"usm_metadata_json"}
+{"path":"cri/video/adv/m_13_3/m_13_3/m_13_3.container-mask.json","bytes":19,"sha256":"d165ce1ded91b8658073055cd2fc84343e3c9a14d4aaebb00fe256301cdab9e8","content_type":"application/json","source":"cri_assets_cri/video/adv/m_13_3/m_13_3_0123456789abcdef0123456789abcdef","kind":"usm_masked_json"}
+{"path":"cri/video/alpha/alpha.m2v","bytes":15,"sha256":"af26e743baecff4dc13ff5429111cbab3d3b6dbed4be6e9bc1b5a98621405ab7","content_type":"video/mpeg","source":"cri_assets_cri/video/alpha_0123456789abcdef0123456789abcdef","kind":"usm_video_stream"}
+{"path":"cri/video/alpha/alpha.mkv","bytes":15,"sha256":"478d0e047d9ec5e9388cb583b21775498e8ae18de5fd669c48c08c155b7ec4c9","content_type":"video/x-matroska","source":"cri_assets_cri/video/alpha_0123456789abcdef0123456789abcdef","kind":"usm_mkv"}
+{"path":"cri/video/alpha/alpha.usm.json","bytes":14,"sha256":"864117ad168ac9085f899327a5b0db676f5a1a3e99792e1b54436cd9c5992913","content_type":"application/json","source":"cri_assets_cri/video/alpha_0123456789abcdef0123456789abcdef","kind":"usm_metadata_json"}
+{"path":"cri/video/alpha/alpha.alpha.m2v","bytes":15,"sha256":"250febe432c542ceea5d214d5f15faa0579ab1382bd4ea2be7b9e47e3c13de55","content_type":"video/mpeg","source":"cri_assets_cri/video/alpha_0123456789abcdef0123456789abcdef","kind":"usm_video_stream"}
+{"path":"cri/video/alpha/alpha.alpha.mkv","bytes":15,"sha256":"2201c7f23a7ba6043539da60fe1d2b95e141c743351dcbf2252151068b2bbc8d","content_type":"video/x-matroska","source":"cri_assets_cri/video/alpha_0123456789abcdef0123456789abcdef","kind":"usm_mkv"}
+{"path":"cri/video/alpha/alpha.alpha.usm.json","bytes":14,"sha256":"09f566b1d811c38c24393e7d19edb313026968573d2c37f47152dd293bcf0d63","content_type":"application/json","source":"cri_assets_cri/video/alpha_0123456789abcdef0123456789abcdef","kind":"usm_metadata_json"}
+{"path":"AddressableResources/Cri/Sound/LiveSe/set/default_flick.json","bytes":26,"sha256":"2a1facd4c3649dd1551cc22ac012df9fa66f5e9ef8fb3b4d5e97bf2ac7843b12","content_type":"application/json","source":"embedded.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Cri/Sound/LiveSe/set/default_flick.asset","name":"default_flick"}
+{"path":"AddressableResources/Cri/Sound/LiveSe/set/default_flick/default_flick.wav","bytes":37,"sha256":"c23feec2a128fa438afea8ce2388c3d14c7216879b3eee544766294b6eebf393","content_type":"audio/wav","source":"embedded.bundle","kind":"hca_wav","class_id":114,"container":"Assets/AddressableResources/Cri/Sound/LiveSe/set/default_flick.asset","name":"default_flick"}
+{"path":"AddressableResources/Cri/Sound/LiveSe/set/default_flick/Second.wav","bytes":37,"sha256":"c23feec2a128fa438afea8ce2388c3d14c7216879b3eee544766294b6eebf393","content_type":"audio/wav","source":"embedded.bundle","kind":"hca_wav","class_id":114,"container":"Assets/AddressableResources/Cri/Sound/LiveSe/set/default_flick.asset","name":"default_flick"}
+{"path":"AddressableResources/Cri/Sound/LiveSe/set/default_flick/default_flick.cues.json","bytes":38,"sha256":"4a23c7a9cd02fecbce341302423870f72b9aa6bb3fc0ce9b2bd02e82d913479b","content_type":"application/json","source":"embedded.bundle","kind":"cue_metadata","class_id":114,"container":"Assets/AddressableResources/Cri/Sound/LiveSe/set/default_flick.asset","name":"default_flick"}
+{"path":"AddressableResources/Cri/Sound/MusicScore/a_song.assets/text_asset/A_Song-002.bytes","bytes":23,"sha256":"966253c948692f0b0381f7ee26de41e1211ca81e229aeb6f3cd4e1f42fff2335","content_type":"application/octet-stream","source":"embedded.bundle","kind":"text_bytes","class_id":49,"container":"Assets/AddressableResources/Cri/Sound/MusicScore/a_song.asset","name":"A_Song-002"}
+{"path":"AddressableResources/Cri/Sound/MusicScore/a_song.assets/text_asset/A_Song-003.bytes","bytes":23,"sha256":"73b81dac7a1c462f22c4b4745a3afbf09ae3775985b4b7e6be9e448cc1b06cbc","content_type":"application/octet-stream","source":"embedded.bundle","kind":"text_bytes","class_id":49,"container":"Assets/AddressableResources/Cri/Sound/MusicScore/a_song.asset","name":"A_Song-003"}
+{"path":"AddressableResources/Fx/Clouds.assets/texture2d_array/Clouds/layer_0000.png","bytes":5,"sha256":"dac1d7cfa95021764849fd102524e141488c5e3a90f861dbb5a12d9ac8584f85","content_type":"image/png","source":"embedded.bundle","kind":"image_png","class_id":187,"container":"Assets/AddressableResources/Fx/Clouds.asset","name":"Clouds"}
+{"path":"AddressableResources/Fx/Clouds.assets/texture2d_array/Clouds/layer_0001.png","bytes":5,"sha256":"dac1d7cfa95021764849fd102524e141488c5e3a90f861dbb5a12d9ac8584f85","content_type":"image/png","source":"embedded.bundle","kind":"image_png","class_id":187,"container":"Assets/AddressableResources/Fx/Clouds.asset","name":"Clouds"}
+{"path":"AddressableResources/Timeline/Opening.json","bytes":31,"sha256":"0c86411a2ad113ff986d59a4d01c4a3120f14331e9c1454da6ac1b08cf98ecc3","content_type":"application/json","source":"embedded.bundle","kind":"playable_json","class_id":114,"container":"Assets/AddressableResources/Timeline/Opening.playable","name":"Director"}
+{"path":"raw/opaque_0123456789abcdef0123456789abcdef.bundle/opaque_0123456789abcdef0123456789abcdef.bundle.opaque_0123456789abcdef0123456789abcdef.bundle","bytes":6,"sha256":"6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d","content_type":"application/octet-stream","source":"raw/opaque_0123456789abcdef0123456789abcdef.bundle","kind":"raw_bundle"}
+=== published/assets/_sirius/version.json
+{
+  "schema_version": 1,
+  "layout": "stable",
+  "region": "jp",
+  "publication_id": "<UUID 2>",
+  "files": 120,
+  "bytes": 2448,
+  "uploaded": 120,
+  "unchanged": 0,
+  "pruned": 0,
+  "deduplicated": 1,
+  "renamed": 2,
+  "completed_at": "<TIME>+00:00",
+  "verification": {
+    "schema_version": 1,
+    "region": "jp",
+    "resources_verified": 9,
+    "files_verified": 119,
+    "bytes_verified": 2405,
+    "full_catalog": true,
+    "full_export": true,
+    "summary_sha256": "5c4e3e9498e85cf1ff2c08a2db6f4db72a0974583b5d4612939139aeb0dcbada",
+    "journal_sha256": "8e751112b95d16e6d11d1f76e0607aabf0a086393565d8c0d0febc5311058ef2"
+  }
+}
+(no newline at the end)
+=== files in published
+assets/AddressableResources/A/B.assets/gameobject/SAME__dup3.json 5 8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f
+assets/AddressableResources/A/B.assets/gameobject/Same.json 3 7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed
+assets/AddressableResources/A/B.assets/gameobject/Same__dup2.json 3 3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3
+assets/AddressableResources/Adv/Chat/Data/003_rana/data/back.assets/sprite/back.png 16 296e241b77109eac690d5de2c116c152cd3edc12ca0e2b259e31fd9c65d5f606
+assets/AddressableResources/Adv/Chat/Data/003_rana/data/back.png 15 d0a91ebfd961cc2b706e3228def53cc2ee46b94d589c89d29f6478f70319cc75
+assets/AddressableResources/Class/1/Every.assets/gameobject/Thing.json 16 0f7bccf1daf8e63d00a89807e7dc2ef1860723ffd165e3778f12fe6c659bf1f9
+assets/AddressableResources/Class/102/Every.assets/text_mesh/Thing.json 20 7efa517c4c972716780a4cb15ef88342fa8724c0fbc9c8d7deb0af1e2258e423
+assets/AddressableResources/Class/108/Every.assets/light/Thing.json 20 4d6899511a90fb9273630bea5131aa06f5c1901c0c1305b77ec81e7cf3ac762d
+assets/AddressableResources/Class/111/Every.assets/animation/Thing.json 20 2999052c82e06673b05dc31cb4d778aa4d7954c5fac9f87f116eb4a75efbc1c0
+assets/AddressableResources/Class/114/Every.assets/monobehaviour/Thing.json 20 3f61c2e0701da9a3dfca63769360499ebc7660d23a8cfb637f89326fe22328dc
+assets/AddressableResources/Class/115/Every.assets/monoscript/Thing.json 20 898ce99a45270e5aa6e67436ae6d91fcab30b3ba4c80b1efa9ad1193ee0f4d33
+assets/AddressableResources/Class/117/Every.assets/texture3d/Thing.json 20 7604cd314961adc600a18b86db5b12a14e28e38aee443ff73ec14aa5b254a402
+assets/AddressableResources/Class/120/Every.assets/line_renderer/Thing.json 20 92d6d94f96a9bf5a3349282e59db6b85298e7f267dfc2d2aef421a226c03a55d
+assets/AddressableResources/Class/12345/Every.json 24 98993a0c3336525e95d55dcfcb794672261dfc1c7f476d6ac84f156780d5789d
+assets/AddressableResources/Class/128/Thing.json 20 bffb2c477ba1452399b0f4b8ebe93dca2902044ca726bf1124142ea18bde1105
+assets/AddressableResources/Class/135/Every.assets/sphere_collider/Thing.json 20 94b932f911082686f314a1ad02d632c3cacad686f657c5686fc696798b1f9089
+assets/AddressableResources/Class/136/Every.assets/capsule_collider/Thing.json 20 800f0a087a7e47768960e1ccccac168d95c01ba6315850f0b8c07317dc58f23b
+assets/AddressableResources/Class/137/Every.assets/skinned_mesh_renderer/Thing.json 20 236c9a3ca810f2984de2c2e4ae2931086cafe4f1fbe7a77b161a4f74e01e4ee8
+assets/AddressableResources/Class/142/Every.assets/asset_bundle/Thing.json 20 5f302c3b38e87b2f80e651962202bd3923f3d937018adf414549951d6a24acb2
+assets/AddressableResources/Class/152/Every.json 20 d599d3df3482fe46fafa2e3c854a9056850f48ad12da04382a68e5a57f440fc6
+assets/AddressableResources/Class/187/Every.assets/texture2d_array/Thing.json 20 fe5ba903a0ba46a3f3bae5d2324135767ba51c3f5b506797d459b9b2eff1af58
+assets/AddressableResources/Class/198/Every.assets/particle_system/Thing.json 20 512e62561e0e98b3a7a5141e69751e8d852c3a2ccee86180afb8e9ed713f7254
+assets/AddressableResources/Class/199/Every.assets/particle_system_renderer/Thing.json 20 a92c388a1cc7e615876dd78971a772232b3f627f3a026b54d4ad5330f7c6efa3
+assets/AddressableResources/Class/2/Every.assets/component/Thing.json 16 bf5e6ac364c463ab9e96bcd99d1e2e584333bb4d6077bcbadc86c6abd40339f2
+assets/AddressableResources/Class/20/Every.assets/camera/Thing.json 18 4c57353c4fadad1da176efc477ec414341e113d93f8b05a4bda1923dde709138
+assets/AddressableResources/Class/205/Every.assets/lod_group/Thing.json 20 3d9d4dbd16160d9a224abaaa7ed2cb1e5f233ec8ad98d5943627242421226514
+assets/AddressableResources/Class/21/Every.assets/material/Thing.json 18 53f5f8292bcf5ba9c97f448bd874c95ecd93c25dd6bcc31d8f0dc32551c385ea
+assets/AddressableResources/Class/210/Every.assets/sorting_group/Thing.json 20 6bddb8490328e524cc8093031c691366325145380542ad5e1284b90cba51c0d2
+assets/AddressableResources/Class/212/Every.assets/sprite_renderer/Thing.json 20 93bd2c63ff9d30d7e7515462551c261cb9a3dcdf25b0c1831ee1968d53cdcaf0
+assets/AddressableResources/Class/213/Every.assets/sprite/Thing.json 20 80cd60c308721b90372a74ea6af12ceeca6e80acb4f5dfaebfc049ca21afcc74
+assets/AddressableResources/Class/221/Every.assets/animator_override_controller/Thing.json 20 ee354dfd40c757d049dfe1b2e235a3a6a0a01bf07ee1f5cfe72d80f28c9d982e
+assets/AddressableResources/Class/222/Every.assets/canvas_renderer/Thing.json 20 2ea6eb9824f1f552079db4c53742d1f8ac4eccd7040e72c3420554cef130aced
+assets/AddressableResources/Class/223/Every.assets/canvas/Thing.json 20 e0207df5d463255b27b8985efba83716d15627197fea25779d0e5df60bede4a2
+assets/AddressableResources/Class/224/Every.assets/recttransform/Thing.json 20 144b2edc92cc0818e86b3e675cec35cfc4c9450590b0e4798cb7abb1a35e61fa
+assets/AddressableResources/Class/225/Every.assets/canvas_group/Thing.json 20 3e8662b5f1e0bc7264ad569c5dd27b16f3ae2bc1aa5fa3ebc3f06ee0142e70b1
+assets/AddressableResources/Class/23/Every.assets/mesh_renderer/Thing.json 18 3445c962b8fda2dddb43ff5e36a14d902baf196301cbe122decccbf8e95d5708
+assets/AddressableResources/Class/25/Every.assets/renderer/Thing.json 18 81f56b6411bef3489dcd21646f159454e842f69669f86007177c4b30ac67be8f
+assets/AddressableResources/Class/28/Every.assets/texture2d/Thing.json 18 4e902b9834e99ebcc7a32043e1935b07e77117381ebae7ced856b4d8d1dbe357
+assets/AddressableResources/Class/290/Every.assets/asset_bundle_manifest/Thing.json 20 7b3c364aa1fd96ac672cd8e90b7b3adc708f65d335c1df7078f8fee4b971d906
+assets/AddressableResources/Class/320/Every.assets/playable_director/Thing.json 20 bbd017fdd150dab03a824de4955ecdd5a06b2708f09d254a1bb199f3fca61204
+assets/AddressableResources/Class/328/Every.assets/video_player/Thing.json 20 66af27e01a5feb439a469af72e78c26737b99e7562baee118c46b487ba5cca2b
+assets/AddressableResources/Class/329/Every.json 20 352e6764f6c71f5d15579aa9d580778af91a5900edd058f568a087c0806d1450
+assets/AddressableResources/Class/33/Every.assets/mesh_filter/Thing.json 18 9636f5f8798fdbf6e971844e8d1bd92352b92e89362c364477affc4786647448
+assets/AddressableResources/Class/331/Every.assets/sprite_mask/Thing.json 20 d3e424fe24196d4528727721cc51d37e4c6757df0a651f7aed8662a10e5f7ef0
+assets/AddressableResources/Class/4/Every.assets/transform/Thing.json 16 9d20d89e7aa180c2a2114e87b4fee30ea2ddc9ea75bf72b17f869de23d45dc10
+assets/AddressableResources/Class/43/Every.assets/mesh/Thing.json 18 b005bcce982a3c5c01f06356edf9c0a5e76fe43bc0dc799ca43ce6d95f272f13
+assets/AddressableResources/Class/48/Every.assets/shader/Thing.json 18 5e55732b3621e0341de5c4b17d8ae07cd806ba16e156548a46545dfdd154284a
+assets/AddressableResources/Class/49/Every.assets/text_asset/Thing.json 18 a344fe0c4294106e3075b65f924303e6b1246b0cbe93de377e613a6001622662
+assets/AddressableResources/Class/50/Every.assets/rigidbody2_d/Thing.json 18 839670113cef61131ad4845c33932d33ba810368cc39609d6d41387fcf59ce0e
+assets/AddressableResources/Class/54/Every.assets/rigidbody/Thing.json 18 a8ef938c18a707f3b99d924795125703359de02ad9feb7fb50c1b136d00bad17
+assets/AddressableResources/Class/56/Every.assets/collider/Thing.json 18 cc7624aa4963861fb92a3812ea14801ab4bc0668e95c35adbc429a6b4cdd761e
+assets/AddressableResources/Class/61/Every.assets/box_collider2_d/Thing.json 18 c6f77f8012b51d0aa710c53df396ae9820fde07d7385ce58318828ac60ba3539
+assets/AddressableResources/Class/64/Every.assets/mesh_collider/Thing.json 18 bed4aedcba83cd5112b876b49682c86ae96e87256ee556c595bfc02571beb726
+assets/AddressableResources/Class/65/Every.assets/box_collider/Thing.json 18 8e2fad5120eced0105000ce493779535b59c7ee5823b4068ff2134f1be25b4d9
+assets/AddressableResources/Class/687078895/Every.json 32 a233dcfb16602632ea8e244816c6fe26fab28b219059568e549364fa066fdb14
+assets/AddressableResources/Class/74/Every.assets/animation_clip/Thing.json 18 a025c8a1806f1bb91dbe54cf5cca6864eae8b73b2689bd5d420e5fa3601e7e67
+assets/AddressableResources/Class/8/Every.assets/behaviour/Thing.json 16 1228ec4ac3e5e3ff93b05d9b185a64cfae359242bc5b04de5f4fa7530201dc11
+assets/AddressableResources/Class/81/Every.assets/audio_listener/Thing.json 18 bc98ba798f253ebc7109a72afefc4ecd7711126daffa99b38c2aca235008b4f3
+assets/AddressableResources/Class/82/Every.assets/audio_source/Thing.json 18 6f9c37e71207d65a279d7bcb93fcb703cd022b31a7ce750eb6be042f2ce8b20c
+assets/AddressableResources/Class/83/Every.json 18 59b75587d97c4f47e436cabbcff1637cd37a016465a866f5973da27a545bc25c
+assets/AddressableResources/Class/84/Every.assets/render_texture/Thing.json 18 7f5d1d1058b41669bf45a78fff9430b741bab5f8fc3205acbb9b561023f9d1d1
+assets/AddressableResources/Class/89/Every.assets/cubemap/Thing.json 18 88ac2f69d675e806af1142200fabd347c27ba9f43fa2ad59e6af7ff63ddca065
+assets/AddressableResources/Class/90/Every.assets/avatar/Thing.json 18 93e3f859920ef819c439dbe9ca3f92c96f6dad7e269013ecfc5eb2cef576b93e
+assets/AddressableResources/Class/91/Every.assets/animator_controller/Thing.json 18 3b1ce6557decc04845b418ab49075cc2e1102cdf0b1f143296274565082b91a5
+assets/AddressableResources/Class/95/Every.assets/animator/Thing.json 18 13e3e990b6df499480a7adad531d3bf8482804c456acb4b99610cf07923e3dd9
+assets/AddressableResources/Class/96/Every.assets/trail_renderer/Thing.json 18 2b957e961d6bd4a038f348aa54a8590f6f09136c99ed56f92d5e2fee1740b6cb
+assets/AddressableResources/Cri/Sound/LiveSe/set/default_flick.json 26 2a1facd4c3649dd1551cc22ac012df9fa66f5e9ef8fb3b4d5e97bf2ac7843b12
+assets/AddressableResources/Cri/Sound/LiveSe/set/default_flick/Second.wav 37 c23feec2a128fa438afea8ce2388c3d14c7216879b3eee544766294b6eebf393
+assets/AddressableResources/Cri/Sound/LiveSe/set/default_flick/default_flick.cues.json 38 4a23c7a9cd02fecbce341302423870f72b9aa6bb3fc0ce9b2bd02e82d913479b
+assets/AddressableResources/Cri/Sound/LiveSe/set/default_flick/default_flick.wav 37 c23feec2a128fa438afea8ce2388c3d14c7216879b3eee544766294b6eebf393
+assets/AddressableResources/Cri/Sound/MusicScore/a_song.assets/text_asset/A_Song-002.bytes 23 966253c948692f0b0381f7ee26de41e1211ca81e229aeb6f3cd4e1f42fff2335
+assets/AddressableResources/Cri/Sound/MusicScore/a_song.assets/text_asset/A_Song-003.bytes 23 73b81dac7a1c462f22c4b4745a3afbf09ae3775985b4b7e6be9e448cc1b06cbc
+assets/AddressableResources/Font/Round Font.ttf 22 437b97c59636aececfc36bb964f12a786d44f5d157d4914b9c7af33d055d6ec3
+assets/AddressableResources/Font/round.assets/material/Round Font Material.json 31 6de4fcfd0aaf5450b6d2307eab9cbb4ddd93f91d9e7cf09747b3f4883c27bcb2
+assets/AddressableResources/Fx/Clouds.assets/texture2d_array/Clouds/layer_0000.png 5 dac1d7cfa95021764849fd102524e141488c5e3a90f861dbb5a12d9ac8584f85
+assets/AddressableResources/Fx/Clouds.assets/texture2d_array/Clouds/layer_0001.png 5 dac1d7cfa95021764849fd102524e141488c5e3a90f861dbb5a12d9ac8584f85
+assets/AddressableResources/Fx/Glow.assets/shader/Custom_Glow.shader 25 ac36d71cbb814b86ac7be3b6f0f8faf03ac858d9393cfef02ae1751fe2a4ac0b
+assets/AddressableResources/Model/Body.assets/mesh/Body.obj 15 d9fd4728d1b6476a7a099e73e829c5d6c6045299a6754af5280399372c420184
+assets/AddressableResources/Sound/x.acb 14 0b07bee72ad22dcdb13cf28116dad0f28de67099472dd1f49faff1ca937f6912
+assets/AddressableResources/Story/story.txt 18 c4ce03937e9fc4fcf4d506aea0ca36de2ee4e109ea123df1387eda03df33246e
+assets/AddressableResources/Timeline/Opening.json 31 0c86411a2ad113ff986d59a4d01c4a3120f14331e9c1454da6ac1b08cf98ecc3
+assets/AddressableResources/UI/Home/HomeButton.assets/gameobject/HomeButton.json 21 6f179939ee3e5375348f76a638a58d264e450331dfb0022a2bd1862c69fbeb87
+assets/AddressableResources/UI/Home/HomeButton.assets/monobehaviour/MonoBehaviour_0.json 17 c7f046c4cef46c61350ca44de034d8cbb8dad766e13d34e33dcb6fbb0acadded
+assets/AddressableResources/UI/Home/HomeButton.assets/monobehaviour/MonoBehaviour_1.json 17 a12f4e2d0d49f9056c0cde1777f2b551f7a1ad5263a537c1e7946e2ff7e895c6
+assets/AddressableResources/UI/Home/HomeButton.assets/recttransform/RectTransform_0.json 17 fc9ecedd5ff490b347fa965892d0d3221a8b138a92cfa0b8a86fc406cbd4b48b
+assets/AddressableResources/UI/Home/HomeButton.assets/transform/Transform_0.json 15 ccbd589ae421621172fef7dfcc8e26c6c8a1ae83ea9b25537a29f31f4443019d
+assets/AddressableResources/UI/Home/HomeButton.json 23 e3fd6044162bfa8de688c76c0c000efe44d9c536e3ededa389c8c6f8b8097a8a
+assets/AddressableResources/Ui/Atlas.assets/texture2d/btn_a.png 16 4349d67ab63809c46bac166cf16cc7999b5336c034de8e05cba5674e47602ece
+assets/AddressableResources/Ui/Atlas.assets/texture2d/btn_b.png 16 953313942879949fa244b3893dca71ccc258276875831f44ad98f789f880c015
+assets/AddressableResources/Ui/home panel 2.json 25 faa2097d673ef51fbd44829910c85a821f2d7bbcb4df99db8e964c7f9b2fde0f
+assets/AddressableResources/Ui/日本語/Panel.assets/gameobject/100__1 名前.json 24 24d04e82db196a4a36db2c8e2faa2a3799a43b9522d0f4512ffb352fc9381ed6
+assets/AddressableResources/X.assets/gameobject/a_b_c__clone2.json 30 63060a43146bfdc9598975e9a23c579ab40602b1c004012332b0543057a48278
+assets/AddressableResources/X.assets/gameobject/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn__truncated.json 311 175de10f0429239dd7eb04de1c4f23581737733dbcbc46cbdd52ce080e50091d
+assets/_bundles/adv_bundle/asset_bundle/x.bundle.json 21 b239b9fe4f4f6b785b420f6b80aae7dcc8407b98a61d6444e4348ea5c98fd66d
+assets/_bundles/atlas/class_id12345/ClassID12345_0.json 20 9199d3236d06769a443cd5fddadbdbae73c201feb41e3da2a41c2547eb4d6e1f
+assets/_bundles/atlas/monobehaviour/MonoBehaviour_0.json 14 b21e1d5f4d51114ed78f66e4a573136560bb6ae6f9ad049cb6b74842b798ad55
+assets/_sirius/files.jsonl 39547 1296a9679c0d7dbf6e4fb99a4960c5f0f645a9a9fed07896f276e36a996a6914
+assets/_sirius/summary.json 876 5c4e3e9498e85cf1ff2c08a2db6f4db72a0974583b5d4612939139aeb0dcbada
+assets/_sirius/version.json
+assets/com.x/Pkg.json 16 81d22610d3a6ab1acf4d1fac51c8952016ad4b128f173f1feab0ea8cfcb4000d
+assets/cri/sound/adv_voice_10436/00002.adx 9 7b36b7cfafd5fd3c0f21e62662d83bce5090af1f9df683ccf3c0427f939e8d94
+assets/cri/sound/adv_voice_10436/00002.cues.json 2 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+assets/cri/sound/adv_voice_10436/00003.cues.json 8 7ccfa1fbf3940e6f0c0375d87c0f9235a50514e14cb427bdfaf5077987b26ccf
+assets/cri/sound/adv_voice_10436/00003.flac 10 ad1a8eb15c5b0caae48b5fba42c691bf57a293b669c494b98c2b1ede311c297d
+assets/cri/sound/adv_voice_10436/00003.wav 9 fdbd0c93099b09b7cc0ea33a2aa2cfd3800aaeea59c4b08f7c1328fd61f6cded
+assets/cri/sound/adv_voice_10436/IntroRandom.wav 9 85b62714b8bbfb551e9e1da3adbbdcf8d652d9d597ea23e4ae01867f2b0a0d8d
+assets/cri/sound/adv_voice_10436/spot_nagi_01.cues.json 42 710f0db0ac0bd3a2d0739592b426cbd667533030f687d5e474b195225c6c4e65
+assets/cri/sound/adv_voice_10436/spot_nagi_01.wav 9 85b62714b8bbfb551e9e1da3adbbdcf8d652d9d597ea23e4ae01867f2b0a0d8d
+assets/cri/sound/adv_voice_10436/voice_001.cues.json 19 3ddad4882e563c73b8a18605a0f85bdd8415625a2e6921d05e5e001494a31bc4
+assets/cri/sound/adv_voice_10436/voice_001.wav 9 b0870273c1bcae4c0a516b9fb1b74c21ebe5bcae3042f4ba0047672dca64aecd
+assets/cri/video/adv/m_13_3/m_13_3/m_13_3.container-mask.json 19 d165ce1ded91b8658073055cd2fc84343e3c9a14d4aaebb00fe256301cdab9e8
+assets/cri/video/adv/m_13_3/m_13_3/m_13_3.ivf 9 34bbcbc1167998f29da48d03c6802661ce5b727b5066753bec7629327a5520c5
+assets/cri/video/adv/m_13_3/m_13_3/m_13_3.mkv 9 adea38c60e9831c2dd2120e8d8799f058d07962cf283a1eb63a5addfe889460c
+assets/cri/video/adv/m_13_3/m_13_3/m_13_3.mp4 9 bdc80faa2d15ce597445f8d20746213504c108eec562fdd787940a48303ad538
+assets/cri/video/adv/m_13_3/m_13_3/m_13_3.usm.json 8 fa6623be2212f34ca22eba432d068428e545e99f87975d6f82261f8cb62f87fd
+assets/cri/video/adv/m_13_3/m_13_3/m_13_3.wav 9 85b62714b8bbfb551e9e1da3adbbdcf8d652d9d597ea23e4ae01867f2b0a0d8d
+assets/cri/video/alpha/alpha.alpha.m2v 15 250febe432c542ceea5d214d5f15faa0579ab1382bd4ea2be7b9e47e3c13de55
+assets/cri/video/alpha/alpha.alpha.mkv 15 2201c7f23a7ba6043539da60fe1d2b95e141c743351dcbf2252151068b2bbc8d
+assets/cri/video/alpha/alpha.alpha.usm.json 14 09f566b1d811c38c24393e7d19edb313026968573d2c37f47152dd293bcf0d63
+assets/cri/video/alpha/alpha.m2v 15 af26e743baecff4dc13ff5429111cbab3d3b6dbed4be6e9bc1b5a98621405ab7
+assets/cri/video/alpha/alpha.mkv 15 478d0e047d9ec5e9388cb583b21775498e8ae18de5fd669c48c08c155b7ec4c9
+assets/cri/video/alpha/alpha.usm.json 14 864117ad168ac9085f899327a5b0db676f5a1a3e99792e1b54436cd9c5992913
+assets/raw/opaque_0123456789abcdef0123456789abcdef.bundle/opaque_0123456789abcdef0123456789abcdef.bundle.opaque_0123456789abcdef0123456789abcdef.bundle 6 6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d

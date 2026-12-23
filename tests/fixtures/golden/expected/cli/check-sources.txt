@@ -1,0 +1,63 @@
+=== SIRIUS_ASSET_CONFIG_PATH
+=== sirius-asset-updater check
+exit code 0
+=== stdout
+{
+  "ready": true,
+  "missing_env": [],
+  "invalid_fields": [],
+  "refresh_enabled": true,
+  "assets_enabled": true,
+  "decryption_enabled": false
+}
+=== overrides of a value and a section
+=== sirius-asset-updater check
+exit code 0
+=== stdout
+{
+  "ready": true,
+  "missing_env": [],
+  "invalid_fields": [],
+  "refresh_enabled": false,
+  "assets_enabled": false,
+  "decryption_enabled": false
+}
+=== override outside the accepted range
+=== sirius-asset-updater check
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_config","message":"Sirius asset command failed"}
+=== stderr
+invalid configuration
+=== path and URI together
+=== sirius-asset-updater check
+exit code 1
+=== stderr
+invalid configuration
+=== URI without a source
+=== sirius-asset-updater check
+exit code 1
+=== stderr
+invalid configuration
+=== remote source
+=== sirius-asset-updater check
+exit code 0
+=== stdout
+{
+  "ready": true,
+  "missing_env": [],
+  "invalid_fields": [],
+  "refresh_enabled": false,
+  "assets_enabled": true,
+  "decryption_enabled": false
+}
+=== absent remote object
+=== sirius-asset-updater check
+exit code 1
+=== stderr
+remote configuration source is unavailable
+=== source without a URI
+=== sirius-asset-updater check
+exit code 1
+=== stderr
+invalid configuration

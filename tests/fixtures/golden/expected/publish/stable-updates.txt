@@ -1,0 +1,415 @@
+=== first release
+=== sirius-asset-updater publish publish.yaml
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "id": "<UUID 1>",
+  "region": "jp",
+  "files": 5,
+  "bytes": 35,
+  "providers": [
+    {
+      "name": "local",
+      "prefix": "game/jp",
+      "layout": "stable",
+      "stable": {
+        "files": 5,
+        "uploaded": 5,
+        "unchanged": 0,
+        "pruned": 0,
+        "deduplicated": 0,
+        "renamed": 0,
+        "failed_resources": 0,
+        "carried_forward": 0
+      }
+    }
+  ],
+  "local_removed": false
+}
+=== files in published
+game/jp/_sirius/files.jsonl 1316 3fec29480df3920ee2e04c72877a1f37ceb2c10fc10c1851136d2bef6f506e36
+game/jp/_sirius/summary.json 576 302042bf90ace6138fe924c169c0687708d97f5cb3441e8810e19b406b264c6f
+game/jp/_sirius/version.json
+game/jp/cri/sound/voice/hello.cues.json 15 c0e15778cdec5c98f9c4815bed14db5afb221a37a06ae3c0e20469b67c8e8ea8
+game/jp/cri/sound/voice/hello.wav 5 c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a
+game/jp/ui/old.json 3 cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4
+game/jp/ui/panel.png 5 320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5
+game/jp/ui/theme.json 7 060144c814d47387532143db0cf342d9484710d577aebe710aea69d69fcc8b70
+=== published/game/jp/_sirius/files.jsonl
+{"path":"ui/panel.png","bytes":5,"sha256":"320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5","content_type":"image/png","source":"panel.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Panel.prefab","name":"Panel"}
+{"path":"ui/theme.json","bytes":7,"sha256":"060144c814d47387532143db0cf342d9484710d577aebe710aea69d69fcc8b70","content_type":"application/json","source":"panel.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Theme.asset","name":"Theme"}
+{"path":"cri/sound/voice/hello.wav","bytes":5,"sha256":"c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a","content_type":"audio/wav","source":"cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+{"path":"cri/sound/voice/hello.cues.json","bytes":15,"sha256":"c0e15778cdec5c98f9c4815bed14db5afb221a37a06ae3c0e20469b67c8e8ea8","content_type":"application/json","source":"cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"ui/old.json","bytes":3,"sha256":"cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4","content_type":"application/json","source":"retired.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Old.asset","name":"Old"}
+=== published/game/jp/_sirius/version.json
+{
+  "schema_version": 1,
+  "layout": "stable",
+  "region": "jp",
+  "publication_id": "<UUID 1>",
+  "files": 5,
+  "bytes": 35,
+  "uploaded": 5,
+  "unchanged": 0,
+  "pruned": 0,
+  "deduplicated": 0,
+  "renamed": 0,
+  "completed_at": "<TIME>+00:00",
+  "verification": {
+    "schema_version": 1,
+    "region": "jp",
+    "resources_verified": 3,
+    "files_verified": 5,
+    "bytes_verified": 35,
+    "full_catalog": true,
+    "full_export": true,
+    "summary_sha256": "302042bf90ace6138fe924c169c0687708d97f5cb3441e8810e19b406b264c6f",
+    "journal_sha256": "62addd84c7d44edce4735f82387d2dc18377454e766187d0c2ceb47b4e5b7284"
+  }
+}
+(no newline at the end)
+=== the same release again
+=== sirius-asset-updater publish publish.yaml
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "id": "<UUID 2>",
+  "region": "jp",
+  "files": 5,
+  "bytes": 35,
+  "providers": [
+    {
+      "name": "local",
+      "prefix": "game/jp",
+      "layout": "stable",
+      "stable": {
+        "files": 5,
+        "uploaded": 0,
+        "unchanged": 5,
+        "pruned": 0,
+        "deduplicated": 0,
+        "renamed": 0,
+        "failed_resources": 0,
+        "carried_forward": 0
+      }
+    }
+  ],
+  "local_removed": false
+}
+=== files in published
+game/jp/_sirius/files.jsonl 1316 3fec29480df3920ee2e04c72877a1f37ceb2c10fc10c1851136d2bef6f506e36
+game/jp/_sirius/summary.json 576 302042bf90ace6138fe924c169c0687708d97f5cb3441e8810e19b406b264c6f
+game/jp/_sirius/version.json
+game/jp/cri/sound/voice/hello.cues.json 15 c0e15778cdec5c98f9c4815bed14db5afb221a37a06ae3c0e20469b67c8e8ea8
+game/jp/cri/sound/voice/hello.wav 5 c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a
+game/jp/ui/old.json 3 cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4
+game/jp/ui/panel.png 5 320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5
+game/jp/ui/theme.json 7 060144c814d47387532143db0cf342d9484710d577aebe710aea69d69fcc8b70
+=== published/game/jp/_sirius/files.jsonl
+{"path":"ui/panel.png","bytes":5,"sha256":"320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5","content_type":"image/png","source":"panel.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Panel.prefab","name":"Panel"}
+{"path":"ui/theme.json","bytes":7,"sha256":"060144c814d47387532143db0cf342d9484710d577aebe710aea69d69fcc8b70","content_type":"application/json","source":"panel.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Theme.asset","name":"Theme"}
+{"path":"cri/sound/voice/hello.wav","bytes":5,"sha256":"c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a","content_type":"audio/wav","source":"cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+{"path":"cri/sound/voice/hello.cues.json","bytes":15,"sha256":"c0e15778cdec5c98f9c4815bed14db5afb221a37a06ae3c0e20469b67c8e8ea8","content_type":"application/json","source":"cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"ui/old.json","bytes":3,"sha256":"cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4","content_type":"application/json","source":"retired.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Old.asset","name":"Old"}
+=== published/game/jp/_sirius/version.json
+{
+  "schema_version": 1,
+  "layout": "stable",
+  "region": "jp",
+  "publication_id": "<UUID 2>",
+  "files": 5,
+  "bytes": 35,
+  "uploaded": 0,
+  "unchanged": 5,
+  "pruned": 0,
+  "deduplicated": 0,
+  "renamed": 0,
+  "completed_at": "<TIME>+00:00",
+  "verification": {
+    "schema_version": 1,
+    "region": "jp",
+    "resources_verified": 3,
+    "files_verified": 5,
+    "bytes_verified": 35,
+    "full_catalog": true,
+    "full_export": true,
+    "summary_sha256": "302042bf90ace6138fe924c169c0687708d97f5cb3441e8810e19b406b264c6f",
+    "journal_sha256": "62addd84c7d44edce4735f82387d2dc18377454e766187d0c2ceb47b4e5b7284"
+  }
+}
+(no newline at the end)
+=== failed resource without an allowance
+=== sirius-asset-updater publish publish.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"verification_failed","message":"Sirius asset command failed"}
+=== stderr
+published output failed offline integrity verification
+=== files in published
+game/jp/_sirius/files.jsonl 1316 3fec29480df3920ee2e04c72877a1f37ceb2c10fc10c1851136d2bef6f506e36
+game/jp/_sirius/summary.json 576 302042bf90ace6138fe924c169c0687708d97f5cb3441e8810e19b406b264c6f
+game/jp/_sirius/version.json
+game/jp/cri/sound/voice/hello.cues.json 15 c0e15778cdec5c98f9c4815bed14db5afb221a37a06ae3c0e20469b67c8e8ea8
+game/jp/cri/sound/voice/hello.wav 5 c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a
+game/jp/ui/old.json 3 cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4
+game/jp/ui/panel.png 5 320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5
+game/jp/ui/theme.json 7 060144c814d47387532143db0cf342d9484710d577aebe710aea69d69fcc8b70
+=== published/game/jp/_sirius/files.jsonl
+{"path":"ui/panel.png","bytes":5,"sha256":"320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5","content_type":"image/png","source":"panel.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Panel.prefab","name":"Panel"}
+{"path":"ui/theme.json","bytes":7,"sha256":"060144c814d47387532143db0cf342d9484710d577aebe710aea69d69fcc8b70","content_type":"application/json","source":"panel.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Theme.asset","name":"Theme"}
+{"path":"cri/sound/voice/hello.wav","bytes":5,"sha256":"c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a","content_type":"audio/wav","source":"cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+{"path":"cri/sound/voice/hello.cues.json","bytes":15,"sha256":"c0e15778cdec5c98f9c4815bed14db5afb221a37a06ae3c0e20469b67c8e8ea8","content_type":"application/json","source":"cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"ui/old.json","bytes":3,"sha256":"cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4","content_type":"application/json","source":"retired.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Old.asset","name":"Old"}
+=== published/game/jp/_sirius/version.json
+{
+  "schema_version": 1,
+  "layout": "stable",
+  "region": "jp",
+  "publication_id": "<UUID 2>",
+  "files": 5,
+  "bytes": 35,
+  "uploaded": 0,
+  "unchanged": 5,
+  "pruned": 0,
+  "deduplicated": 0,
+  "renamed": 0,
+  "completed_at": "<TIME>+00:00",
+  "verification": {
+    "schema_version": 1,
+    "region": "jp",
+    "resources_verified": 3,
+    "files_verified": 5,
+    "bytes_verified": 35,
+    "full_catalog": true,
+    "full_export": true,
+    "summary_sha256": "302042bf90ace6138fe924c169c0687708d97f5cb3441e8810e19b406b264c6f",
+    "journal_sha256": "62addd84c7d44edce4735f82387d2dc18377454e766187d0c2ceb47b4e5b7284"
+  }
+}
+(no newline at the end)
+=== failed resource keeps its files
+=== sirius-asset-updater publish publish.yaml
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "id": "<UUID 3>",
+  "region": "jp",
+  "files": 3,
+  "bytes": 15,
+  "providers": [
+    {
+      "name": "local",
+      "prefix": "game/jp",
+      "layout": "stable",
+      "stable": {
+        "files": 3,
+        "uploaded": 2,
+        "unchanged": 1,
+        "pruned": 0,
+        "deduplicated": 0,
+        "renamed": 0,
+        "failed_resources": 1,
+        "carried_forward": 2
+      }
+    }
+  ],
+  "local_removed": false
+}
+=== files in published
+game/jp/_sirius/files.jsonl 1314 23cf8561474c7dcc688777441025d15dd79949b1e449ffbdf8ba916a4745f071
+game/jp/_sirius/summary.json 536 d022a24daaff86d1b0e8acee7435b46539621f057b1c21d3a72ef65f20e10aab
+game/jp/_sirius/version.json
+game/jp/cri/sound/voice/hello.cues.json 15 c0e15778cdec5c98f9c4815bed14db5afb221a37a06ae3c0e20469b67c8e8ea8
+game/jp/cri/sound/voice/hello.wav 5 c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a
+game/jp/ui/new.json 3 11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437
+game/jp/ui/old.json 3 cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4
+game/jp/ui/panel.png 5 320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5
+game/jp/ui/theme.json 7 e5444ad0a57665d8ae6caf82c4e6faffacdb028b539b4d4759470d228f80f975
+=== published/game/jp/_sirius/files.jsonl
+{"path":"ui/panel.png","bytes":5,"sha256":"320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5","content_type":"image/png","source":"panel.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Panel.prefab","name":"Panel"}
+{"path":"ui/theme.json","bytes":7,"sha256":"e5444ad0a57665d8ae6caf82c4e6faffacdb028b539b4d4759470d228f80f975","content_type":"application/json","source":"panel.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Theme.asset","name":"Theme"}
+{"path":"ui/new.json","bytes":3,"sha256":"11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437","content_type":"application/json","source":"added.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/New.asset","name":"New"}
+{"path":"cri/sound/voice/hello.cues.json","bytes":15,"sha256":"c0e15778cdec5c98f9c4815bed14db5afb221a37a06ae3c0e20469b67c8e8ea8","content_type":"application/json","source":"cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"cri/sound/voice/hello.wav","bytes":5,"sha256":"c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a","content_type":"audio/wav","source":"cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+=== published/game/jp/_sirius/version.json
+{
+  "schema_version": 1,
+  "layout": "stable",
+  "region": "jp",
+  "publication_id": "<UUID 3>",
+  "files": 5,
+  "bytes": 35,
+  "uploaded": 2,
+  "unchanged": 1,
+  "pruned": 0,
+  "deduplicated": 0,
+  "renamed": 0,
+  "failed_resources": 1,
+  "carried_forward": 2,
+  "completed_at": "<TIME>+00:00",
+  "verification": {
+    "schema_version": 1,
+    "region": "jp",
+    "resources_verified": 2,
+    "files_verified": 3,
+    "bytes_verified": 15,
+    "full_catalog": true,
+    "full_export": true,
+    "summary_sha256": "d022a24daaff86d1b0e8acee7435b46539621f057b1c21d3a72ef65f20e10aab",
+    "journal_sha256": "9aed1a02ed8a1775526aa5c83ce66291df481259d65c27767af037828be0efde",
+    "failed_resources": [
+      "cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef"
+    ]
+  }
+}
+(no newline at the end)
+=== files of the first release again
+=== sirius-asset-updater publish publish.yaml
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "id": "<UUID 4>",
+  "region": "jp",
+  "files": 5,
+  "bytes": 35,
+  "providers": [
+    {
+      "name": "local",
+      "prefix": "game/jp",
+      "layout": "stable",
+      "stable": {
+        "files": 5,
+        "uploaded": 2,
+        "unchanged": 3,
+        "pruned": 1,
+        "deduplicated": 0,
+        "renamed": 0,
+        "failed_resources": 0,
+        "carried_forward": 0
+      }
+    }
+  ],
+  "local_removed": false
+}
+=== files in published
+game/jp/_sirius/files.jsonl 1316 3fec29480df3920ee2e04c72877a1f37ceb2c10fc10c1851136d2bef6f506e36
+game/jp/_sirius/summary.json 576 302042bf90ace6138fe924c169c0687708d97f5cb3441e8810e19b406b264c6f
+game/jp/_sirius/version.json
+game/jp/cri/sound/voice/hello.cues.json 15 c0e15778cdec5c98f9c4815bed14db5afb221a37a06ae3c0e20469b67c8e8ea8
+game/jp/cri/sound/voice/hello.wav 5 c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a
+game/jp/ui/old.json 3 cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4
+game/jp/ui/panel.png 5 320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5
+game/jp/ui/theme.json 7 060144c814d47387532143db0cf342d9484710d577aebe710aea69d69fcc8b70
+=== published/game/jp/_sirius/files.jsonl
+{"path":"ui/panel.png","bytes":5,"sha256":"320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5","content_type":"image/png","source":"panel.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Panel.prefab","name":"Panel"}
+{"path":"ui/theme.json","bytes":7,"sha256":"060144c814d47387532143db0cf342d9484710d577aebe710aea69d69fcc8b70","content_type":"application/json","source":"panel.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Theme.asset","name":"Theme"}
+{"path":"cri/sound/voice/hello.wav","bytes":5,"sha256":"c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a","content_type":"audio/wav","source":"cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+{"path":"cri/sound/voice/hello.cues.json","bytes":15,"sha256":"c0e15778cdec5c98f9c4815bed14db5afb221a37a06ae3c0e20469b67c8e8ea8","content_type":"application/json","source":"cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"ui/old.json","bytes":3,"sha256":"cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4","content_type":"application/json","source":"retired.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Old.asset","name":"Old"}
+=== published/game/jp/_sirius/version.json
+{
+  "schema_version": 1,
+  "layout": "stable",
+  "region": "jp",
+  "publication_id": "<UUID 4>",
+  "files": 5,
+  "bytes": 35,
+  "uploaded": 2,
+  "unchanged": 3,
+  "pruned": 1,
+  "deduplicated": 0,
+  "renamed": 0,
+  "completed_at": "<TIME>+00:00",
+  "verification": {
+    "schema_version": 1,
+    "region": "jp",
+    "resources_verified": 3,
+    "files_verified": 5,
+    "bytes_verified": 35,
+    "full_catalog": true,
+    "full_export": true,
+    "summary_sha256": "302042bf90ace6138fe924c169c0687708d97f5cb3441e8810e19b406b264c6f",
+    "journal_sha256": "62addd84c7d44edce4735f82387d2dc18377454e766187d0c2ceb47b4e5b7284"
+  }
+}
+(no newline at the end)
+=== retired files are pruned
+=== sirius-asset-updater publish publish.yaml
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "id": "<UUID 5>",
+  "region": "jp",
+  "files": 3,
+  "bytes": 15,
+  "providers": [
+    {
+      "name": "local",
+      "prefix": "game/jp",
+      "layout": "stable",
+      "stable": {
+        "files": 3,
+        "uploaded": 2,
+        "unchanged": 1,
+        "pruned": 1,
+        "deduplicated": 0,
+        "renamed": 0,
+        "failed_resources": 1,
+        "carried_forward": 2
+      }
+    }
+  ],
+  "local_removed": false
+}
+=== files in published
+game/jp/_sirius/files.jsonl 1314 23cf8561474c7dcc688777441025d15dd79949b1e449ffbdf8ba916a4745f071
+game/jp/_sirius/summary.json 536 d022a24daaff86d1b0e8acee7435b46539621f057b1c21d3a72ef65f20e10aab
+game/jp/_sirius/version.json
+game/jp/cri/sound/voice/hello.cues.json 15 c0e15778cdec5c98f9c4815bed14db5afb221a37a06ae3c0e20469b67c8e8ea8
+game/jp/cri/sound/voice/hello.wav 5 c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a
+game/jp/ui/new.json 3 11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437
+game/jp/ui/panel.png 5 320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5
+game/jp/ui/theme.json 7 e5444ad0a57665d8ae6caf82c4e6faffacdb028b539b4d4759470d228f80f975
+=== published/game/jp/_sirius/files.jsonl
+{"path":"ui/panel.png","bytes":5,"sha256":"320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5","content_type":"image/png","source":"panel.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Panel.prefab","name":"Panel"}
+{"path":"ui/theme.json","bytes":7,"sha256":"e5444ad0a57665d8ae6caf82c4e6faffacdb028b539b4d4759470d228f80f975","content_type":"application/json","source":"panel.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Theme.asset","name":"Theme"}
+{"path":"ui/new.json","bytes":3,"sha256":"11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437","content_type":"application/json","source":"added.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/New.asset","name":"New"}
+{"path":"cri/sound/voice/hello.cues.json","bytes":15,"sha256":"c0e15778cdec5c98f9c4815bed14db5afb221a37a06ae3c0e20469b67c8e8ea8","content_type":"application/json","source":"cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"cri/sound/voice/hello.wav","bytes":5,"sha256":"c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a","content_type":"audio/wav","source":"cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+=== published/game/jp/_sirius/version.json
+{
+  "schema_version": 1,
+  "layout": "stable",
+  "region": "jp",
+  "publication_id": "<UUID 5>",
+  "files": 5,
+  "bytes": 35,
+  "uploaded": 2,
+  "unchanged": 1,
+  "pruned": 1,
+  "deduplicated": 0,
+  "renamed": 0,
+  "failed_resources": 1,
+  "carried_forward": 2,
+  "completed_at": "<TIME>+00:00",
+  "verification": {
+    "schema_version": 1,
+    "region": "jp",
+    "resources_verified": 2,
+    "files_verified": 3,
+    "bytes_verified": 15,
+    "full_catalog": true,
+    "full_export": true,
+    "summary_sha256": "d022a24daaff86d1b0e8acee7435b46539621f057b1c21d3a72ef65f20e10aab",
+    "journal_sha256": "9aed1a02ed8a1775526aa5c83ce66291df481259d65c27767af037828be0efde",
+    "failed_resources": [
+      "cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef"
+    ]
+  }
+}
+(no newline at the end)

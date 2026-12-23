@@ -1,0 +1,147 @@
+=== ready
+=== sirius-asset-updater check
+exit code 0
+=== stdout
+{
+  "ready": true,
+  "missing_env": [],
+  "invalid_fields": [],
+  "refresh_enabled": true,
+  "assets_enabled": true,
+  "decryption_enabled": false
+}
+=== Global
+=== sirius-asset-updater check
+exit code 0
+=== stdout
+{
+  "ready": true,
+  "missing_env": [],
+  "invalid_fields": [],
+  "refresh_enabled": false,
+  "assets_enabled": true,
+  "decryption_enabled": true
+}
+=== JSON log on standard output
+=== sirius-asset-updater check
+exit code 1
+=== stdout
+{"timestamp":"<TIME>+00:00","level":"ERROR","target":"sirius_asset_updater","queue_dropped_records":0,"fields":{"error_code":"invalid_config","message":"Sirius asset command failed"}}
+=== stderr
+invalid configuration
+=== invalid logging section
+=== sirius-asset-updater check
+exit code 1
+=== stderr
+invalid application log configuration
+=== unknown key
+=== sirius-asset-updater check
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_config","message":"Sirius asset command failed"}
+=== stderr
+invalid configuration
+=== plain HTTP CDN
+=== sirius-asset-updater check
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_config","message":"Sirius asset command failed"}
+=== stderr
+invalid configuration
+=== reserved region
+=== sirius-asset-updater check
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"reserved_region","message":"Sirius asset command failed"}
+=== stderr
+cn is reserved; no verified endpoint or protocol is available
+=== deprecated region alias
+=== sirius-asset-updater check
+exit code 0
+=== stdout
+{
+  "ready": true,
+  "missing_env": [],
+  "invalid_fields": [],
+  "refresh_enabled": false,
+  "assets_enabled": true,
+  "decryption_enabled": true
+}
+=== log
+<TIME>+00:00 WARN sirius_asset_updater::region dropped=0 {"message":"Deprecated region alias accepted as hk; update inputs to use hk","region":"hk"}
+=== missing and equal secrets
+=== sirius-asset-updater check
+exit code 1
+=== stdout
+{
+  "ready": false,
+  "missing_env": [
+    "GOLDEN_CDN_PASSWORD",
+    "GOLDEN_CDN_USER"
+  ],
+  "invalid_fields": [
+    "api_and_internal_tokens_must_differ"
+  ],
+  "refresh_enabled": true,
+  "assets_enabled": true,
+  "decryption_enabled": false
+}
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"preflight_failed","message":"Sirius asset command failed"}
+=== stderr
+preflight failed; run the check command to inspect configuration fields
+=== invalid secrets
+=== sirius-asset-updater check
+exit code 1
+=== stdout
+{
+  "ready": false,
+  "missing_env": [],
+  "invalid_fields": [
+    "bearer_token",
+    "bundle_key_or_nonce_seed"
+  ],
+  "refresh_enabled": false,
+  "assets_enabled": true,
+  "decryption_enabled": true
+}
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"preflight_failed","message":"Sirius asset command failed"}
+=== stderr
+preflight failed; run the check command to inspect configuration fields
+=== sirius-asset-updater probe
+exit code 1
+=== stdout
+{
+  "ready": false,
+  "missing_env": [],
+  "invalid_fields": [
+    "bearer_token",
+    "bundle_key_or_nonce_seed"
+  ],
+  "refresh_enabled": false,
+  "assets_enabled": true,
+  "decryption_enabled": true
+}
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"preflight_failed","message":"Sirius asset command failed"}
+=== stderr
+preflight failed; run the check command to inspect configuration fields
+=== sirius-asset-updater
+exit code 1
+=== stdout
+{
+  "ready": false,
+  "missing_env": [],
+  "invalid_fields": [
+    "bearer_token",
+    "bundle_key_or_nonce_seed"
+  ],
+  "refresh_enabled": false,
+  "assets_enabled": true,
+  "decryption_enabled": true
+}
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"preflight_failed","message":"Sirius asset command failed"}
+=== stderr
+preflight failed; run the check command to inspect configuration fields

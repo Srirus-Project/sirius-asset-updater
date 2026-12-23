@@ -1,0 +1,158 @@
+=== resources above the output limit
+=== sirius-asset-updater export export.yaml
+exit code 1
+=== stdout
+{
+  "ffi_conversions": 0,
+  "media_fallbacks": 0,
+  "media_retries": 0,
+  "full_catalog": false,
+  "full_export": false,
+  "selection": {
+    "providers": [],
+    "unity_class_ids": [],
+    "embedded_audio": true
+  },
+  "read_kinds": {
+    "default": "auto",
+    "classes": {}
+  },
+  "cri": {
+    "acb": "decode",
+    "usm": "decode"
+  },
+  "raw_bundles": {
+    "mode": "only",
+    "include": [],
+    "exclude": [],
+    "output_prefix": "raw"
+  },
+  "image": {
+    "format": "png"
+  },
+  "audio": "wav",
+  "video": "mkv",
+  "media_backend": "cli",
+  "selected_unity_objects": 0,
+  "skipped_unity_objects": 0,
+  "schema_version": 4,
+  "region": "jp",
+  "platform": "iOS",
+  "complete": false,
+  "input_files": 5,
+  "catalog_files": 7,
+  "unity_objects": 0,
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "cache_hits": 0,
+  "succeeded": 4,
+  "failed": 1,
+  "output_files": 4,
+  "output_bytes": 818,
+  "payloads": {
+    "raw_bundle": 4
+  },
+  "retained": true
+}
+=== log
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"bytes":527,"completed":3,"failed":1,"message":"Resource export progress","stage":"export","total":5}
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"export_failed","message":"Sirius asset command failed"}
+=== stderr
+export failed: export incomplete or empty; see summary.json and resources.jsonl
+=== files in limited
+00000/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+00001/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+00003/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+00004/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+resources.jsonl 1809 658fd1c9fbec023b2dba6ceb1061e5852411f8585ca56fc2bf1c5a504de4810f
+summary.json 1001 a8df24e8646b1f3c2914805f25e27d12c1c0e0c0ad1c86f8288c2fce2884445b
+=== limited/resources.jsonl
+{"cache_hit":false,"source":"bundles/array.bundle","output_directory":"00000","source_sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/array.bundle","kind":"raw_bundle","bytes":272,"sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd"}],"errors":[]}
+{"cache_hit":false,"source":"bundles/clip.bundle","output_directory":"00001","source_sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/clip.bundle","kind":"raw_bundle","bytes":255,"sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c"}],"errors":[]}
+{"cache_hit":false,"source":"bundles/texture.bundle","output_directory":"00002","source_sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[],"errors":["response exceeds configured size limit"]}
+{"cache_hit":false,"source":"bundles/typed.bundle","output_directory":"00003","source_sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/typed.bundle","kind":"raw_bundle","bytes":244,"sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343"}],"errors":[]}
+{"cache_hit":false,"source":"plain/opaque.bundle","output_directory":"00004","source_sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/plain/opaque.bundle","kind":"raw_bundle","bytes":47,"sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901"}],"errors":[]}
+=== sirius-asset-updater verify-export limited jp
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"verification_failed","message":"Sirius asset command failed"}
+=== stderr
+published output failed offline integrity verification
+=== existing output directory
+=== sirius-asset-updater export export.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"export_failed","message":"Sirius asset command failed"}
+=== stderr
+export failed: File exists (os error 17)
+=== files in limited
+00000/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+00001/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+00003/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+00004/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+resources.jsonl 1809 658fd1c9fbec023b2dba6ceb1061e5852411f8585ca56fc2bf1c5a504de4810f
+summary.json 1001 a8df24e8646b1f3c2914805f25e27d12c1c0e0c0ad1c86f8288c2fce2884445b
+=== limited/resources.jsonl
+{"cache_hit":false,"source":"bundles/array.bundle","output_directory":"00000","source_sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/array.bundle","kind":"raw_bundle","bytes":272,"sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd"}],"errors":[]}
+{"cache_hit":false,"source":"bundles/clip.bundle","output_directory":"00001","source_sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/clip.bundle","kind":"raw_bundle","bytes":255,"sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c"}],"errors":[]}
+{"cache_hit":false,"source":"bundles/texture.bundle","output_directory":"00002","source_sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[],"errors":["response exceeds configured size limit"]}
+{"cache_hit":false,"source":"bundles/typed.bundle","output_directory":"00003","source_sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/typed.bundle","kind":"raw_bundle","bytes":244,"sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343"}],"errors":[]}
+{"cache_hit":false,"source":"plain/opaque.bundle","output_directory":"00004","source_sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/plain/opaque.bundle","kind":"raw_bundle","bytes":47,"sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901"}],"errors":[]}
+=== sirius-asset-updater verify-export limited jp
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"verification_failed","message":"Sirius asset command failed"}
+=== stderr
+published output failed offline integrity verification
+=== output inside the input
+=== sirius-asset-updater export export.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_config","message":"Sirius asset command failed"}
+=== stderr
+invalid configuration
+=== files in download/export
+=== no decoder settings
+=== sirius-asset-updater export export.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_config","message":"Sirius asset command failed"}
+=== stderr
+invalid configuration
+=== unknown key
+=== sirius-asset-updater export export.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_config","message":"Sirius asset command failed"}
+=== stderr
+invalid configuration
+=== nothing selected
+=== sirius-asset-updater export export.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_selection","message":"Sirius asset command failed"}
+=== stderr
+unknown or empty catalog selection key
+=== files in empty
+=== unknown path
+=== sirius-asset-updater export export.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_asset_path","message":"Sirius asset command failed"}
+=== stderr
+unsafe or unrecognized resource path
+=== files in absent
+=== missing key
+=== sirius-asset-updater export export.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"secret_unavailable","message":"Sirius asset command failed"}
+=== stderr
+required secret is unavailable
+=== missing FFmpeg
+=== sirius-asset-updater export export.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"export_failed","message":"Sirius asset command failed"}
+=== stderr
+export failed: No such file or directory (os error 2)

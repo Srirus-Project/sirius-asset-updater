@@ -1,0 +1,57 @@
+[
+  {
+    "source": "panel.bundle",
+    "outputs": [
+      {
+        "path": "0_1.png",
+        "kind": "image_png",
+        "content": "panel",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 1,
+          "class_id": 28,
+          "name": "Panel",
+          "container": "Assets/AddressableResources/Ui/Panel.prefab"
+        }
+      },
+      {
+        "path": "0_2.json",
+        "kind": "typetree_json",
+        "content": "theme 2",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 2,
+          "class_id": 114,
+          "name": "Theme",
+          "container": "Assets/AddressableResources/Ui/Theme.asset"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef",
+    "outputs": [],
+    "errors": [
+      "export failed: synthetic failure"
+    ]
+  },
+  {
+    "source": "added.bundle",
+    "outputs": [
+      {
+        "path": "0_1.json",
+        "kind": "typetree_json",
+        "content": "new",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 1,
+          "class_id": 114,
+          "name": "New",
+          "container": "Assets/AddressableResources/Ui/New.asset"
+        }
+      }
+    ],
+    "errors": []
+  }
+]

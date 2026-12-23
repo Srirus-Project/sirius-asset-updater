@@ -1,0 +1,74 @@
+=== jp
+=== sirius-asset-updater plan-storage publish.yaml
+exit code 0
+=== stdout
+{
+  "preview": true,
+  "region": "jp",
+  "example_publication_id": "<UUID 1>",
+  "providers": [
+    {
+      "name": "versioned",
+      "prefix": "assets/jp/publications/<UUID 1>",
+      "public_url": "https://assets.example/jp/assets/jp/publications/<UUID 1>/",
+      "layout": "publication"
+    },
+    {
+      "name": "stable",
+      "prefix": "game/jp",
+      "public_url": "https://assets.example/game/jp/",
+      "layout": "stable"
+    }
+  ]
+}
+=== hk
+=== sirius-asset-updater plan-storage publish.yaml
+exit code 0
+=== stdout
+{
+  "preview": true,
+  "region": "hk",
+  "example_publication_id": "<UUID 2>",
+  "providers": [
+    {
+      "name": "versioned",
+      "prefix": "assets/hk/publications/<UUID 2>",
+      "public_url": "https://assets.example/hk/assets/hk/publications/<UUID 2>/",
+      "layout": "publication"
+    },
+    {
+      "name": "stable",
+      "prefix": "game/hk",
+      "public_url": "https://assets.example/game/hk/",
+      "layout": "stable"
+    }
+  ]
+}
+=== reserved region
+=== sirius-asset-updater plan-storage publish.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"reserved_region","message":"Sirius asset command failed"}
+=== stderr
+cn is reserved; no verified endpoint or protocol is available
+=== unknown placeholder
+=== sirius-asset-updater plan-storage publish.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_config","message":"Sirius asset command failed"}
+=== stderr
+invalid configuration
+=== duplicate name
+=== sirius-asset-updater plan-storage publish.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_config","message":"Sirius asset command failed"}
+=== stderr
+invalid configuration
+=== missing secret
+=== sirius-asset-updater plan-storage publish.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"secret_unavailable","message":"Sirius asset command failed"}
+=== stderr
+required secret is unavailable

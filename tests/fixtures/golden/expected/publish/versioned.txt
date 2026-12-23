@@ -1,0 +1,71 @@
+=== first
+=== sirius-asset-updater publish publish.yaml
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "id": "<UUID 1>",
+  "region": "jp",
+  "files": 7,
+  "bytes": 2402,
+  "providers": [
+    {
+      "name": "local",
+      "prefix": "assets/jp/publications/<UUID 1>",
+      "public_url": "https://assets.example/jp/assets/jp/publications/<UUID 1>/",
+      "layout": "publication"
+    }
+  ],
+  "local_removed": false
+}
+=== files in published
+assets/jp/publications/<UUID 1>/00000/0_1.png 5 320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5
+assets/jp/publications/<UUID 1>/00000/0_2.json 7 060144c814d47387532143db0cf342d9484710d577aebe710aea69d69fcc8b70
+assets/jp/publications/<UUID 1>/00001/00000.cues.json 15 c0e15778cdec5c98f9c4815bed14db5afb221a37a06ae3c0e20469b67c8e8ea8
+assets/jp/publications/<UUID 1>/00001/00000.wav 5 c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a
+assets/jp/publications/<UUID 1>/00002/0_1.json 3 cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4
+assets/jp/publications/<UUID 1>/complete.json 303 37bd95ed3c790d777eab9a680249cdba1cc26794b39c764be1a5b4c76082aad4
+assets/jp/publications/<UUID 1>/resources.jsonl 1791 62addd84c7d44edce4735f82387d2dc18377454e766187d0c2ceb47b4e5b7284
+assets/jp/publications/<UUID 1>/summary.json 576 302042bf90ace6138fe924c169c0687708d97f5cb3441e8810e19b406b264c6f
+=== export removed after upload
+=== sirius-asset-updater publish publish.yaml
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "id": "<UUID 2>",
+  "region": "jp",
+  "files": 7,
+  "bytes": 2402,
+  "providers": [
+    {
+      "name": "local",
+      "prefix": "game/files/jp/publications/<UUID 2>",
+      "layout": "publication"
+    }
+  ],
+  "local_removed": true
+}
+=== files in published
+game/files/jp/publications/<UUID 2>/00000/0_1.png 5 320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5
+game/files/jp/publications/<UUID 2>/00000/0_2.json 7 060144c814d47387532143db0cf342d9484710d577aebe710aea69d69fcc8b70
+game/files/jp/publications/<UUID 2>/00001/00000.cues.json 15 c0e15778cdec5c98f9c4815bed14db5afb221a37a06ae3c0e20469b67c8e8ea8
+game/files/jp/publications/<UUID 2>/00001/00000.wav 5 c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a
+game/files/jp/publications/<UUID 2>/00002/0_1.json 3 cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4
+game/files/jp/publications/<UUID 2>/complete.json 303 37bd95ed3c790d777eab9a680249cdba1cc26794b39c764be1a5b4c76082aad4
+game/files/jp/publications/<UUID 2>/resources.jsonl 1791 62addd84c7d44edce4735f82387d2dc18377454e766187d0c2ceb47b4e5b7284
+game/files/jp/publications/<UUID 2>/summary.json 576 302042bf90ace6138fe924c169c0687708d97f5cb3441e8810e19b406b264c6f
+=== destination inside the export
+=== sirius-asset-updater publish publish.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_config","message":"Sirius asset command failed"}
+=== stderr
+invalid configuration
+=== failed resource
+=== sirius-asset-updater publish publish.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"verification_failed","message":"Sirius asset command failed"}
+=== stderr
+published output failed offline integrity verification

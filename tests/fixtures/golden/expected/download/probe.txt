@@ -1,0 +1,152 @@
+=== JP
+=== sirius-asset-updater probe
+exit code 0
+=== stdout
+{
+  "snapshot": {
+    "region": "jp",
+    "schema_version": 2,
+    "environment": "release",
+    "platform": "iOS",
+    "client_version": "1.0.4",
+    "protocol_version": "1.0.4",
+    "master_version": "7",
+    "resource_version": "5.0.0",
+    "platform_hash": "0123456789abcdef0123456789abcdef",
+    "effective_cdn_root": "https://cdn.example",
+    "credential_ref": "GOLDEN_CDN_PASSWORD",
+    "observed_at": "<TIME>Z",
+    "source": "remote"
+  },
+  "stale": false
+}
+=== requests to the Game API
+GET /api/v1/system
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-refresh
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /internal/v1/resources/snapshot
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-internal
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+=== Global with regional routes
+=== sirius-asset-updater probe
+exit code 0
+=== stdout
+{
+  "snapshot": {
+    "region": "hk",
+    "schema_version": 3,
+    "environment": "release",
+    "platform": "Android",
+    "client_version": "1.1.0",
+    "protocol_version": "1.0.1",
+    "master_version": null,
+    "resource_version": "1.1.0.7",
+    "platform_hash": "0123456789abcdef0123456789abcdef",
+    "effective_cdn_root": "https://cdn.example/prod",
+    "credential_ref": "",
+    "observed_at": "<TIME>Z",
+    "source": "remote",
+    "catalog_layout": "global",
+    "catalog_url": "https://cdn.example/prod/asset/Android/catalog_1.1.0.7.bin",
+    "bundle_base_url": "https://cdn.example/prod/asset/Android",
+    "cdn_authorization": "none"
+  },
+  "stale": false
+}
+=== requests to the Game API
+GET /internal/v1/hk/resources/snapshot
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-internal
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+=== one failure
+=== sirius-asset-updater probe
+exit code 0
+=== stdout
+{
+  "snapshot": {
+    "region": "jp",
+    "schema_version": 2,
+    "environment": "release",
+    "platform": "iOS",
+    "client_version": "1.0.4",
+    "protocol_version": "1.0.4",
+    "master_version": "7",
+    "resource_version": "5.0.0",
+    "platform_hash": "0123456789abcdef0123456789abcdef",
+    "effective_cdn_root": "https://cdn.example",
+    "credential_ref": "GOLDEN_CDN_PASSWORD",
+    "observed_at": "<TIME>Z",
+    "source": "remote"
+  },
+  "stale": false
+}
+=== log
+<TIME>+00:00 WARN sirius_asset_updater::readiness dropped=0 {"attempt":1,"error_code":"upstream_http_status","message":"Snapshot request will retry","stage":"snapshot_retry","status":503}
+=== requests to the Game API
+GET /api/v1/system
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-refresh
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /api/v1/system
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-refresh
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /internal/v1/resources/snapshot
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-internal
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+=== more failures than attempts
+=== sirius-asset-updater probe
+exit code 1
+=== log
+<TIME>+00:00 WARN sirius_asset_updater::readiness dropped=0 {"attempt":1,"error_code":"upstream_http_status","message":"Snapshot request will retry","stage":"snapshot_retry","status":503}
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"upstream_http_status","message":"Sirius asset command failed"}
+=== stderr
+upstream HTTP status 503
+=== requests to the Game API
+GET /api/v1/system
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-refresh
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /api/v1/system
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-refresh
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+=== snapshot of another platform
+=== sirius-asset-updater probe
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_snapshot","message":"Sirius asset command failed"}
+=== stderr
+snapshot is stale or incompatible
+=== requests to the Game API
+GET /api/v1/system
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-refresh
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /internal/v1/resources/snapshot
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-internal
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>

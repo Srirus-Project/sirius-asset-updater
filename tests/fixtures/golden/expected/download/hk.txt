@@ -1,0 +1,278 @@
+=== first run
+=== sirius-asset-updater
+exit code 0
+=== stdout
+downloads/catalog-hk-Android-<UUID 1>
+=== log
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"hk","stage":"output_preflight"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"hk","stage":"snapshot"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"hk","stage":"catalog_hash"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"hk","stage":"catalog_download"}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":47,"completed":1,"message":"Asset download progress","stage":"asset","total":2}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":16468,"completed":2,"message":"Asset download progress","stage":"asset","total":2}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"message":"Rechecking download version","stage":"version_recheck"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"hk","stage":"catalog_hash_recheck"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"hk","stage":"publish"}
+=== requests to the Game API
+GET /internal/v1/hk/resources/snapshot
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-internal
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /internal/v1/hk/resources/snapshot
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-internal
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+=== requests to the CDN
+GET /prod/asset/Android/catalog_1.1.0.7_zh-Hant.hash
+    accept: */*
+    accept-encoding: gzip
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /prod/asset/Android/catalog_1.1.0.7_zh-Hant.bin
+    accept: */*
+    accept-encoding: gzip
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /prod/asset/Android/plain.bundle
+    accept: */*
+    accept-encoding: gzip
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /prod/asset/Android/fixture.bundle
+    accept: */*
+    accept-encoding: gzip
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /prod/asset/Android/catalog_1.1.0.7_zh-Hant.hash
+    accept: */*
+    accept-encoding: gzip
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+=== files in downloads/catalog-hk-Android-<UUID 1>
+assets/fixture.bundle 16421 8f5c409f5524ab1a515cb16c085e264119c5f8004264d291be380388ef02b1d4
+assets/plain.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+catalog_main.bin 895 799b6b094d04118f0e33123945123079e17f9d602108ac7288aedef4c3fe0fe7
+locations.json 763 6eacf7e46fad0a4029cd1ac6d2f5a538ebc22c788dbc57d7adb58d2fce9dbb5b
+receipt.json
+=== downloads/catalog-hk-Android-<UUID 1>/receipt.json
+{
+  "snapshot": {
+    "region": "hk",
+    "schema_version": 3,
+    "environment": "release",
+    "platform": "Android",
+    "client_version": "1.1.0",
+    "protocol_version": "1.0.1",
+    "master_version": null,
+    "resource_version": "1.1.0.7",
+    "platform_hash": "0123456789abcdef0123456789abcdef",
+    "effective_cdn_root": "https://127.0.0.1:<PORT>/prod",
+    "credential_ref": "",
+    "observed_at": "<TIME>Z",
+    "source": "remote",
+    "catalog_layout": "global",
+    "catalog_url": "https://127.0.0.1:<PORT>/prod/asset/Android/catalog_1.1.0.7.bin",
+    "bundle_base_url": "https://127.0.0.1:<PORT>/prod/asset/Android",
+    "cdn_authorization": "none"
+  },
+  "catalog_url": "https://127.0.0.1:<PORT>/prod/asset/Android/catalog_1.1.0.7_zh-Hant.bin",
+  "bytes": 895,
+  "sha256": "799b6b094d04118f0e33123945123079e17f9d602108ac7288aedef4c3fe0fe7",
+  "downloaded_at": "<TIME>Z",
+  "catalog_layout": "global",
+  "bundle_base_url": "https://127.0.0.1:<PORT>/prod/asset/Android",
+  "catalog_locale": "zh-Hant",
+  "catalog_hash": "0123456789abcdef0123456789abcdef",
+  "update": {
+    "selection": {
+      "keys": [
+        "InitialDownload"
+      ],
+      "include": [],
+      "exclude": [],
+      "priority": [
+        "plain"
+      ]
+    },
+    "cache_hits": 0,
+    "assets": [
+      {
+        "relative_path": "plain.bundle",
+        "provider": "unity_bundle",
+        "bytes": 47,
+        "downloaded_sha256": "f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901",
+        "stored_sha256": "f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901",
+        "decrypted": false
+      },
+      {
+        "relative_path": "fixture.bundle",
+        "provider": "encrypted_bundle",
+        "bytes": 16421,
+        "downloaded_sha256": "f1aeb7d27cada59bf793cd7b0829807452004efeb2b3139576df8777161f5300",
+        "stored_sha256": "8f5c409f5524ab1a515cb16c085e264119c5f8004264d291be380388ef02b1d4",
+        "decrypted": true
+      }
+    ],
+    "embedded_locations": 0,
+    "logical_locations": 0,
+    "total_bytes": 16468
+  }
+}
+(no newline at the end)
+=== sirius-asset-updater verify downloads/catalog-hk-Android-<UUID 1>
+exit code 0
+=== stdout
+{
+  "full_catalog": false,
+  "catalog_remote_files": 3,
+  "catalog_verified": true,
+  "region": "hk",
+  "platform": "Android",
+  "environment": "release",
+  "resource_version": "1.1.0.7",
+  "platform_hash": "0123456789abcdef0123456789abcdef",
+  "catalog_sha256": "799b6b094d04118f0e33123945123079e17f9d602108ac7288aedef4c3fe0fe7",
+  "asset_files_verified": 2,
+  "asset_bytes_verified": 16468,
+  "planned_remote_files": 2,
+  "embedded_locations": 0,
+  "decrypted_bundles": 1
+}
+=== second run uses the cache
+=== sirius-asset-updater
+exit code 0
+=== stdout
+downloads/catalog-hk-Android-<UUID 2>
+=== log
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"hk","stage":"output_preflight"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"hk","stage":"snapshot"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"hk","stage":"catalog_hash"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"hk","stage":"catalog_download"}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":47,"completed":1,"message":"Asset download progress","stage":"asset","total":2}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":16468,"completed":2,"message":"Asset download progress","stage":"asset","total":2}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"message":"Rechecking download version","stage":"version_recheck"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"hk","stage":"catalog_hash_recheck"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"hk","stage":"publish"}
+=== requests to the Game API
+GET /internal/v1/hk/resources/snapshot
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-internal
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /internal/v1/hk/resources/snapshot
+    accept: */*
+    accept-encoding: gzip
+    authorization: Bearer synthetic-internal
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+=== requests to the CDN
+GET /prod/asset/Android/catalog_1.1.0.7_zh-Hant.hash
+    accept: */*
+    accept-encoding: gzip
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /prod/asset/Android/catalog_1.1.0.7_zh-Hant.bin
+    accept: */*
+    accept-encoding: gzip
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+GET /prod/asset/Android/catalog_1.1.0.7_zh-Hant.hash
+    accept: */*
+    accept-encoding: gzip
+    host: 127.0.0.1:<PORT>
+    user-agent: sirius-asset-updater/<VERSION>
+=== files in downloads/catalog-hk-Android-<UUID 2>
+assets/fixture.bundle 16421 8f5c409f5524ab1a515cb16c085e264119c5f8004264d291be380388ef02b1d4
+assets/plain.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+catalog_main.bin 895 799b6b094d04118f0e33123945123079e17f9d602108ac7288aedef4c3fe0fe7
+locations.json 763 6eacf7e46fad0a4029cd1ac6d2f5a538ebc22c788dbc57d7adb58d2fce9dbb5b
+receipt.json
+=== downloads/catalog-hk-Android-<UUID 2>/receipt.json
+{
+  "snapshot": {
+    "region": "hk",
+    "schema_version": 3,
+    "environment": "release",
+    "platform": "Android",
+    "client_version": "1.1.0",
+    "protocol_version": "1.0.1",
+    "master_version": null,
+    "resource_version": "1.1.0.7",
+    "platform_hash": "0123456789abcdef0123456789abcdef",
+    "effective_cdn_root": "https://127.0.0.1:<PORT>/prod",
+    "credential_ref": "",
+    "observed_at": "<TIME>Z",
+    "source": "remote",
+    "catalog_layout": "global",
+    "catalog_url": "https://127.0.0.1:<PORT>/prod/asset/Android/catalog_1.1.0.7.bin",
+    "bundle_base_url": "https://127.0.0.1:<PORT>/prod/asset/Android",
+    "cdn_authorization": "none"
+  },
+  "catalog_url": "https://127.0.0.1:<PORT>/prod/asset/Android/catalog_1.1.0.7_zh-Hant.bin",
+  "bytes": 895,
+  "sha256": "799b6b094d04118f0e33123945123079e17f9d602108ac7288aedef4c3fe0fe7",
+  "downloaded_at": "<TIME>Z",
+  "catalog_layout": "global",
+  "bundle_base_url": "https://127.0.0.1:<PORT>/prod/asset/Android",
+  "catalog_locale": "zh-Hant",
+  "catalog_hash": "0123456789abcdef0123456789abcdef",
+  "update": {
+    "selection": {
+      "keys": [
+        "InitialDownload"
+      ],
+      "include": [],
+      "exclude": [],
+      "priority": [
+        "plain"
+      ]
+    },
+    "cache_hits": 2,
+    "assets": [
+      {
+        "relative_path": "plain.bundle",
+        "provider": "unity_bundle",
+        "bytes": 47,
+        "downloaded_sha256": "f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901",
+        "stored_sha256": "f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901",
+        "decrypted": false
+      },
+      {
+        "relative_path": "fixture.bundle",
+        "provider": "encrypted_bundle",
+        "bytes": 16421,
+        "downloaded_sha256": "f1aeb7d27cada59bf793cd7b0829807452004efeb2b3139576df8777161f5300",
+        "stored_sha256": "8f5c409f5524ab1a515cb16c085e264119c5f8004264d291be380388ef02b1d4",
+        "decrypted": true
+      }
+    ],
+    "embedded_locations": 0,
+    "logical_locations": 0,
+    "total_bytes": 16468
+  }
+}
+(no newline at the end)
+=== sirius-asset-updater verify downloads/catalog-hk-Android-<UUID 2>
+exit code 0
+=== stdout
+{
+  "full_catalog": false,
+  "catalog_remote_files": 3,
+  "catalog_verified": true,
+  "region": "hk",
+  "platform": "Android",
+  "environment": "release",
+  "resource_version": "1.1.0.7",
+  "platform_hash": "0123456789abcdef0123456789abcdef",
+  "catalog_sha256": "799b6b094d04118f0e33123945123079e17f9d602108ac7288aedef4c3fe0fe7",
+  "asset_files_verified": 2,
+  "asset_bytes_verified": 16468,
+  "planned_remote_files": 2,
+  "embedded_locations": 0,
+  "decrypted_bundles": 1
+}

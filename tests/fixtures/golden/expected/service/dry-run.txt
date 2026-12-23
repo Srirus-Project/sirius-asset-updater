@@ -1,0 +1,99 @@
+=== ready
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+{"region":"hk","profile":"hk-full","operation":"update","dry_run":true}
+=== response
+HTTP/1.1 200 OK
+content-type: application/json
+content-length: 679
+connection: close
+date: <HTTP DATE>
+
+{"dry_run":true,"ready":true,"issues":[],"request":{"region":"hk","profile":"hk-full","operation":"update"},"steps":["download","verify","export","verify_export","publish"],"download":{"environment":"release","platform":"Android","client_version":"1.1.0","protocol_version":"1.0.1","refresh_enabled":false,"catalog_only":false,"decryption_enabled":true,"catalog_locale":"zh-Hant","selection":{"entire_catalog":false,"keys":["InitialDownload"],"include_patterns":0,"exclude_patterns":0,"priority_patterns":1},"missing_secrets":0,"invalid_secret_fields":[]},"export":{"retain_outputs":true,"incremental_cache":false,"secrets_ready":true},"storage":{"providers":["first","second"]}}
+=== ready
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+{"region":"hk","profile":"hk-full","operation":"export","dry_run":true}
+=== response
+HTTP/1.1 200 OK
+content-type: application/json
+content-length: 285
+connection: close
+date: <HTTP DATE>
+
+{"dry_run":true,"ready":true,"issues":[],"request":{"region":"hk","profile":"hk-full","operation":"export"},"steps":["verify","export","verify_export","publish"],"export":{"retain_outputs":true,"incremental_cache":false,"secrets_ready":true},"storage":{"providers":["first","second"]}}
+=== ready
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+{"region":"hk","profile":"hk-full","operation":"verify","dry_run":true}
+=== response
+HTTP/1.1 200 OK
+content-type: application/json
+content-length: 127
+connection: close
+date: <HTTP DATE>
+
+{"dry_run":true,"ready":true,"issues":[],"request":{"region":"hk","profile":"hk-full","operation":"verify"},"steps":["verify"]}
+=== with an idempotency key
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+idempotency-key: golden
+{"region":"hk","profile":"hk-full","operation":"verify","dry_run":true}
+=== response
+HTTP/1.1 400 Bad Request
+content-type: application/json
+content-length: 56
+connection: close
+date: <HTTP DATE>
+
+{"error":"Idempotency-Key is not accepted with dry_run"}
+=== invalid export and storage documents
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+{"region":"hk","profile":"hk-full","operation":"update","dry_run":true}
+=== response
+HTTP/1.1 422 Unprocessable Entity
+content-type: application/json
+content-length: 589
+connection: close
+date: <HTTP DATE>
+
+{"dry_run":true,"ready":false,"issues":["export_config_invalid","storage_config_invalid"],"request":{"region":"hk","profile":"hk-full","operation":"update"},"steps":["download","verify","export","publish"],"download":{"environment":"release","platform":"Android","client_version":"1.1.0","protocol_version":"1.0.1","refresh_enabled":false,"catalog_only":false,"decryption_enabled":true,"catalog_locale":"zh-Hant","selection":{"entire_catalog":false,"keys":["InitialDownload"],"include_patterns":0,"exclude_patterns":0,"priority_patterns":1},"missing_secrets":0,"invalid_secret_fields":[]}}
+=== missing secrets
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+{"region":"hk","profile":"hk-full","operation":"update","dry_run":true}
+=== response
+HTTP/1.1 422 Unprocessable Entity
+content-type: application/json
+content-length: 718
+connection: close
+date: <HTTP DATE>
+
+{"dry_run":true,"ready":false,"issues":["download_secrets_not_ready","export_secrets_not_ready","storage_config_invalid"],"request":{"region":"hk","profile":"hk-full","operation":"update"},"steps":["download","verify","export","verify_export","publish"],"download":{"environment":"release","platform":"Android","client_version":"1.1.0","protocol_version":"1.0.1","refresh_enabled":false,"catalog_only":false,"decryption_enabled":true,"catalog_locale":"zh-Hant","selection":{"entire_catalog":false,"keys":["InitialDownload"],"include_patterns":0,"exclude_patterns":0,"priority_patterns":1},"missing_secrets":1,"invalid_secret_fields":[]},"export":{"retain_outputs":true,"incremental_cache":false,"secrets_ready":false}}
+=== invalid download document
+=== POST /api/v1/jobs
+authorization: Bearer synthetic-service
+{"region":"hk","profile":"hk-full","operation":"update","dry_run":true}
+=== response
+HTTP/1.1 422 Unprocessable Entity
+content-type: application/json
+content-length: 332
+connection: close
+date: <HTTP DATE>
+
+{"dry_run":true,"ready":false,"issues":["download_config_invalid","export_secrets_not_ready","storage_config_invalid"],"request":{"region":"hk","profile":"hk-full","operation":"update"},"steps":["download","verify","export","verify_export","publish"],"export":{"retain_outputs":true,"incremental_cache":false,"secrets_ready":false}}
+=== sirius-asset-updater serve service.yaml
+exit code 0
+=== log
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"listen":"127.0.0.1:<PORT>","message":"Sirius asset service listening"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Update","region":"hk"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Export","region":"hk"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Verify","region":"hk"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Update","region":"hk"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Update","region":"hk"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Update","region":"hk"}
+=== state/jobs.json
+{"schema_version":2,"jobs":[],"completions":[]}
+(no newline at the end)
+=== files in jobs

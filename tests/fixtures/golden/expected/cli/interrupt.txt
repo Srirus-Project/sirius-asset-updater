@@ -1,0 +1,6 @@
+=== sirius-asset-updater probe
+exit code 130
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"cancelled","message":"Sirius asset command failed"}
+=== stderr
+operation cancelled

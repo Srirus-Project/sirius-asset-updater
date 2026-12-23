@@ -1,0 +1,62 @@
+=== update jp-full
+{"id":"<UUID 1>","request":{"region":"jp","profile":"jp-full","operation":"update"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"publish","completed":5,"failed":0,"total":5,"bytes":3130},"failure":null,"retry_of":null,"outcome":{"verification":{"full_catalog":false,"catalog_remote_files":7,"catalog_verified":true,"region":"jp","platform":"iOS","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":5,"asset_bytes_verified":3130,"planned_remote_files":5,"embedded_locations":1,"decrypted_bundles":0},"export":{"full_export":false,"retained":true,"files":5,"bytes":3130},"publication_id":"<UUID 2>"}}
+=== sirius-asset-updater serve service.yaml
+exit code 0
+=== log
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"listen":"127.0.0.1:<PORT>","message":"Sirius asset service listening"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job started","region":"jp","stage":"started"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"download"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"output_preflight"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"snapshot"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"catalog_download"}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":272,"completed":1,"message":"Asset download progress","stage":"asset","total":5}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":527,"completed":2,"message":"Asset download progress","stage":"asset","total":5}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":2839,"completed":3,"message":"Asset download progress","stage":"asset","total":5}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":3083,"completed":4,"message":"Asset download progress","stage":"asset","total":5}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"bytes":3130,"completed":5,"message":"Asset download progress","stage":"asset","total":5}
+<TIME>+00:00 INFO sirius_asset_updater::update dropped=0 {"message":"Rechecking download version","stage":"version_recheck"}
+<TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"publish"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"verify"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"export"}
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"verify_export"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"publish"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job ended","region":"jp","status":"Completed"}
+=== published/game/jp/_sirius/version.json
+{
+  "schema_version": 1,
+  "layout": "stable",
+  "region": "jp",
+  "publication_id": "<UUID 2>",
+  "release": {
+    "resource_version": "5.0.0",
+    "platform_hash": "0123456789abcdef0123456789abcdef",
+    "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40"
+  },
+  "files": 5,
+  "bytes": 3130,
+  "uploaded": 5,
+  "unchanged": 0,
+  "pruned": 0,
+  "deduplicated": 0,
+  "renamed": 0,
+  "completed_at": "<TIME>+00:00",
+  "verification": {
+    "schema_version": 1,
+    "region": "jp",
+    "resources_verified": 5,
+    "files_verified": 5,
+    "bytes_verified": 3130,
+    "full_catalog": false,
+    "full_export": false,
+    "summary_sha256": "716855ea6ba97edf5cede3bc6bdea3e4310919313137ca1757d557f36669f8b3",
+    "journal_sha256": "e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f"
+  }
+}
+(no newline at the end)
+=== published/game/jp/_sirius/files.jsonl
+{"path":"bundles/array.bundle/array.bundle.array.bundle","bytes":272,"sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","content_type":"application/octet-stream","source":"bundles/array.bundle","kind":"raw_bundle"}
+{"path":"bundles/clip.bundle/clip.bundle.clip.bundle","bytes":255,"sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c","content_type":"application/octet-stream","source":"bundles/clip.bundle","kind":"raw_bundle"}
+{"path":"bundles/texture.bundle/texture.bundle.texture.bundle","bytes":2312,"sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","content_type":"application/octet-stream","source":"bundles/texture.bundle","kind":"raw_bundle"}
+{"path":"bundles/typed.bundle/typed.bundle.typed.bundle","bytes":244,"sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","content_type":"application/octet-stream","source":"bundles/typed.bundle","kind":"raw_bundle"}
+{"path":"plain/opaque.bundle/opaque.bundle.opaque.bundle","bytes":47,"sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901","content_type":"application/octet-stream","source":"plain/opaque.bundle","kind":"raw_bundle"}

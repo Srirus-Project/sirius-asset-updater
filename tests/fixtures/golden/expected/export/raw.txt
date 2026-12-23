@@ -1,0 +1,491 @@
+=== every bundle
+=== sirius-asset-updater export export.yaml
+exit code 0
+=== stdout
+{
+  "ffi_conversions": 0,
+  "media_fallbacks": 0,
+  "media_retries": 0,
+  "full_catalog": false,
+  "full_export": false,
+  "selection": {
+    "providers": [],
+    "unity_class_ids": [],
+    "embedded_audio": true
+  },
+  "read_kinds": {
+    "default": "auto",
+    "classes": {}
+  },
+  "cri": {
+    "acb": "decode",
+    "usm": "decode"
+  },
+  "raw_bundles": {
+    "mode": "only",
+    "include": [],
+    "exclude": [],
+    "output_prefix": "raw"
+  },
+  "image": {
+    "format": "png"
+  },
+  "audio": "wav",
+  "video": "mkv",
+  "media_backend": "cli",
+  "selected_unity_objects": 0,
+  "skipped_unity_objects": 0,
+  "schema_version": 4,
+  "region": "jp",
+  "platform": "iOS",
+  "complete": true,
+  "input_files": 5,
+  "catalog_files": 7,
+  "unity_objects": 0,
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "cache_hits": 0,
+  "succeeded": 5,
+  "failed": 0,
+  "output_files": 5,
+  "output_bytes": 3130,
+  "payloads": {
+    "raw_bundle": 5
+  },
+  "retained": true
+}
+=== log
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+=== files in all
+00000/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+00001/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+00002/raw/bundles/texture.bundle 2312 ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1
+00003/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+00004/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+resources.jsonl 1915 e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f
+summary.json 1001 716855ea6ba97edf5cede3bc6bdea3e4310919313137ca1757d557f36669f8b3
+=== all/resources.jsonl
+{"cache_hit":false,"source":"bundles/array.bundle","output_directory":"00000","source_sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/array.bundle","kind":"raw_bundle","bytes":272,"sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd"}],"errors":[]}
+{"cache_hit":false,"source":"bundles/clip.bundle","output_directory":"00001","source_sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/clip.bundle","kind":"raw_bundle","bytes":255,"sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c"}],"errors":[]}
+{"cache_hit":false,"source":"bundles/texture.bundle","output_directory":"00002","source_sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/texture.bundle","kind":"raw_bundle","bytes":2312,"sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1"}],"errors":[]}
+{"cache_hit":false,"source":"bundles/typed.bundle","output_directory":"00003","source_sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/typed.bundle","kind":"raw_bundle","bytes":244,"sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343"}],"errors":[]}
+{"cache_hit":false,"source":"plain/opaque.bundle","output_directory":"00004","source_sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/plain/opaque.bundle","kind":"raw_bundle","bytes":47,"sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901"}],"errors":[]}
+=== sirius-asset-updater verify-export all jp
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "region": "jp",
+  "resources_verified": 5,
+  "files_verified": 5,
+  "bytes_verified": 3130,
+  "full_catalog": false,
+  "full_export": false,
+  "summary_sha256": "716855ea6ba97edf5cede3bc6bdea3e4310919313137ca1757d557f36669f8b3",
+  "journal_sha256": "e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f"
+}
+=== filtered, other prefix
+=== sirius-asset-updater export export.yaml
+exit code 0
+=== stdout
+{
+  "ffi_conversions": 0,
+  "media_fallbacks": 0,
+  "media_retries": 0,
+  "full_catalog": false,
+  "full_export": false,
+  "selection": {
+    "providers": [],
+    "unity_class_ids": [],
+    "embedded_audio": true
+  },
+  "read_kinds": {
+    "default": "auto",
+    "classes": {}
+  },
+  "cri": {
+    "acb": "decode",
+    "usm": "decode"
+  },
+  "raw_bundles": {
+    "mode": "only",
+    "include": [
+      "^bundles/"
+    ],
+    "exclude": [
+      "clip"
+    ],
+    "output_prefix": "kept/raw"
+  },
+  "image": {
+    "format": "png"
+  },
+  "audio": "wav",
+  "video": "mkv",
+  "media_backend": "cli",
+  "selected_unity_objects": 0,
+  "skipped_unity_objects": 0,
+  "schema_version": 4,
+  "region": "jp",
+  "platform": "iOS",
+  "complete": true,
+  "input_files": 3,
+  "catalog_files": 7,
+  "unity_objects": 0,
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "cache_hits": 0,
+  "succeeded": 3,
+  "failed": 0,
+  "output_files": 3,
+  "output_bytes": 2828,
+  "payloads": {
+    "raw_bundle": 3
+  },
+  "retained": true
+}
+=== log
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+=== files in filtered
+00000/kept/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+00001/kept/raw/bundles/texture.bundle 2312 ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1
+00002/kept/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+resources.jsonl 1169 514291d51cb2ee1f4409162789e703f59f008fe06717745d7d51af7678f33581
+summary.json 1047 819ccabae160ef9012e6a69ec51d56a0b07721d4fd5c5290124f5033ffc5a21e
+=== filtered/resources.jsonl
+{"cache_hit":false,"source":"bundles/array.bundle","output_directory":"00000","source_sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"kept/raw/bundles/array.bundle","kind":"raw_bundle","bytes":272,"sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd"}],"errors":[]}
+{"cache_hit":false,"source":"bundles/texture.bundle","output_directory":"00001","source_sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"kept/raw/bundles/texture.bundle","kind":"raw_bundle","bytes":2312,"sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1"}],"errors":[]}
+{"cache_hit":false,"source":"bundles/typed.bundle","output_directory":"00002","source_sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"kept/raw/bundles/typed.bundle","kind":"raw_bundle","bytes":244,"sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343"}],"errors":[]}
+=== sirius-asset-updater verify-export filtered jp
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "region": "jp",
+  "resources_verified": 3,
+  "files_verified": 3,
+  "bytes_verified": 2828,
+  "full_catalog": false,
+  "full_export": false,
+  "summary_sha256": "819ccabae160ef9012e6a69ec51d56a0b07721d4fd5c5290124f5033ffc5a21e",
+  "journal_sha256": "514291d51cb2ee1f4409162789e703f59f008fe06717745d7d51af7678f33581"
+}
+=== selected paths
+=== sirius-asset-updater export export.yaml
+exit code 0
+=== stdout
+{
+  "ffi_conversions": 0,
+  "media_fallbacks": 0,
+  "media_retries": 0,
+  "full_catalog": false,
+  "full_export": false,
+  "selection": {
+    "providers": [],
+    "unity_class_ids": [],
+    "embedded_audio": true
+  },
+  "read_kinds": {
+    "default": "auto",
+    "classes": {}
+  },
+  "cri": {
+    "acb": "decode",
+    "usm": "decode"
+  },
+  "raw_bundles": {
+    "mode": "only",
+    "include": [],
+    "exclude": [],
+    "output_prefix": "raw"
+  },
+  "image": {
+    "format": "png"
+  },
+  "audio": "wav",
+  "video": "mkv",
+  "media_backend": "cli",
+  "selected_unity_objects": 0,
+  "skipped_unity_objects": 0,
+  "schema_version": 4,
+  "region": "jp",
+  "platform": "iOS",
+  "complete": true,
+  "input_files": 2,
+  "catalog_files": 7,
+  "unity_objects": 0,
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "cache_hits": 0,
+  "succeeded": 2,
+  "failed": 0,
+  "output_files": 2,
+  "output_bytes": 291,
+  "payloads": {
+    "raw_bundle": 2
+  },
+  "retained": true
+}
+=== log
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+=== files in paths
+00000/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+00001/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+resources.jsonl 763 24ea1e8d7f57ed3e40907ca22489f0a53e528e962dce885962d0f32fe07a08c9
+summary.json 1000 a014a679afa9e021846e019c7abb5ce802836c03e0078ddd5f7216f89f46e072
+=== paths/resources.jsonl
+{"cache_hit":false,"source":"bundles/typed.bundle","output_directory":"00000","source_sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/typed.bundle","kind":"raw_bundle","bytes":244,"sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343"}],"errors":[]}
+{"cache_hit":false,"source":"plain/opaque.bundle","output_directory":"00001","source_sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/plain/opaque.bundle","kind":"raw_bundle","bytes":47,"sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901"}],"errors":[]}
+=== sirius-asset-updater verify-export paths jp
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "region": "jp",
+  "resources_verified": 2,
+  "files_verified": 2,
+  "bytes_verified": 291,
+  "full_catalog": false,
+  "full_export": false,
+  "summary_sha256": "a014a679afa9e021846e019c7abb5ce802836c03e0078ddd5f7216f89f46e072",
+  "journal_sha256": "24ea1e8d7f57ed3e40907ca22489f0a53e528e962dce885962d0f32fe07a08c9"
+}
+=== outputs not retained
+=== sirius-asset-updater export export.yaml
+exit code 0
+=== stdout
+{
+  "ffi_conversions": 0,
+  "media_fallbacks": 0,
+  "media_retries": 0,
+  "full_catalog": false,
+  "full_export": false,
+  "selection": {
+    "providers": [],
+    "unity_class_ids": [],
+    "embedded_audio": true
+  },
+  "read_kinds": {
+    "default": "auto",
+    "classes": {}
+  },
+  "cri": {
+    "acb": "decode",
+    "usm": "decode"
+  },
+  "raw_bundles": {
+    "mode": "only",
+    "include": [],
+    "exclude": [],
+    "output_prefix": "raw"
+  },
+  "image": {
+    "format": "png"
+  },
+  "audio": "wav",
+  "video": "mkv",
+  "media_backend": "cli",
+  "selected_unity_objects": 0,
+  "skipped_unity_objects": 0,
+  "schema_version": 4,
+  "region": "jp",
+  "platform": "iOS",
+  "complete": true,
+  "input_files": 5,
+  "catalog_files": 7,
+  "unity_objects": 0,
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "cache_hits": 0,
+  "succeeded": 5,
+  "failed": 0,
+  "output_files": 5,
+  "output_bytes": 3130,
+  "payloads": {
+    "raw_bundle": 5
+  },
+  "retained": false
+}
+=== log
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+=== files in dropped
+resources.jsonl 1915 e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f
+summary.json 1002 ada2239f487f8e5617ab7e121e3a9392c7626f4deb77e4c0c9d5ba3d9cd22547
+=== dropped/resources.jsonl
+{"cache_hit":false,"source":"bundles/array.bundle","output_directory":"00000","source_sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/array.bundle","kind":"raw_bundle","bytes":272,"sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd"}],"errors":[]}
+{"cache_hit":false,"source":"bundles/clip.bundle","output_directory":"00001","source_sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/clip.bundle","kind":"raw_bundle","bytes":255,"sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c"}],"errors":[]}
+{"cache_hit":false,"source":"bundles/texture.bundle","output_directory":"00002","source_sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/texture.bundle","kind":"raw_bundle","bytes":2312,"sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1"}],"errors":[]}
+{"cache_hit":false,"source":"bundles/typed.bundle","output_directory":"00003","source_sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/typed.bundle","kind":"raw_bundle","bytes":244,"sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343"}],"errors":[]}
+{"cache_hit":false,"source":"plain/opaque.bundle","output_directory":"00004","source_sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/plain/opaque.bundle","kind":"raw_bundle","bytes":47,"sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901"}],"errors":[]}
+=== sirius-asset-updater verify-export dropped jp
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"verification_failed","message":"Sirius asset command failed"}
+=== stderr
+published output failed offline integrity verification
+=== with an empty cache
+=== sirius-asset-updater export export.yaml
+exit code 0
+=== stdout
+{
+  "ffi_conversions": 0,
+  "media_fallbacks": 0,
+  "media_retries": 0,
+  "full_catalog": false,
+  "full_export": false,
+  "selection": {
+    "providers": [],
+    "unity_class_ids": [],
+    "embedded_audio": true
+  },
+  "read_kinds": {
+    "default": "auto",
+    "classes": {}
+  },
+  "cri": {
+    "acb": "decode",
+    "usm": "decode"
+  },
+  "raw_bundles": {
+    "mode": "only",
+    "include": [],
+    "exclude": [],
+    "output_prefix": "raw"
+  },
+  "image": {
+    "format": "png"
+  },
+  "audio": "wav",
+  "video": "mkv",
+  "media_backend": "cli",
+  "selected_unity_objects": 0,
+  "skipped_unity_objects": 0,
+  "schema_version": 4,
+  "region": "jp",
+  "platform": "iOS",
+  "complete": true,
+  "input_files": 5,
+  "catalog_files": 7,
+  "unity_objects": 0,
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "cache_hits": 0,
+  "succeeded": 5,
+  "failed": 0,
+  "output_files": 5,
+  "output_bytes": 3130,
+  "payloads": {
+    "raw_bundle": 5
+  },
+  "retained": true
+}
+=== log
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+=== files in cold
+00000/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+00001/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+00002/raw/bundles/texture.bundle 2312 ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1
+00003/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+00004/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+resources.jsonl 1915 e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f
+summary.json 1001 716855ea6ba97edf5cede3bc6bdea3e4310919313137ca1757d557f36669f8b3
+=== cold/resources.jsonl
+{"cache_hit":false,"source":"bundles/array.bundle","output_directory":"00000","source_sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/array.bundle","kind":"raw_bundle","bytes":272,"sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd"}],"errors":[]}
+{"cache_hit":false,"source":"bundles/clip.bundle","output_directory":"00001","source_sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/clip.bundle","kind":"raw_bundle","bytes":255,"sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c"}],"errors":[]}
+{"cache_hit":false,"source":"bundles/texture.bundle","output_directory":"00002","source_sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/texture.bundle","kind":"raw_bundle","bytes":2312,"sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1"}],"errors":[]}
+{"cache_hit":false,"source":"bundles/typed.bundle","output_directory":"00003","source_sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/typed.bundle","kind":"raw_bundle","bytes":244,"sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343"}],"errors":[]}
+{"cache_hit":false,"source":"plain/opaque.bundle","output_directory":"00004","source_sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/plain/opaque.bundle","kind":"raw_bundle","bytes":47,"sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901"}],"errors":[]}
+=== sirius-asset-updater verify-export cold jp
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "region": "jp",
+  "resources_verified": 5,
+  "files_verified": 5,
+  "bytes_verified": 3130,
+  "full_catalog": false,
+  "full_export": false,
+  "summary_sha256": "716855ea6ba97edf5cede3bc6bdea3e4310919313137ca1757d557f36669f8b3",
+  "journal_sha256": "e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f"
+}
+=== with a filled cache
+=== sirius-asset-updater export export.yaml
+exit code 0
+=== stdout
+{
+  "ffi_conversions": 0,
+  "media_fallbacks": 0,
+  "media_retries": 0,
+  "full_catalog": false,
+  "full_export": false,
+  "selection": {
+    "providers": [],
+    "unity_class_ids": [],
+    "embedded_audio": true
+  },
+  "read_kinds": {
+    "default": "auto",
+    "classes": {}
+  },
+  "cri": {
+    "acb": "decode",
+    "usm": "decode"
+  },
+  "raw_bundles": {
+    "mode": "only",
+    "include": [],
+    "exclude": [],
+    "output_prefix": "raw"
+  },
+  "image": {
+    "format": "png"
+  },
+  "audio": "wav",
+  "video": "mkv",
+  "media_backend": "cli",
+  "selected_unity_objects": 0,
+  "skipped_unity_objects": 0,
+  "schema_version": 4,
+  "region": "jp",
+  "platform": "iOS",
+  "complete": true,
+  "input_files": 5,
+  "catalog_files": 7,
+  "unity_objects": 0,
+  "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40",
+  "cache_hits": 5,
+  "succeeded": 5,
+  "failed": 0,
+  "output_files": 5,
+  "output_bytes": 3130,
+  "payloads": {
+    "raw_bundle": 5
+  },
+  "retained": true
+}
+=== log
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+=== files in warm
+00000/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+00001/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+00002/raw/bundles/texture.bundle 2312 ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1
+00003/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+00004/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+resources.jsonl 1910 e5a555e35363b2c15007ab1de0df793ae2d65fdd0f4671ded30d2482b2d7e41e
+summary.json 1001 0b4b4a34853f0c8b36acfd83ba264440d56cde656f7ba7133fb8ffb67c2cc29f
+=== warm/resources.jsonl
+{"cache_hit":true,"source":"bundles/array.bundle","output_directory":"00000","source_sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/array.bundle","kind":"raw_bundle","bytes":272,"sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd"}],"errors":[]}
+{"cache_hit":true,"source":"bundles/clip.bundle","output_directory":"00001","source_sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/clip.bundle","kind":"raw_bundle","bytes":255,"sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c"}],"errors":[]}
+{"cache_hit":true,"source":"bundles/texture.bundle","output_directory":"00002","source_sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/texture.bundle","kind":"raw_bundle","bytes":2312,"sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1"}],"errors":[]}
+{"cache_hit":true,"source":"bundles/typed.bundle","output_directory":"00003","source_sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/bundles/typed.bundle","kind":"raw_bundle","bytes":244,"sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343"}],"errors":[]}
+{"cache_hit":true,"source":"plain/opaque.bundle","output_directory":"00004","source_sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901","objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[{"path":"raw/plain/opaque.bundle","kind":"raw_bundle","bytes":47,"sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901"}],"errors":[]}
+=== sirius-asset-updater verify-export warm jp
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "region": "jp",
+  "resources_verified": 5,
+  "files_verified": 5,
+  "bytes_verified": 3130,
+  "full_catalog": false,
+  "full_export": false,
+  "summary_sha256": "0b4b4a34853f0c8b36acfd83ba264440d56cde656f7ba7133fb8ffb67c2cc29f",
+  "journal_sha256": "e5a555e35363b2c15007ab1de0df793ae2d65fdd0f4671ded30d2482b2d7e41e"
+}
