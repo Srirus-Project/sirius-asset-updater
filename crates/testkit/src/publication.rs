@@ -1,29 +1,51 @@
 //! Directories of finished downloads, written without a client, a Game API or a CDN. They have the
-//! files and the receipt of a real JP download; `tests::download::publication` compares the two.
-use crate::catalog::{encode, graph, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER};
-use sha2::{Digest, Sha256};
-use sonic_rs::{json, JsonValueMutTrait, Value};
+//! files and the receipt of a real download.
+use crate::{
+    bundle,
+    catalog::{encode, graph, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
+    sha256,
+    snapshot::{Snapshot, GLOBAL_BUNDLES, JP_BUNDLES},
+};
+use chrono::{DateTime, Utc};
+use serde::Serialize;
 use std::path::{Path, PathBuf};
 
 const CDN_ROOT: &str = "https://static.example";
 
-/// Path below the bundle directory, Addressables provider and downloaded bytes.
+/// Path below the bundle directory, Addressables provider and stored bytes.
 pub type Resource<'a> = (&'a str, &'a str, &'a [u8]);
 
 /// A finished catalog-only run in a new directory below `output`.
 pub fn catalog_only(output: &Path, catalog: &[u8]) -> PathBuf {
-    let directory = create(output);
+    let snapshot = Snapshot::jp(CDN_ROOT);
+    let directory = create(output, &snapshot);
     std::fs::write(directory.join("catalog_main.bin"), catalog).unwrap();
-    write_receipt(&directory, catalog, None);
+    write_receipt(&directory, &snapshot, catalog, None);
     directory
 }
 
-/// A finished run in a new directory below `output` whose catalog names exactly `resources`; none
-/// of them was encrypted.
+/// A finished JP run in a new directory below `output` whose catalog names exactly `resources`;
+/// none of them was encrypted.
 pub fn complete(output: &Path, resources: &[Resource]) -> PathBuf {
+    download(output, &Snapshot::jp(CDN_ROOT), resources, false)
+}
+
+/// The same for a region with the Global layout. Bundles of the crypt provider arrived encrypted,
+/// see [`bundle::encrypt`].
+pub fn complete_global(output: &Path, region: &str, resources: &[Resource]) -> PathBuf {
+    download(output, &Snapshot::global(region, CDN_ROOT), resources, true)
+}
+
+/// A finished run of any snapshot, for example with the root of a fake CDN.
+pub fn download(
+    output: &Path,
+    snapshot: &Snapshot,
+    resources: &[Resource],
+    encrypted: bool,
+) -> PathBuf {
     let ids: Vec<_> = resources
         .iter()
-        .map(|(path, ..)| format!("{{Fwk.Resource.RemoteAssetDir}}/{path}"))
+        .map(|(path, ..)| internal_id(snapshot, path))
         .collect();
     let entries: Vec<_> = ids
         .iter()
@@ -31,55 +53,127 @@ pub fn complete(output: &Path, resources: &[Resource]) -> PathBuf {
         .map(|(id, (_, provider, _))| (id.as_str(), *provider))
         .collect();
     let (catalog, locations) = encode(&entries, false);
-    let directory = create(output);
+    let directory = create(output, snapshot);
     std::fs::write(directory.join("catalog_main.bin"), &catalog).unwrap();
     std::fs::write(directory.join("locations.json"), graph(&locations)).unwrap();
     let mut sorted = resources.to_vec();
     sorted.sort_by_key(|(path, ..)| *path);
     let mut assets = Vec::new();
-    for (path, provider, bytes) in &sorted {
+    for (path, provider, bytes) in sorted {
         let file = directory.join("assets").join(path);
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-        std::fs::write(file, bytes).unwrap();
-        let digest = sha256(bytes);
-        assets.push(json!({
-            "relative_path": path, "provider": provider_class(provider), "bytes": bytes.len(),
-            "downloaded_sha256": digest, "stored_sha256": digest, "decrypted": false
-        }));
+        std::fs::write(&file, bytes).unwrap();
+        let stored = sha256(bytes);
+        let decrypted = encrypted && provider == CRYPT_PROVIDER;
+        let downloaded = if decrypted {
+            let name = file.file_name().unwrap().to_str().unwrap();
+            sha256(&bundle::encrypt(name, bytes))
+        } else {
+            stored.clone()
+        };
+        assets.push(Asset {
+            relative_path: path,
+            provider: provider_class(provider),
+            bytes: bytes.len(),
+            downloaded_sha256: downloaded,
+            stored_sha256: stored,
+            decrypted,
+        });
     }
-    let update = json!({
-        "selection": {"keys": [], "include": [], "exclude": [], "priority": []},
-        "cache_hits": 0, "assets": assets, "embedded_locations": 0, "logical_locations": 0,
-        "total_bytes": sorted.iter().map(|(.., bytes)| bytes.len()).sum::<usize>()
-    });
-    write_receipt(&directory, &catalog, Some(update));
+    let update = Update {
+        selection: Selection::default(),
+        cache_hits: 0,
+        total_bytes: assets.iter().map(|asset| asset.bytes).sum(),
+        assets,
+        embedded_locations: 0,
+        logical_locations: 0,
+    };
+    write_receipt(&directory, snapshot, &catalog, Some(update));
     directory
 }
 
-fn create(output: &Path) -> PathBuf {
-    let directory = output.join(format!("catalog-jp-iOS-{}", uuid::Uuid::new_v4()));
+/// `receipt.json`, field by field as the client writes it.
+#[derive(Serialize)]
+struct Receipt<'a> {
+    snapshot: &'a Snapshot,
+    catalog_url: String,
+    bytes: usize,
+    sha256: String,
+    downloaded_at: DateTime<Utc>,
+    catalog_layout: &'static str,
+    bundle_base_url: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    catalog_hash: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    update: Option<Update<'a>>,
+}
+
+#[derive(Serialize)]
+struct Update<'a> {
+    selection: Selection,
+    cache_hits: usize,
+    assets: Vec<Asset<'a>>,
+    embedded_locations: usize,
+    logical_locations: usize,
+    total_bytes: usize,
+}
+
+/// An empty selection stands for the whole catalog.
+#[derive(Default, Serialize)]
+struct Selection {
+    keys: [&'static str; 0],
+    include: [&'static str; 0],
+    exclude: [&'static str; 0],
+    priority: [&'static str; 0],
+}
+
+#[derive(Serialize)]
+struct Asset<'a> {
+    relative_path: &'a str,
+    provider: &'static str,
+    bytes: usize,
+    downloaded_sha256: String,
+    stored_sha256: String,
+    decrypted: bool,
+}
+
+/// The id a catalog gives a remote file. A Global catalog has a placeholder instead of the CDN.
+fn internal_id(snapshot: &Snapshot, path: &str) -> String {
+    if snapshot.is_global() {
+        format!("https://dummy.net{GLOBAL_BUNDLES}/{path}")
+    } else {
+        format!("{{Fwk.Resource.RemoteAssetDir}}/{path}")
+    }
+}
+
+fn create(output: &Path, snapshot: &Snapshot) -> PathBuf {
+    let Snapshot {
+        region, platform, ..
+    } = snapshot;
+    let id = uuid::Uuid::new_v4();
+    let directory = output.join(format!("catalog-{region}-{platform}-{id}"));
     std::fs::create_dir_all(&directory).unwrap();
     directory
 }
 
-fn write_receipt(directory: &Path, catalog: &[u8], update: Option<Value>) {
-    let now = chrono::Utc::now();
-    let bundles = format!("{CDN_ROOT}/asset/r1/iOS/h1");
-    let mut receipt = json!({
-        "snapshot": {
-            "region": "jp", "schema_version": 2, "environment": "release", "platform": "iOS",
-            "client_version": "1.0.4", "protocol_version": "1.0.4", "master_version": "m1",
-            "resource_version": "r1", "platform_hash": "h1", "effective_cdn_root": CDN_ROOT,
-            "credential_ref": "PASSWORD", "observed_at": now, "source": "remote"
+fn write_receipt(directory: &Path, snapshot: &Snapshot, catalog: &[u8], update: Option<Update>) {
+    let global = snapshot.is_global();
+    let bundles = if global { GLOBAL_BUNDLES } else { JP_BUNDLES };
+    let bundle_base_url = format!("{}{bundles}", snapshot.effective_cdn_root);
+    let receipt = Receipt {
+        snapshot,
+        catalog_url: match &snapshot.catalog_url {
+            Some(url) => url.clone(),
+            None => format!("{bundle_base_url}/catalog_main.bin"),
         },
-        "catalog_url": format!("{bundles}/catalog_main.bin"), "bytes": catalog.len(),
-        "sha256": sha256(catalog), "downloaded_at": now, "catalog_layout": "jp",
-        "bundle_base_url": bundles
-    });
-    if let Some(update) = update {
-        let receipt = receipt.as_object_mut().unwrap();
-        receipt.insert("update", update);
-    }
+        bytes: catalog.len(),
+        sha256: sha256(catalog),
+        downloaded_at: Utc::now(),
+        catalog_layout: if global { "global" } else { "jp" },
+        bundle_base_url,
+        catalog_hash: global.then_some(&snapshot.platform_hash),
+        update,
+    };
     let receipt = sonic_rs::to_vec_pretty(&receipt).unwrap();
     std::fs::write(directory.join("receipt.json"), receipt).unwrap();
 }
@@ -91,8 +185,4 @@ fn provider_class(provider: &str) -> &'static str {
         CRI_PROVIDER => "cri",
         _ => panic!("{provider} has no downloadable resource"),
     }
-}
-
-fn sha256(bytes: &[u8]) -> String {
-    hex::encode(Sha256::digest(bytes))
 }

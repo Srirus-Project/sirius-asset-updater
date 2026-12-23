@@ -1,5 +1,5 @@
-//! Addressables binary v2 catalogs, encoded independently of the crate's own reader. Names, paths
-//! and hashes are synthetic.
+//! Addressables binary v2 catalogs, encoded independently of the reader in the product. Names,
+//! paths and hashes are synthetic.
 use serde::Serialize;
 
 pub const CRYPT_PROVIDER: &str = "Fwk.Crypt.AssetBundleCryptProvider";
@@ -34,9 +34,9 @@ pub fn encode(entries: &[(&str, &str)], dependency: bool) -> (Vec<u8>, Vec<Locat
     let mut bytes = vec![0x42, 0x89, 0xe3, 0x0d, 2, 0, 0, 0, 0, 0, 0, 0];
     let mut locations = Vec::new();
     for (internal, provider) in entries {
-        let name = block(&mut bytes, PRIMARY_KEY.as_bytes());
-        let path = block(&mut bytes, internal.as_bytes());
-        let provider_name = block(&mut bytes, provider.as_bytes());
+        let name = text(&mut bytes, PRIMARY_KEY);
+        let path = text(&mut bytes, internal);
+        let provider_name = text(&mut bytes, provider);
         locations.push(Location {
             id: bytes.len() as u32,
             primary_key: PRIMARY_KEY,
@@ -73,6 +73,16 @@ fn block(bytes: &mut Vec<u8>, value: &[u8]) -> u32 {
     let offset = bytes.len() as u32;
     bytes.extend_from_slice(value);
     offset
+}
+
+/// Appends a string and returns its reference: ASCII as it is, anything else in UTF-16 with the
+/// highest bit of the reference set.
+fn text(bytes: &mut Vec<u8>, value: &str) -> u32 {
+    if value.is_ascii() {
+        return block(bytes, value.as_bytes());
+    }
+    let units: Vec<u8> = value.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    block(bytes, &units) | 0x8000_0000
 }
 
 pub fn catalog_fixture(entries: &[(&str, &str)], dependency: bool) -> Vec<u8> {
