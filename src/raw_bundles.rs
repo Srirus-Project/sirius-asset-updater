@@ -1,6 +1,8 @@
 //! Filtered publication of verified, decrypted Unity bundle bytes.
 use crate::{assets::Provider, Error};
 use serde::{Deserialize, Serialize};
+use sirius_asset_files::path::is_raw_bundle_path as safe_path;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Mode {
@@ -25,13 +27,6 @@ impl Default for Config {
             output_prefix: "raw".into(),
         }
     }
-}
-pub(crate) fn safe_path(s: &str) -> bool {
-    !s.is_empty()
-        && s.len() <= 2048
-        && !s.contains(['\\', ':'])
-        && !s.chars().any(char::is_control)
-        && s.split('/').all(|p| !p.is_empty() && p != "." && p != "..")
 }
 impl Config {
     pub fn validate(&self) -> Result<(), Error> {

@@ -4,6 +4,7 @@ use crate::{
     test_support::catalog::{catalog_fixture, global_catalog, CRI_PROVIDER, CRYPT_PROVIDER},
     Error,
 };
+use sirius_asset_files::path::is_bundle_path;
 
 #[test]
 fn provider_plan_rejects_cross_origin_paths_unknown_providers_and_conflicts() {
@@ -100,14 +101,14 @@ fn provider_plan_preserves_parenthesized_bundle_names() {
         "profile;1.bundle",
         "profile$1.bundle",
     ] {
-        assert!(!assets::safe_relative(path), "{path}");
+        assert!(!is_bundle_path(path), "{path}");
     }
     for path in [
         "stamp_rare_uika&mutsumi&umiri&nyamu&sakiko_001_fd778d59.bundle",
         "a+b,c=d@e~f!g.bundle",
         "cri_assets_cri/sound/sound_se_adv_alarm _clock_8bdf7ba419a2e9aac21add1c9ea0e32e",
     ] {
-        assert!(assets::safe_relative(path), "{path}");
+        assert!(is_bundle_path(path), "{path}");
     }
 }
 

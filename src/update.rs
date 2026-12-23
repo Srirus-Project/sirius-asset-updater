@@ -6,8 +6,12 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use sirius_asset_files::{
+    digest::{self, Expect},
+    staged,
+};
 use std::{path::Path, time::Duration};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncWriteExt;
 #[derive(Serialize, Deserialize)]
 pub struct AssetReceipt {
     pub relative_path: String,
@@ -94,7 +98,7 @@ impl CatalogClient {
                 let key = &key;
                 async move {
                     let path = stage.join("assets").join(&asset.relative_path);
-                    staged_dir(path.parent().ok_or(Error::AssetPath)?)?;
+                    staged::create_dir(path.parent().ok_or(Error::AssetPath)?)?;
                     let url = format!("{remote_dir}/{}", asset.relative_path);
                     let scoped_catalog = format!(
                         "{}:{}:{}:{}",
@@ -179,7 +183,7 @@ impl CatalogClient {
                         decrypted = key.decrypt_file(&path, basename).await?;
                     }
                     let stored_sha256 = if decrypted {
-                        file_hash(&path).await?
+                        digest::file(&path, Expect::Any).await?.sha256
                     } else {
                         downloaded_sha256.clone()
                     };
@@ -217,9 +221,7 @@ impl CatalogClient {
         }
         // Preserve the provider/dependency graph, not just a list of bundle names.
         let bytes = sonic_rs::to_vec(&catalog).map_err(|_| Error::Catalog)?;
-        let mut file = staged_file(&stage.join("locations.json"))?;
-        file.write_all(&bytes).await.map_err(|_| Error::Io)?;
-        file.sync_all().await.map_err(|_| Error::Io)?;
+        staged::write(&stage.join("locations.json"), &bytes).await?;
         tracing::info!(stage = "version_recheck", "Rechecking download version");
         self.revalidate(snapshot).await?;
         Ok(receipt)
@@ -254,7 +256,7 @@ impl CatalogClient {
         }
         // The entire run lives in a private TempDir. Retried requests truncate this
         // unpublished file; no Range continuation or mixed-generation append.
-        let mut file = staged_file(path)?;
+        let mut file = staged::create_file(path)?;
         let mut size = 0;
         let mut hash = Sha256::new();
         let mut prefix = Vec::new();
@@ -274,28 +276,4 @@ impl CatalogClient {
         file.sync_all().await.map_err(|_| Error::Io)?;
         Ok((size, hex::encode(hash.finalize())))
     }
-}
-// Entries inside a private staging directory are created synchronously. A detached
-// `tokio::fs` job keeps running after its fetch future is dropped and could recreate the
-// staging tree after the TempDir guard removed it, leaking `.catalog-*` into the output.
-pub(crate) fn staged_dir(path: &Path) -> Result<(), Error> {
-    std::fs::create_dir_all(path).map_err(|_| Error::Io)
-}
-pub(crate) fn staged_file(path: &Path) -> Result<tokio::fs::File, Error> {
-    std::fs::File::create(path)
-        .map(tokio::fs::File::from_std)
-        .map_err(|_| Error::Io)
-}
-async fn file_hash(path: &Path) -> Result<String, Error> {
-    let mut file = tokio::fs::File::open(path).await.map_err(|_| Error::Io)?;
-    let mut buffer = vec![0; 65536];
-    let mut hash = Sha256::new();
-    loop {
-        let count = file.read(&mut buffer).await.map_err(|_| Error::Io)?;
-        if count == 0 {
-            break;
-        }
-        hash.update(&buffer[..count]);
-    }
-    Ok(hex::encode(hash.finalize()))
 }

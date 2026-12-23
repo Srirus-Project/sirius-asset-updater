@@ -21,6 +21,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sirius_asset_core::{identity::AppIdentity, secret::present as secret};
 pub use sirius_asset_core::{region, Error};
+use sirius_asset_files::{path::is_release_name, staged};
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -181,13 +182,6 @@ pub struct Receipt {
     pub update: Option<update::UpdateReceipt>,
 }
 
-fn component(s: &str) -> bool {
-    !s.is_empty()
-        && !matches!(s, "." | "..")
-        && s.len() <= 256
-        && s.bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_' || b == b'.')
-}
 fn root(s: &str, allow_local: bool) -> bool {
     Url::parse(s).is_ok_and(|u| {
         u.host_str().is_some()
@@ -203,7 +197,7 @@ fn root(s: &str, allow_local: bool) -> bool {
                     && matches!(u.host_str(), Some("127.0.0.1" | "[::1]"))))
     })
 }
-fn cdn_root(s: &str) -> bool {
+fn is_cdn_root(s: &str) -> bool {
     Url::parse(s).is_ok_and(|u| {
         u.scheme() == "https"
             && u.host_str().is_some()
@@ -288,12 +282,12 @@ impl Config {
             }
         }
         if !root(&self.game_api_root, true)
-            || !component(&self.environment)
-            || !component(&self.client_version)
-            || !component(self.protocol_version())
+            || !is_release_name(&self.environment)
+            || !is_release_name(&self.client_version)
+            || !is_release_name(self.protocol_version())
             || self.output.as_os_str().is_empty()
             || self.cdn_roots.is_empty()
-            || self.cdn_roots.keys().any(|s| !cdn_root(s))
+            || self.cdn_roots.keys().any(|s| !is_cdn_root(s))
         {
             return Err(Error::Config);
         }
@@ -371,8 +365,8 @@ impl SnapshotResponse {
             || s.client_version != config.client_version
             || s.protocol_version != config.protocol_version()
             || s.source != "remote"
-            || !component(&s.resource_version)
-            || !component(&s.platform_hash)
+            || !is_release_name(&s.resource_version)
+            || !is_release_name(&s.platform_hash)
         {
             return Err(Error::Snapshot);
         }
@@ -588,10 +582,7 @@ impl CatalogClient {
         tokio::fs::create_dir_all(&self.config.output)
             .await
             .map_err(|_| Error::Io)?;
-        tempfile::Builder::new()
-            .prefix(".preflight-")
-            .tempdir_in(&self.config.output)
-            .map_err(|_| Error::Io)?
+        staged::directory(&self.config.output, ".preflight-")?
             .close()
             .map_err(|_| Error::Io)?;
         let _cache_guard = self
@@ -599,7 +590,7 @@ impl CatalogClient {
             .assets
             .as_ref()
             .and_then(|c| c.cache_directory.as_ref())
-            .map(|root| cache::Guard::acquire_download(root))
+            .map(|root| cache::lock(root))
             .transpose()?;
         tracing::info!(
             stage = "snapshot",
@@ -708,7 +699,7 @@ impl CatalogClient {
         if response.content_length().is_some_and(|s| s > MAX) {
             return Err(Error::Size);
         }
-        let mut file = update::staged_file(path)?;
+        let mut file = staged::create_file(path)?;
         let mut size = 0u64;
         let mut digest = Sha256::new();
         let mut prefix = Vec::new();
@@ -760,10 +751,7 @@ impl CatalogClient {
             .map_err(|_| Error::Io)?;
         // Private staging directory is removed on error/cancellation; neither catalog nor receipt
         // becomes visible as a finished run until the directory rename succeeds.
-        let staging = tempfile::Builder::new()
-            .prefix(".catalog-")
-            .tempdir_in(&self.config.output)
-            .map_err(|_| Error::Io)?;
+        let staging = staged::directory(&self.config.output, ".catalog-")?;
         let mut downloaded = None;
         for attempt in 0..self.config.network.catalog_retry.attempts {
             match self
@@ -833,7 +821,7 @@ impl CatalogClient {
             update,
         };
         let receipt_bytes = sonic_rs::to_vec_pretty(&receipt).map_err(|_| Error::Io)?;
-        write_receipt(staging.path(), &receipt_bytes).await?;
+        staged::write(&staging.path().join("receipt.json"), &receipt_bytes).await?;
         let path = self.config.output.join(format!(
             "catalog-{}-{}-{}",
             self.config.region.name(),
@@ -860,12 +848,6 @@ fn status(response: &reqwest::Response) -> Result<(), Error> {
         Err(Error::Status(response.status().as_u16()))
     }
 }
-async fn write_receipt(dir: &Path, bytes: &[u8]) -> Result<(), Error> {
-    let mut file = update::staged_file(&dir.join("receipt.json"))?;
-    file.write_all(bytes).await.map_err(|_| Error::Io)?;
-    file.sync_all().await.map_err(|_| Error::Io)
-}
-
 #[cfg(test)]
 mod test_support;
 #[cfg(test)]

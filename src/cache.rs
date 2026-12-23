@@ -2,6 +2,8 @@
 use crate::{assets::Provider, Error};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+pub(crate) use sirius_asset_files::lock::Guard;
+use sirius_asset_files::staged;
 use std::path::{Path, PathBuf};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 #[derive(Serialize, Deserialize)]
@@ -70,7 +72,7 @@ pub(crate) async fn restore(
     if source.metadata().await.map_err(|_| Error::Io)?.len() != metadata.bytes {
         return Ok(None);
     }
-    let mut target = crate::update::staged_file(destination)?;
+    let mut target = staged::create_file(destination)?;
     let mut buffer = vec![0; 65536];
     let mut digest = Sha256::new();
     let mut size = 0u64;
@@ -189,58 +191,29 @@ async fn sync_directory(path: &Path) -> Result<(), Error> {
     Ok(())
 }
 
-pub(crate) struct Guard {
-    _file: std::fs::File,
-}
-impl Drop for Guard {
-    fn drop(&mut self) {
-        // Release ownership explicitly before close. A concurrent child spawn can briefly
-        // inherit the open file description before exec closes its descriptors.
-        let _ = self._file.unlock();
-    }
-}
-impl Guard {
-    /// Reap only this download cache's generated temporary names, while exclusively owned.
-    pub(crate) fn acquire_download(root: &Path) -> Result<Self, Error> {
-        let guard = Self::acquire(root)?;
-        for entry in std::fs::read_dir(root).map_err(|_| Error::Io)? {
-            let entry = entry.map_err(|_| Error::Io)?;
-            let name = entry.file_name();
-            let Some(name) = name.to_str() else { continue };
-            // tempfile uses six alphanumeric suffix characters. Retain unrelated names,
-            // including decoded-export cache staging and operator-created directories.
-            let suffix = name
-                .strip_prefix(".pending-download-")
-                .or_else(|| name.strip_prefix(".pending-"));
-            if !suffix.is_some_and(|s| s.len() == 6 && s.bytes().all(|b| b.is_ascii_alphanumeric()))
-            {
-                continue;
-            }
-            let kind = entry.file_type().map_err(|_| Error::Io)?;
-            if kind.is_dir() {
-                std::fs::remove_dir_all(entry.path()).map_err(|_| Error::Io)?;
-            } else if kind.is_file() || kind.is_symlink() {
-                std::fs::remove_file(entry.path()).map_err(|_| Error::Io)?;
-            }
+/// Takes ownership of the cache and reaps its generated temporary names, which a killed process left behind.
+pub(crate) fn lock(root: &Path) -> Result<Guard, Error> {
+    let guard = Guard::acquire(root)?;
+    for entry in std::fs::read_dir(root).map_err(|_| Error::Io)? {
+        let entry = entry.map_err(|_| Error::Io)?;
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else { continue };
+        // tempfile uses six alphanumeric suffix characters. Retain unrelated names,
+        // including decoded-export cache staging and operator-created directories.
+        let suffix = name
+            .strip_prefix(".pending-download-")
+            .or_else(|| name.strip_prefix(".pending-"));
+        if !suffix.is_some_and(|s| s.len() == 6 && s.bytes().all(|b| b.is_ascii_alphanumeric())) {
+            continue;
         }
-        Ok(guard)
-    }
-    pub(crate) fn acquire(root: &Path) -> Result<Self, Error> {
-        std::fs::create_dir_all(root).map_err(|_| Error::Io)?;
-        let path = root.join(".lock");
-        if std::fs::symlink_metadata(&path).is_ok_and(|m| !m.is_file()) {
-            return Err(Error::Io);
+        let kind = entry.file_type().map_err(|_| Error::Io)?;
+        if kind.is_dir() {
+            std::fs::remove_dir_all(entry.path()).map_err(|_| Error::Io)?;
+        } else if kind.is_file() || kind.is_symlink() {
+            std::fs::remove_file(entry.path()).map_err(|_| Error::Io)?;
         }
-        let file = std::fs::OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .read(true)
-            .write(true)
-            .open(path)
-            .map_err(|_| Error::Io)?;
-        file.try_lock().map_err(|_| Error::Busy)?;
-        Ok(Self { _file: file })
     }
+    Ok(guard)
 }
 
 #[cfg(all(test, unix))]
@@ -252,7 +225,7 @@ mod guard_tests {
         const ENV: &str = "SIRIUS_TEST_CACHE_CRASH_DIRECTORY";
         if let Some(root) = std::env::var_os(ENV) {
             let root = PathBuf::from(root);
-            let _guard = Guard::acquire_download(&root).unwrap();
+            let _guard = lock(&root).unwrap();
             let source = root.parent().unwrap().join("source");
             let digest = hex::encode(Sha256::digest(b"verified resource"));
             tokio::runtime::Runtime::new().unwrap().block_on(async {
@@ -286,7 +259,7 @@ mod guard_tests {
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
         let ready = temp.path().join("ready").exists();
-        let busy = matches!(Guard::acquire_download(&root), Err(Error::Busy));
+        let busy = matches!(lock(&root), Err(Error::Busy));
         let killed = child.kill();
         let status = child.wait().unwrap();
         assert!(ready, "child never prepared crash fixture");
@@ -302,7 +275,7 @@ mod guard_tests {
         std::fs::create_dir(&outside).unwrap();
         std::fs::write(outside.join("keep"), b"unrelated").unwrap();
         std::os::unix::fs::symlink(&outside, root.join(".pending-download-Cd5678")).unwrap();
-        let _guard = Guard::acquire_download(&root).unwrap();
+        let _guard = lock(&root).unwrap();
         assert!(!root.join(".pending-Ab1234").exists());
         assert!(!root.join(".pending-download-Cd5678").exists());
         assert_eq!(std::fs::read(outside.join("keep")).unwrap(), b"unrelated");
@@ -325,19 +298,5 @@ mod guard_tests {
             .block_on(restore(&root, &"b".repeat(64), &destination, 1024))
             .unwrap()
             .is_none());
-    }
-    #[test]
-    fn ownership_ends_even_if_a_duplicate_descriptor_remains_open() {
-        let root = tempfile::tempdir().unwrap();
-        let guard = Guard::acquire(root.path()).unwrap();
-        // Models the shared open file description inherited between fork and exec.
-        let inherited = guard._file.try_clone().unwrap();
-        assert!(matches!(Guard::acquire(root.path()), Err(Error::Busy)));
-        drop(guard);
-        let next = Guard::acquire(root.path()).unwrap();
-        drop(inherited);
-        assert!(matches!(Guard::acquire(root.path()), Err(Error::Busy)));
-        drop(next);
-        assert!(Guard::acquire(root.path()).is_ok());
     }
 }

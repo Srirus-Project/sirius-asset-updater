@@ -4,6 +4,7 @@ use aes::cipher::{KeyIvInit, StreamCipher};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 pub use sirius_asset_core::provider::Provider;
+use sirius_asset_files::path::is_bundle_path;
 use std::{collections::BTreeMap, path::Path};
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
@@ -71,30 +72,6 @@ pub struct Plan {
     pub embedded_locations: usize,
     pub logical_locations: usize,
 }
-/// Bundle path characters besides ASCII letters and digits. Every one is used verbatim in an
-/// RFC 3986 path (the CDN URL is `{remote_dir}/{path}`) and is portable in file names; `%`, `?`,
-/// `#`, `\`, `:`, `*`, quotes and controls stay rejected. Global 1.1.0 ships
-/// `stamp_rare_uika&mutsumi&…_001_<hash>.bundle`.
-/// The one exception is a space inside a segment, which the URL parser sends as `%20`: Global 1.3.0
-/// ships `sound_se_adv_alarm _clock_<hash>`. Leading and trailing spaces stay rejected because file
-/// systems and HTTP stacks may drop them.
-const BUNDLE_PATH_PUNCTUATION: &[u8] = b"._-()&+,=@~! ";
-
-pub(crate) fn safe_relative(path: &str) -> bool {
-    path.len() <= 2048
-        && !path.is_empty()
-        && path.split('/').all(|part| {
-            !part.is_empty()
-                && part != "."
-                && part != ".."
-                && part.len() <= 255
-                && !part.starts_with(' ')
-                && !part.ends_with(' ')
-                && part
-                    .bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || BUNDLE_PATH_PUNCTUATION.contains(&c))
-        })
-}
 impl Catalog {
     pub fn plan(&self, remote_dir: &str) -> Result<Plan, Error> {
         self.plan_with(remote_dir, None)
@@ -134,7 +111,7 @@ impl Catalog {
             } else if let Some(relative) =
                 id.strip_prefix("{UnityEngine.AddressableAssets.Addressables.RuntimePath}/")
             {
-                if !safe_relative(relative) {
+                if !is_bundle_path(relative) {
                     return Err(Error::AssetPath);
                 }
                 embedded_locations += 1;
@@ -142,7 +119,7 @@ impl Catalog {
             } else {
                 return Err(Error::AssetPath);
             };
-            if !safe_relative(path) {
+            if !is_bundle_path(path) {
                 return Err(Error::AssetPath);
             }
             if let Some(existing) = assets.get_mut(path) {
@@ -199,7 +176,7 @@ impl BundleKey {
         Ok(result)
     }
     pub fn decrypt_prefix(&self, bytes: &mut [u8], original_basename: &str) -> Result<(), Error> {
-        if !safe_relative(original_basename) || original_basename.contains('/') {
+        if !is_bundle_path(original_basename) || original_basename.contains('/') {
             return Err(Error::AssetPath);
         }
         if bytes.starts_with(b"UnityFS\0") {

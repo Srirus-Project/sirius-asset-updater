@@ -1,18 +1,23 @@
 //! Offline receipt verification; never follows asset symlinks or contacts a server.
-use crate::{assets::Provider, catalog::Catalog, Error, Receipt};
+use crate::{catalog::Catalog, Receipt};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
+use sirius_asset_core::{provider::Provider, region::Region, Error};
+use sirius_asset_files::{
+    digest::{self, Digested, Expect},
+    path::is_bundle_path,
+};
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
 };
 use tokio::io::AsyncReadExt;
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Verification {
     pub full_catalog: bool,
     pub catalog_remote_files: usize,
     pub catalog_verified: bool,
-    pub region: crate::region::Region,
+    pub region: Region,
     pub platform: String,
     pub environment: String,
     pub resource_version: String,
@@ -25,7 +30,7 @@ pub struct Verification {
     pub decrypted_bundles: usize,
 }
 async fn file(root: &Path, relative: &str) -> Result<PathBuf, Error> {
-    if !crate::assets::safe_relative(relative) {
+    if !is_bundle_path(relative) {
         return Err(Error::Verification);
     }
     let mut path = root.to_path_buf();
@@ -59,43 +64,10 @@ async fn read(path: &Path, max: usize) -> Result<Vec<u8>, Error> {
     }
     Ok(bytes)
 }
-async fn hash(path: &Path, expected_size: u64) -> Result<(String, Vec<u8>), Error> {
-    let mut file = tokio::fs::File::open(path)
+async fn hash(path: &Path, bytes: u64) -> Result<Digested, Error> {
+    digest::file(path, Expect::Size(bytes))
         .await
-        .map_err(|_| Error::Verification)?;
-    if file
-        .metadata()
-        .await
-        .map_err(|_| Error::Verification)?
-        .len()
-        != expected_size
-    {
-        return Err(Error::Verification);
-    }
-    let mut bytes = vec![0; 65536];
-    let mut digest = Sha256::new();
-    let mut count = 0u64;
-    let mut prefix = Vec::new();
-    loop {
-        let len = file
-            .read(&mut bytes)
-            .await
-            .map_err(|_| Error::Verification)?;
-        if len == 0 {
-            break;
-        }
-        count += len as u64;
-        if count > expected_size {
-            return Err(Error::Verification);
-        }
-        let take = (8 - prefix.len()).min(len);
-        prefix.extend_from_slice(&bytes[..take]);
-        digest.update(&bytes[..len]);
-    }
-    if count != expected_size {
-        return Err(Error::Verification);
-    }
-    Ok((hex::encode(digest.finalize()), prefix))
+        .map_err(|_| Error::Verification)
 }
 pub async fn verify(directory: &Path) -> Result<Verification, Error> {
     let root = tokio::fs::canonicalize(directory)
@@ -106,8 +78,7 @@ pub async fn verify(directory: &Path) -> Result<Verification, Error> {
             .map_err(|_| Error::Verification)?;
     let region = receipt.snapshot.region_identity()?;
     let bytes = read(&file(&root, "catalog_main.bin").await?, 64 * 1024 * 1024).await?;
-    if bytes.len() as u64 != receipt.bytes || hex::encode(Sha256::digest(&bytes)) != receipt.sha256
-    {
+    if bytes.len() as u64 != receipt.bytes || digest::sha256(&bytes) != receipt.sha256 {
         return Err(Error::Verification);
     }
     let catalog = Catalog::parse(&bytes)?;
@@ -146,8 +117,8 @@ pub async fn verify(directory: &Path) -> Result<Verification, Error> {
         }
         // The serialized graph must still be exactly the graph decoded from this catalog.
         let graph = sonic_rs::to_vec(&catalog).map_err(|_| Error::Verification)?;
-        let (actual, _) = hash(&file(&root, "locations.json").await?, graph.len() as u64).await?;
-        if actual != hex::encode(Sha256::digest(&graph)) {
+        let actual = hash(&file(&root, "locations.json").await?, graph.len() as u64).await?;
+        if actual.sha256 != digest::sha256(&graph) {
             return Err(Error::Verification);
         }
         let mut expected: BTreeMap<_, _> = plan
@@ -165,10 +136,10 @@ pub async fn verify(directory: &Path) -> Result<Verification, Error> {
                 return Err(Error::Verification);
             }
             let path = file(&root, &format!("assets/{}", asset.relative_path)).await?;
-            let (actual, prefix) = hash(&path, asset.bytes).await?;
-            if actual != asset.stored_sha256
+            let actual = hash(&path, asset.bytes).await?;
+            if actual.sha256 != asset.stored_sha256
                 || ((asset.decrypted || asset.provider == Provider::UnityBundle)
-                    && prefix != b"UnityFS\0")
+                    && actual.prefix != b"UnityFS\0")
             {
                 return Err(Error::Verification);
             }

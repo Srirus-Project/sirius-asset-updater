@@ -11,6 +11,7 @@ use crate::{
     Error,
 };
 use sha2::{Digest, Sha256};
+use sirius_asset_files::path::is_export_path;
 use std::{
     collections::{BTreeMap, HashSet},
     path::Path,
@@ -144,7 +145,7 @@ impl Journal {
             || index >= summary.input_files
             || !self.names.insert(name.clone())
             || !self.sources.insert(resource.source.clone())
-            || !safe_path(&resource.source)
+            || !is_export_path(&resource.source)
             || !valid_digest(&resource.source_sha256)
         {
             return Err(Error::Verification);
@@ -236,19 +237,12 @@ fn declared_paths(
         } else if raw_only {
             return Err(Error::Verification);
         }
-        if !safe_path(&item.path) || !paths.insert(item.path.clone()) || !valid_digest(&item.sha256)
+        if !is_export_path(&item.path)
+            || !paths.insert(item.path.clone())
+            || !valid_digest(&item.sha256)
         {
             return Err(Error::Verification);
         }
     }
     Ok(paths)
-}
-
-fn safe_path(s: &str) -> bool {
-    !s.is_empty()
-        && s.len() <= 4096
-        && !s.contains(['\\', ':', '\0'])
-        && !s.chars().any(char::is_control)
-        && s.split('/')
-            .all(|part| !part.is_empty() && part != "." && part != "..")
 }

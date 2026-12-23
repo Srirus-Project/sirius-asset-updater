@@ -1,6 +1,6 @@
 //! Snapshot policy, region identity and the URLs that receipts store.
 use crate::{
-    cdn_root, component, region,
+    is_cdn_root, region,
     tests::{config, global_config, global_snapshot, snapshot, GLOBAL_BASE_HASH},
     CatalogLayout, CdnAuth, CdnAuthorization, Error, Receipt, CATALOG_LOCALES,
 };
@@ -50,14 +50,6 @@ fn snapshot_policy_rejects_stale_identity_paths_and_secret_substitution() {
     assert!(legacy.catalog_url(&pinned, now).is_ok());
     // The JP default protocol is 1.0.4 (API 1.3.2 and later).
     assert_eq!(cfg.protocol_version(), "1.0.4");
-}
-
-#[test]
-fn dotted_versions_are_safe_but_dot_segments_are_not() {
-    assert!(component("2.3.4.567"));
-    for value in [".", "..", "../x", "x/y", "%2e%2e", "x?y", "x#y"] {
-        assert!(!component(value));
-    }
 }
 
 #[test]
@@ -117,7 +109,7 @@ fn regional_snapshots_require_explicit_identity_and_keep_cdn_prefixes() {
         "https://cdn.example/prod/en?x=1",
         "https://cdn.example/prod/en/",
     ] {
-        assert!(!cdn_root(bad), "{bad}");
+        assert!(!is_cdn_root(bad), "{bad}");
     }
 }
 

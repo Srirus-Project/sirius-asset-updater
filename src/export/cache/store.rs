@@ -6,6 +6,7 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use sirius_asset_files::path::is_cached_output_path;
 use std::{
     fs,
     io::{Read, Write},
@@ -147,7 +148,10 @@ impl Cache {
         let mut paths = std::collections::BTreeSet::new();
         for item in &report.outputs {
             self.check_cancel()?;
-            if !safe_path(&item.path) || !paths.insert(&item.path) || !digest(&item.sha256) {
+            if !is_cached_output_path(&item.path)
+                || !paths.insert(&item.path)
+                || !digest(&item.sha256)
+            {
                 return Ok(false);
             }
             total = total.checked_add(item.bytes).ok_or(Error::Size)?;
@@ -199,10 +203,4 @@ impl Cache {
 }
 fn regular(path: &Path, directory: bool) -> bool {
     fs::symlink_metadata(path).is_ok_and(|m| if directory { m.is_dir() } else { m.is_file() })
-}
-fn safe_path(path: &str) -> bool {
-    !path.contains(['\\', ':', '\0'])
-        && path
-            .split('/')
-            .all(|p| !p.is_empty() && p != "." && p != "..")
 }
