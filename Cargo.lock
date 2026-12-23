@@ -2967,7 +2967,6 @@ dependencies = [
  "reqsign-aws-v4",
  "reqsign-core",
  "reqwest",
- "rsmpeg",
  "rustls",
  "serde",
  "sha2",

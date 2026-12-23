@@ -93,7 +93,6 @@ owners = [
   "root -> opendal-http-transport-reqwest",
   "root -> reqsign-aws-v4",
   "root -> reqsign-core",
-  "root -> rsmpeg",
   "root -> unity-rs-core",
 ]
 # Packages whose log targets may be string literals or their own constants.
