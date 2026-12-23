@@ -1,0 +1,25 @@
+//! The documents a profile names, with the rules a profile adds to them. Nothing is kept: every
+//! use reads the file and its environment overrides again.
+use super::profiles::Profile;
+use crate::{config_env, config_env::Document, export::ExportConfig, storage, Error};
+use std::path::Path;
+
+/// The document must belong to the profile's region. Logging is configured by the service only.
+pub(super) fn download(profile: &Profile, path: &Path) -> Result<crate::Config, Error> {
+    let config: crate::Config = config_env::load(path, Document::Download)?;
+    if config.region != profile.region || config.logging.is_some() {
+        return Err(Error::Config);
+    }
+    Ok(config)
+}
+/// Publication needs the exported files to be kept.
+pub(super) fn export(profile: &Profile, path: &Path) -> Result<ExportConfig, Error> {
+    let config: ExportConfig = config_env::load(path, Document::Export)?;
+    if config.logging.is_some() || (profile.storage_config.is_some() && !config.retain_outputs) {
+        return Err(Error::Config);
+    }
+    Ok(config)
+}
+pub(super) fn storage(path: &Path) -> Result<storage::Config, Error> {
+    config_env::load(path, Document::Storage)
+}
