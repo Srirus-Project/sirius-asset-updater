@@ -1,0 +1,112 @@
+# Rules for scripts/check-architecture.py. Crates are named by their directory below crates/;
+# "root" is the sirius-asset-updater package itself.
+
+[workspace]
+root = "sirius-asset-updater"
+prefix = "sirius-asset-"
+
+# Every crate and exactly the workspace crates it depends on.
+[edges]
+core = []
+files = ["core"]
+config = ["core"]
+admission = ["core"]
+cri = ["core"]
+logging = ["core", "config"]
+catalog = ["core", "files"]
+journal = ["core", "files"]
+media = ["core", "admission"]
+layout = ["core", "journal"]
+unity = ["core", "journal"]
+client = ["core", "files", "logging", "catalog"]
+jobs = ["core", "files", "catalog"]
+storage = ["core", "files", "journal", "layout"]
+export = ["core", "files", "logging", "admission", "catalog", "journal", "media", "cri", "unity"]
+app = ["core", "config", "catalog", "client", "journal", "admission", "export", "storage", "jobs"]
+http = ["core", "config", "logging", "app", "jobs"]
+root = ["core", "config", "logging", "catalog", "client", "journal", "export", "storage", "http"]
+testkit = []
+
+# Crates that others may only use in tests, and the extra edges that only tests may have.
+[dev]
+only = ["testkit"]
+client = ["export"]
+
+# Each engine or framework has one owner. The testkit builds synthetic input and fake servers with some of them.
+[owners]
+"unity-rs*" = ["unity"]
+"cridecoder" = ["cri", "testkit"]
+"rsmpeg*" = ["media"]
+"opendal*" = ["storage"]
+"reqsign*" = ["storage"]
+"axum*" = ["http", "testkit"]
+
+# Never a dependency: JSON is sonic-rs, YAML is yaml_serde, and there is no Python or .NET runtime.
+[banned]
+dependencies = ["serde_json", "serde_yaml", "pyo3*", "netcorehost*"]
+
+# Crates that only compute. Their product code names none of these paths and calls none of these methods.
+[pure.layout]
+paths = ["std::fs", "std::env", "std::net", "std::process", "tokio"]
+methods = ["canonicalize", "exists", "is_dir", "is_file", "is_symlink", "metadata", "read_dir", "read_link", "symlink_metadata", "try_exists"]
+
+# Name and version come from the root package; anywhere else CARGO_PKG_* is another crate's identity.
+[identity]
+crates = ["root"]
+
+# The log filter passes these targets only, and a target defaults to the module path. Every event and span
+# therefore names its target with a constant from this module.
+[log]
+constants = "crates/core/src/log.rs"
+targets = [
+  "sirius_asset_updater",
+  "sirius_asset_updater::export",
+  "sirius_asset_updater::readiness",
+  "sirius_asset_updater::region",
+  "sirius_asset_updater::service",
+  "sirius_asset_updater::update",
+]
+
+# Lines per source file without its test items.
+[files]
+max_lines = 500
+
+# What the code does not satisfy yet. The list only shrinks: an entry that is no longer needed fails the check,
+# and CI rejects entries and higher numbers that the target branch does not have.
+[exceptions]
+# The root package holds the code until it has moved into the crates.
+edges = [
+  "root -> admission",
+  "root -> app",
+  "root -> cri",
+  "root -> files",
+  "root -> jobs",
+  "root -> layout",
+  "root -> media",
+  "root -> unity",
+]
+owners = [
+  "root -> axum",
+  "root -> axum-server",
+  "root -> cridecoder",
+  "root -> opendal",
+  "root -> opendal-http-transport-reqwest",
+  "root -> reqsign-aws-v4",
+  "root -> reqsign-core",
+  "root -> rsmpeg",
+  "root -> unity-rs-core",
+]
+# Packages whose log targets may be string literals or their own constants.
+literal_targets = ["root"]
+
+# Events that still rely on the module path, per file.
+[exceptions.default_targets]
+"src/lib.rs" = 7
+"src/main.rs" = 1
+"src/readiness.rs" = 1
+"src/region.rs" = 1
+"src/update.rs" = 4
+
+[exceptions.long_files]
+"src/lib.rs" = 983
+"src/media_ffi.rs" = 920
