@@ -1,7 +1,15 @@
 use super::{store::Entry, *};
-use crate::export::OutputRecord;
+use crate::{
+    assets::Provider,
+    export::{
+        cache,
+        media::validate_wav,
+        tests::{config, synthetic_acb},
+        ExportConfig, OutputRecord,
+    },
+};
 use eviction::tree_size;
-use std::{fs, time::SystemTime};
+use std::{collections::BTreeMap, fs, time::SystemTime};
 
 fn fixture(root: &Path) -> (Cache, PathBuf, ResourceReport) {
     let directory = root.join("cache");
@@ -182,4 +190,254 @@ fn symlinked_cached_payload_is_a_miss_without_following_or_deleting_target() {
         .file_type()
         .is_symlink());
     assert_eq!(fs::read(output.join("00000/item.bin")).unwrap(), b"fixture");
+}
+
+fn cache_snapshot() -> crate::Snapshot {
+    crate::Snapshot {
+        region: Some(crate::region::Region::Jp),
+        schema_version: 2,
+        environment: "test".into(),
+        platform: "iOS".into(),
+        client_version: "1".into(),
+        protocol_version: "1".into(),
+        master_version: None,
+        resource_version: "one".into(),
+        platform_hash: "a".into(),
+        effective_cdn_root: "https://example.invalid".into(),
+        credential_ref: "unused".into(),
+        observed_at: chrono::Utc::now(),
+        source: "test".into(),
+        catalog_layout: None,
+        catalog_url: None,
+        bundle_base_url: None,
+        cdn_authorization: None,
+    }
+}
+#[test]
+fn incremental_export_reuses_verified_audio_repairs_corruption_and_keeps_old_outputs() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut cfg = config(root);
+    cfg.input = root.join("input");
+    cfg.cache_directory = Some(root.join("cache"));
+    cfg.retain_outputs = true;
+    cfg.ffmpeg = std::env::current_exe().unwrap();
+    fs::create_dir_all(cfg.input.join("assets")).unwrap();
+    fs::create_dir(&cfg.output).unwrap();
+    let bytes = synthetic_acb(0x12345678);
+    fs::write(cfg.input.join("assets/test.acb"), &bytes).unwrap();
+    let asset = crate::update::AssetReceipt {
+        relative_path: "test.acb".into(),
+        provider: Provider::Cri,
+        bytes: bytes.len() as u64,
+        downloaded_sha256: hex::encode(Sha256::digest(&bytes)),
+        stored_sha256: hex::encode(Sha256::digest(&bytes)),
+        decrypted: false,
+    };
+    let snapshot = cache_snapshot();
+    let cache = cache::Cache::open(&cfg, &cfg.input, &cfg.output, &snapshot, 0x12345678)
+        .unwrap()
+        .unwrap();
+    assert!(matches!(
+        cache::Cache::open(&cfg, &cfg.input, &cfg.output, &snapshot, 0x12345678),
+        Err(Error::Busy)
+    ));
+    let id = cache.identity(&asset, &BTreeMap::new()).unwrap();
+    let run =
+        |index| cfg.process_resource(&cfg.input, &cfg.output, &asset, index, 0x12345678, None);
+    let first = cache.process(&id, &cfg.output, 0, || run(0)).unwrap();
+    assert!(first.errors.is_empty() && !first.cache_hit);
+    assert_eq!(first.outputs.len(), 2);
+    let original = fs::read(cfg.output.join("00000/00000.wav")).unwrap();
+    validate_wav(&original).unwrap();
+    let second = cache
+        .process(&id, &cfg.output, 1, || {
+            panic!("cache hit must bypass decoding")
+        })
+        .unwrap();
+    assert!(second.cache_hit);
+    assert_eq!(second.output_directory, "00001");
+    assert_eq!(
+        fs::read(cfg.output.join("00001/00000.wav")).unwrap(),
+        original
+    );
+    let entry = cfg.cache_directory.as_ref().unwrap().join(&id);
+    fs::write(entry.join("data/00000.wav"), b"broken").unwrap();
+    let repaired = cache.process(&id, &cfg.output, 2, || run(2)).unwrap();
+    assert!(!repaired.cache_hit && repaired.errors.is_empty());
+    assert_eq!(fs::read(entry.join("data/00000.wav")).unwrap(), original);
+    // Publications are independent copies, not links into mutable cache storage.
+    assert_eq!(
+        fs::read(cfg.output.join("00000/00000.wav")).unwrap(),
+        original
+    );
+    cfg.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+    assert!(matches!(
+        cache.process(&id, &cfg.output, 3, || panic!()),
+        Err(Error::Cancelled)
+    ));
+    assert!(!cfg.output.join("00003").exists());
+    cfg.cancel
+        .store(false, std::sync::atomic::Ordering::Relaxed);
+    drop(cache);
+    let cache = cache::Cache::open(&cfg, &cfg.input, &cfg.output, &snapshot, 0x12345678)
+        .unwrap()
+        .unwrap();
+    assert!(
+        cache
+            .process(&id, &cfg.output, 4, || panic!())
+            .unwrap()
+            .cache_hit
+    );
+    let failed_id = cache
+        .identity(
+            &asset,
+            &BTreeMap::from([("dependency".into(), "changed".into())]),
+        )
+        .unwrap();
+    let failed = cache
+        .process(&failed_id, &cfg.output, 5, || {
+            Ok(ResourceReport {
+                errors: vec!["failed".into()],
+                ..Default::default()
+            })
+        })
+        .unwrap();
+    assert!(!failed.errors.is_empty());
+    assert!(!cfg
+        .cache_directory
+        .as_ref()
+        .unwrap()
+        .join(failed_id)
+        .exists());
+    assert!(fs::read_dir(cfg.cache_directory.as_ref().unwrap())
+        .unwrap()
+        .all(|e| !e
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".pending")));
+}
+
+#[test]
+fn incremental_identity_tracks_content_dependencies_formats_regions_tools_and_key() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut cfg = config(root);
+    cfg.input = root.join("input");
+    cfg.cache_directory = Some(root.join("cache"));
+    cfg.retain_outputs = true;
+    cfg.ffmpeg = root.join("media-tool");
+    fs::write(&cfg.ffmpeg, b"tool-one").unwrap();
+    fs::create_dir(&cfg.input).unwrap();
+    fs::create_dir(&cfg.output).unwrap();
+    let mut snapshot = cache_snapshot();
+    let mut asset = crate::update::AssetReceipt {
+        relative_path: "test".into(),
+        provider: Provider::UnityBundle,
+        bytes: 1,
+        downloaded_sha256: "download".into(),
+        stored_sha256: "stored".into(),
+        decrypted: false,
+    };
+    let id = |cfg: &ExportConfig,
+              snapshot: &crate::Snapshot,
+              asset: &crate::update::AssetReceipt,
+              deps: &BTreeMap<String, String>,
+              key| {
+        cache::Cache::open(cfg, &cfg.input, &cfg.output, snapshot, key)
+            .unwrap()
+            .unwrap()
+            .identity(asset, deps)
+            .unwrap()
+    };
+    let deps = BTreeMap::new();
+    let base = id(&cfg, &snapshot, &asset, &deps, 1);
+    // A new catalog/resource version with identical source content remains reusable.
+    snapshot.resource_version = "two".into();
+    assert_eq!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    assert_ne!(base, id(&cfg, &snapshot, &asset, &deps, 2));
+    assert_ne!(
+        base,
+        id(
+            &cfg,
+            &snapshot,
+            &asset,
+            &BTreeMap::from([("atlas".into(), "hash".into())]),
+            1
+        )
+    );
+    asset.stored_sha256 = "changed".into();
+    assert_ne!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    asset.stored_sha256 = "stored".into();
+    snapshot.region = Some(crate::region::Region::En);
+    assert_ne!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    snapshot.region = Some(crate::region::Region::Jp);
+    cfg.image = yaml_serde::from_str("format: png\ncompression: fast").unwrap();
+    assert_eq!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    let mut compression_keys = std::collections::HashSet::new();
+    compression_keys.insert(base.clone());
+    for compression in ["default", "best"] {
+        cfg.image =
+            yaml_serde::from_str(&format!("format: png\ncompression: {compression}")).unwrap();
+        assert!(compression_keys.insert(id(&cfg, &snapshot, &asset, &deps, 1)));
+    }
+    cfg.image = crate::export_options::ImageExport::Webp {}.into();
+    assert_ne!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    cfg.image = Default::default();
+    cfg.cri.acb = crate::export_options::ContainerMode::Preserve;
+    let preserved_acb = id(&cfg, &snapshot, &asset, &deps, 1);
+    assert_ne!(base, preserved_acb);
+    cfg.cri = Default::default();
+    cfg.cri.usm = crate::export_options::ContainerMode::Preserve;
+    let preserved_usm = id(&cfg, &snapshot, &asset, &deps, 1);
+    assert_ne!(base, preserved_usm);
+    assert_ne!(preserved_acb, preserved_usm);
+    cfg.cri = yaml_serde::from_str("acb: decode\nusm: decode").unwrap();
+    assert_eq!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    cfg.raw_bundles = Some(Default::default());
+    let raw_bundle_key = id(&cfg, &snapshot, &asset, &deps, 1);
+    assert_ne!(base, raw_bundle_key);
+    cfg.raw_bundles.as_mut().unwrap().mode = crate::raw_bundles::Mode::Only;
+    assert_ne!(raw_bundle_key, id(&cfg, &snapshot, &asset, &deps, 1));
+    cfg.raw_bundles = None;
+    cfg.read_kinds = yaml_serde::from_str("default: object_raw").unwrap();
+    let raw = id(&cfg, &snapshot, &asset, &deps, 1);
+    assert_ne!(base, raw);
+    cfg.read_kinds = yaml_serde::from_str("classes: {28: image, 114: typetree_json}").unwrap();
+    let custom = id(&cfg, &snapshot, &asset, &deps, 1);
+    assert_ne!(raw, custom);
+    assert_ne!(base, custom);
+    cfg.read_kinds = yaml_serde::from_str("classes: {114: typetree_json, 28: image}").unwrap();
+    assert_eq!(custom, id(&cfg, &snapshot, &asset, &deps, 1));
+    cfg.read_kinds = Default::default();
+    cfg.image = yaml_serde::from_str("[{format: png}]").unwrap();
+    assert_eq!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    cfg.image = yaml_serde::from_str("[{format: png}, {format: webp}]").unwrap();
+    let multiple = id(&cfg, &snapshot, &asset, &deps, 1);
+    assert_ne!(base, multiple);
+    cfg.image = yaml_serde::from_str("[{format: webp}, {format: png, compression: fast}]").unwrap();
+    assert_eq!(multiple, id(&cfg, &snapshot, &asset, &deps, 1));
+    cfg.image = Default::default();
+    cfg.audio = crate::export_options::AudioExport::Flac.into();
+    assert_ne!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    cfg.audio = crate::export_options::AudioExport::Mp3.into();
+    assert_ne!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    cfg.audio = Default::default();
+    cfg.video = crate::export_options::VideoExport::Mp4;
+    assert_ne!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    cfg.video = Default::default();
+    cfg.selection.embedded_audio = false;
+    assert_ne!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    cfg.selection.embedded_audio = true;
+    cfg.media_backend = crate::media_backend::Backend::Auto;
+    assert_ne!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    cfg.media_backend = crate::media_backend::Backend::Cli;
+    cfg.cache_revision = "new-shared-libraries".into();
+    assert_ne!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    cfg.cache_revision.clear();
+    fs::write(&cfg.ffmpeg, b"tool-two").unwrap();
+    assert_ne!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    cfg.retain_outputs = false;
+    assert!(cfg.validate().is_err());
 }

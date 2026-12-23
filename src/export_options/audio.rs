@@ -61,3 +61,36 @@ impl<'de> Deserialize<'de> for AudioFormats {
         Ok(Self(values))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn audio_format_lists_are_canonical_and_reject_invalid_selections() {
+        use super::AudioFormats;
+        for format in ["wav", "flac", "mp3"] {
+            let single: AudioFormats = yaml_serde::from_str(format).unwrap();
+            let list: AudioFormats = yaml_serde::from_str(&format!("[{format}]")).unwrap();
+            assert_eq!(single, list);
+            assert_eq!(
+                sonic_rs::to_string(&single).unwrap(),
+                sonic_rs::to_string(&list).unwrap()
+            );
+        }
+        let a: AudioFormats = yaml_serde::from_str("[mp3, wav, flac]").unwrap();
+        let b: AudioFormats = yaml_serde::from_str("[flac, mp3, wav]").unwrap();
+        assert_eq!(a, b);
+        assert_eq!(
+            sonic_rs::to_string(&a).unwrap(),
+            "[\"wav\",\"flac\",\"mp3\"]"
+        );
+        for bad in [
+            "[]",
+            "[wav, wav]",
+            "[ogg]",
+            "[wav, flac, mp3, wav]",
+            "{formats: [wav]}",
+        ] {
+            assert!(yaml_serde::from_str::<AudioFormats>(bad).is_err());
+        }
+    }
+}

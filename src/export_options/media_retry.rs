@@ -31,12 +31,4 @@ impl MediaRetry {
         }
         Ok(())
     }
-    /// Delay before retry number `retry` (0-based): doubling, capped, without jitter.
-    pub fn delay(&self, retry: usize) -> std::time::Duration {
-        std::time::Duration::from_millis(
-            self.delay_ms
-                .saturating_mul(1u64.checked_shl(retry as u32).unwrap_or(u64::MAX))
-                .min(self.max_delay_ms),
-        )
-    }
 }
