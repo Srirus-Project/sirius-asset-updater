@@ -1,19 +1,17 @@
 //! Cubism moc detection.
+use super::Object;
 use crate::{export::err, Error};
 
-pub(super) fn is_moc_object(
-    studio: &unity_rs_core::studio::Studio,
-    object: unity_rs_core::studio::StudioObject<'_>,
-) -> Result<bool, Error> {
-    let file = &studio.collection().serialized_files()[object.file_index()].file;
-    let tree = file.object_type_tree(object.object_index()).map_err(err)?;
+pub(super) fn is_moc_object(object: Object<'_>) -> Result<bool, Error> {
+    let object_index = object.native.object_index();
+    let tree = object.file().object_type_tree(object_index).map_err(err)?;
     let fields: Vec<_> = tree.nodes.iter().filter(|n| n.level == 1).collect();
     if fields.last().is_none_or(|n| n.field_name != "_bytes") {
         return Ok(false);
     }
     let (_, data) = unity_rs_core::monobehaviour::read_mono_behaviour_with_script_data(
-        file,
-        object.object_index(),
+        object.file(),
+        object_index,
         unity_rs_core::monobehaviour::MonoBehaviourReadLimits::default(),
     )
     .map_err(err)?;

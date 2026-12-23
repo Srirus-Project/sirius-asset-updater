@@ -1,9 +1,12 @@
 use super::*;
 use crate::{
     assets::Provider,
-    export::tests::{
-        config,
-        unity::{synthetic_texture, synthetic_texture_array},
+    export::{
+        image::RowOrder,
+        tests::{
+            config,
+            unity::{synthetic_texture, synthetic_texture_array},
+        },
     },
 };
 use sha2::{Digest, Sha256};
@@ -346,18 +349,8 @@ fn all_image_rendition_sets_export_and_decode_with_independent_ffmpeg() {
     }
     // First rendition can succeed, but later overflow cannot become successful publication.
     cfg.image = yaml_serde::from_str("[{format: png}, {format: webp}]").unwrap();
-    let image = unity_rs_core::texture::RgbaImage {
-        width: 16,
-        height: 32,
-        pixels,
-    };
-    let first = crate::export_options::ImageExport::default()
-        .encode(
-            &image,
-            unity_rs_core::image_export::ImageRowOrder::UnityDecoded,
-            1024 * 1024,
-        )
-        .unwrap();
+    let picture = Picture::new(16, 32, pixels, RowOrder::BottomUp);
+    let first = encode(&picture, &Default::default(), 1024 * 1024).unwrap();
     cfg.max_resource_output_bytes = first.len() as u64;
     let out = root.path().join("partial");
     fs::create_dir(&out).unwrap();
@@ -370,13 +363,7 @@ fn all_image_rendition_sets_export_and_decode_with_independent_ffmpeg() {
     cfg.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
     let mut cancelled = ResourceReport::default();
     assert!(matches!(
-        cfg.image_outputs(
-            &image,
-            unity_rs_core::image_export::ImageRowOrder::Display,
-            &out,
-            "cancelled",
-            &mut cancelled
-        ),
+        cfg.image_outputs(&picture, &out, "cancelled", &mut cancelled),
         Err(Error::Cancelled)
     ));
     assert!(cancelled.outputs.is_empty());

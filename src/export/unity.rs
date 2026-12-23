@@ -6,14 +6,15 @@ mod moc;
 mod object;
 mod playable;
 mod simple_media;
+#[cfg(test)]
+mod tests;
 mod texture;
 mod typetree;
+mod unsupported;
 
-pub(super) use bundle::{dependency_regions, reads_dependencies};
-pub(super) use embedded_audio::{inline_acb, join_chunks};
-#[cfg(test)]
-pub(super) use object::font_extension;
-pub(super) use object::{decode_object, object_identity};
+pub(super) use bundle::{dependency_files, Bundle, Object};
+pub(super) use embedded_audio::{inline_acbs, join_chunks, split_chunks};
+pub(super) use object::decode_object;
 pub(super) use playable::{merge_playable, playable_container, PlayableObject};
 pub(super) use simple_media::read_media;
 pub(super) use texture::{decode_texture, read_texture_array, Texture};

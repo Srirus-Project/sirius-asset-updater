@@ -3,13 +3,13 @@ use crate::{
     assets::Provider,
     export::{
         cri::is_hca,
-        tests::{config, synthetic_acb, unity::synthetic_empty_texture},
-        unity::font_extension,
+        image::{encode, Picture, RowOrder},
+        tests::{acb_with, config, synthetic_acb, unity::synthetic_empty_texture},
         ResourceReport,
     },
 };
 use sha2::{Digest, Sha256};
-use std::{fs, io::Cursor};
+use std::fs;
 
 #[test]
 fn empty_textures_fall_back_to_their_fields_and_non_hca_tracks_pass_through() {
@@ -44,15 +44,11 @@ fn empty_textures_fall_back_to_their_fields_and_non_hca_tracks_pass_through() {
     // An ADX waveform inside an ACB is published as stored, with its cue metadata.
     let mut adx = vec![0x80, 0x00, 0x00, 0x20];
     adx.extend([0x11; 60]);
-    let mut builder = cridecoder::AcbBuilder::new();
-    builder.add_track(cridecoder::TrackInput::new("se_click", 0, adx.clone()));
-    let mut acb = Cursor::new(Vec::new());
-    builder.build(&mut acb, None).unwrap();
+    let acb = acb_with("se_click", adx.clone());
     let dir = root.path().join("acb");
     fs::create_dir(&dir).unwrap();
     let mut report = ResourceReport::default();
-    cfg.acb(&acb.into_inner(), &dir, 0, &mut report, &dir)
-        .unwrap();
+    cfg.acb(&acb, &dir, 0, &mut report, &dir).unwrap();
     let kinds: Vec<_> = report
         .outputs
         .iter()
@@ -66,33 +62,19 @@ fn empty_textures_fall_back_to_their_fields_and_non_hca_tracks_pass_through() {
         ]
     );
     assert_eq!(fs::read(dir.join("00000.adx")).unwrap(), adx);
-    // HCA detection accepts the masked (encrypted) signature; fonts keep their format.
+    // HCA detection accepts the masked (encrypted) signature.
     assert!(is_hca(b"HCA\0rest") && is_hca(&[0xC8, 0xC3, 0xC1, 0x80]));
     assert!(!is_hca(&[0x80, 0x00, 0x00, 0x20]) && !is_hca(b"HC"));
-    assert_eq!(
-        (
-            font_extension(".otf"),
-            font_extension(".ttf"),
-            font_extension("")
-        ),
-        ("otf", "ttf", "ttf")
-    );
 }
 
 #[test]
 #[ignore = "requires SIRIUS_TEST_FFMPEG for independent image/audio roundtrip verification"]
 fn configurable_images_preserve_rgba_orientation_and_flac_preserves_pcm() {
     use crate::export_options::{AudioExport, ImageExport};
-    use unity_rs_core::{image_export::ImageRowOrder, texture::RgbaImage};
     let root = tempfile::tempdir().unwrap();
     let mut cfg = config(root.path());
     cfg.ffmpeg = std::env::var("SIRIUS_TEST_FFMPEG").unwrap().into();
     let pixels = vec![255, 0, 0, 128, 0, 255, 0, 255, 0, 0, 255, 0, 50, 60, 70, 90];
-    let image = RgbaImage {
-        width: 2,
-        height: 2,
-        pixels: pixels.clone(),
-    };
     for (i, format) in [
         ImageExport::default(),
         ImageExport::Png {
@@ -108,23 +90,20 @@ fn configurable_images_preserve_rgba_orientation_and_flac_preserves_pcm() {
     .into_iter()
     .enumerate()
     {
-        for (j, order) in [ImageRowOrder::Display, ImageRowOrder::UnityDecoded]
+        for (j, order) in [RowOrder::TopDown, RowOrder::BottomUp]
             .into_iter()
             .enumerate()
         {
-            let bytes = format.encode(&image, order, 1024 * 1024).unwrap();
+            let picture = Picture::new(2, 2, pixels.clone(), order);
+            let bytes = encode(&picture, &format, 1024 * 1024).unwrap();
+            assert!(encode(&picture, &format, 1).is_err());
             let path = root
                 .path()
-                .join(format!("image-{i}-{j}{}", format.native().extension()));
+                .join(format!("image-{i}-{j}{}", format.extension()));
             fs::write(&path, bytes).unwrap();
             let mut report = ResourceReport::default();
-            cfg.record(
-                root.path(),
-                &path,
-                format.native().payload_kind(),
-                &mut report,
-            )
-            .unwrap();
+            cfg.record(root.path(), &path, format.kind(), &mut report)
+                .unwrap();
             let raw = root.path().join(format!("rgba-{i}-{j}.raw"));
             cfg.media()
                 .run(&[
@@ -144,25 +123,14 @@ fn configurable_images_preserve_rgba_orientation_and_flac_preserves_pcm() {
             };
             assert_eq!(fs::read(raw).unwrap(), expected, "format {i} order {j}");
         }
-        assert!(format.encode(&image, ImageRowOrder::Display, 1).is_err());
     }
     let format = ImageExport::Jpeg {
         quality: 100,
         background: [255, 255, 255],
     };
-    let image = RgbaImage {
-        width: 16,
-        height: 16,
-        pixels: [255, 0, 0, 128].repeat(256),
-    };
+    let picture = Picture::new(16, 16, [255, 0, 0, 128].repeat(256), RowOrder::TopDown);
     let jpeg = root.path().join("background.jpg");
-    fs::write(
-        &jpeg,
-        format
-            .encode(&image, ImageRowOrder::Display, 1024 * 1024)
-            .unwrap(),
-    )
-    .unwrap();
+    fs::write(&jpeg, encode(&picture, &format, 1024 * 1024).unwrap()).unwrap();
     let raw = root.path().join("jpeg.raw");
     cfg.media()
         .run(&[

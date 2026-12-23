@@ -39,6 +39,26 @@ impl Default for ImageExport {
     }
 }
 impl ImageExport {
+    /// File extension with its dot. A set of renditions is sorted by it.
+    pub fn extension(&self) -> &'static str {
+        match self {
+            Self::Png { .. } => ".png",
+            Self::Webp {} => ".webp",
+            Self::Bmp {} => ".bmp",
+            Self::Tga {} => ".tga",
+            Self::Jpeg { .. } => ".jpg",
+        }
+    }
+    /// Kind of the output records.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Png { .. } => "image_png",
+            Self::Webp {} => "image_webp",
+            Self::Bmp {} => "image_bmp",
+            Self::Tga {} => "image_tga",
+            Self::Jpeg { .. } => "image_jpeg",
+        }
+    }
     pub fn validate(&self) -> Result<(), Error> {
         if matches!(self, Self::Jpeg { quality, .. } if !(1..=100).contains(quality)) {
             return Err(Error::Config);
@@ -94,10 +114,10 @@ impl<'de> Deserialize<'de> for ImageFormats {
         if values.is_empty() || values.len() > 5 {
             return Err(serde::de::Error::custom("select one to five image formats"));
         }
-        values.sort_by_key(|format| format.native().extension());
+        values.sort_by_key(ImageExport::extension);
         if values
             .windows(2)
-            .any(|pair| pair[0].native() == pair[1].native())
+            .any(|pair| pair[0].extension() == pair[1].extension())
         {
             return Err(serde::de::Error::custom("duplicate image format"));
         }

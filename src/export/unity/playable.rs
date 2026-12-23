@@ -1,15 +1,32 @@
 //! Merges the MonoBehaviours of a `.playable` container into one timeline JSON.
+use super::Object;
 use crate::{
     export::{err, ObjectIdentity},
+    read_policy::class_id,
     Error,
 };
 use serde::Serialize;
 
 pub(in crate::export) struct PlayableObject {
-    pub(in crate::export) name: String,
-    pub(in crate::export) index: usize,
-    pub(in crate::export) data: Vec<u8>,
-    pub(in crate::export) identity: ObjectIdentity,
+    name: String,
+    index: usize,
+    data: Vec<u8>,
+    identity: ObjectIdentity,
+}
+impl PlayableObject {
+    /// `data` is the type tree JSON of the object.
+    pub(in crate::export) fn new(object: Object<'_>, data: Vec<u8>) -> Result<Self, Error> {
+        Ok(Self {
+            name: object
+                .native
+                .name()
+                .filter(|name| !name.is_empty())
+                .map_or_else(|| format!("MonoBehaviour_#{}", object.index), str::to_owned),
+            index: object.index,
+            data,
+            identity: object.identity()?,
+        })
+    }
 }
 /// Haruki's merged timeline layout (`export/payload/playable.rs`).
 #[derive(Serialize)]
@@ -52,15 +69,15 @@ pub(in crate::export) fn merge_playable(
     Ok((identity, sonic_rs::to_vec_pretty(&merged).map_err(err)?))
 }
 /// The normalized container of a MonoBehaviour that belongs to a `.playable` timeline.
-pub(in crate::export) fn playable_container(
-    object: unity_rs_core::studio::StudioObject<'_>,
-) -> Option<String> {
+pub(in crate::export) fn playable_container(object: Object<'_>) -> Option<String> {
     let container = object
+        .native
         .container()
         .filter(|c| !c.trim().is_empty())?
         .replace('\\', "/");
-    (object.class_id() == 114 && container.to_ascii_lowercase().ends_with(".playable"))
-        .then_some(container)
+    (object.class_id() == class_id::MONO_BEHAVIOUR
+        && container.to_ascii_lowercase().ends_with(".playable"))
+    .then_some(container)
 }
 
 #[cfg(test)]

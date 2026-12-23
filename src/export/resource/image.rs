@@ -1,46 +1,37 @@
 //! Image renditions of one decoded picture.
 use crate::{
-    export::{err, ExportConfig, ResourceReport},
+    export::{
+        err,
+        image::{encode, Picture},
+        ExportConfig, ResourceReport,
+    },
     Error,
 };
 use std::{fs, path::Path};
 
 impl ExportConfig {
     /// Decode once in the caller, then encode/write/verify one rendition at a time.
-    pub(in crate::export) fn image_outputs(
+    pub(super) fn image_outputs(
         &self,
-        image: &unity_rs_core::texture::RgbaImage,
-        order: unity_rs_core::image_export::ImageRowOrder,
+        picture: &Picture,
         output: &Path,
         stem: &str,
         report: &mut ResourceReport,
     ) -> Result<(), Error> {
         for format in self.image.iter() {
-            if self.cancel.load(std::sync::atomic::Ordering::Relaxed) {
-                return Err(Error::Cancelled);
-            }
-            let prior: u64 = report.outputs.iter().map(|o| o.bytes).sum();
-            let remaining = self.max_resource_output_bytes.saturating_sub(prior);
-            if remaining == 0 {
-                return Err(Error::Size);
-            }
-            let cpu = self.admission().cpu()?;
-            let data = format.encode(
-                image,
-                order,
-                self.max_resource_output_bytes.min(512 * 1024 * 1024),
-            )?;
-            drop(cpu);
-            if data.len() as u64 > remaining {
-                return Err(Error::Size);
-            }
-            if self.cancel.load(std::sync::atomic::Ordering::Relaxed) {
-                return Err(Error::Cancelled);
-            }
-            let target = output.join(format!("{stem}{}", format.native().extension()));
+            self.admission().check_cancelled()?;
+            // The next encoding cannot fit when nothing remains.
+            self.check_size(report, 1)?;
+            let data = {
+                let _cpu = self.admission().cpu()?;
+                encode(picture, format, self.decode_limit())?
+            };
+            self.check_size(report, data.len() as u64)?;
+            self.admission().check_cancelled()?;
+            let target = output.join(format!("{stem}{}", format.extension()));
             fs::write(&target, &data).map_err(err)?;
             drop(data);
-            self.record(output, &target, format.native().payload_kind(), report)?;
+            self.record(output, &target, format.kind(), report)?;
         }
         Ok(())
     }

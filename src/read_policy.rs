@@ -3,6 +3,21 @@ use crate::Error;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+/// Unity class ids that have their own representation.
+pub(crate) mod class_id {
+    pub(crate) const TEXTURE_2D: i32 = 28;
+    pub(crate) const MESH: i32 = 43;
+    pub(crate) const SHADER: i32 = 48;
+    pub(crate) const TEXT_ASSET: i32 = 49;
+    pub(crate) const AUDIO_CLIP: i32 = 83;
+    pub(crate) const MONO_BEHAVIOUR: i32 = 114;
+    pub(crate) const FONT: i32 = 128;
+    pub(crate) const MOVIE_TEXTURE: i32 = 152;
+    pub(crate) const TEXTURE_2D_ARRAY: i32 = 187;
+    pub(crate) const SPRITE: i32 = 213;
+    pub(crate) const VIDEO_CLIP: i32 = 329;
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
@@ -25,19 +40,15 @@ impl Kind {
             Self::Auto | Self::ObjectRaw | Self::TypetreeJson => class > 0,
             Self::Image => matches!(
                 class,
-                28 | 213 | unity_rs_core::texture_array::TEXTURE_2D_ARRAY_CLASS_ID
+                class_id::TEXTURE_2D | class_id::SPRITE | class_id::TEXTURE_2D_ARRAY
             ),
-            Self::ImageArchive => class == unity_rs_core::texture_array::TEXTURE_2D_ARRAY_CLASS_ID,
-            Self::Audio => class == unity_rs_core::simple_assets::AUDIO_CLIP_CLASS_ID,
-            Self::Video => matches!(
-                class,
-                unity_rs_core::simple_assets::VIDEO_CLIP_CLASS_ID
-                    | unity_rs_core::simple_assets::MOVIE_TEXTURE_CLASS_ID
-            ),
-            Self::TextBytes => class == 49,
-            Self::Font => class == 128,
-            Self::Shader => class == 48,
-            Self::Obj => class == 43,
+            Self::ImageArchive => class == class_id::TEXTURE_2D_ARRAY,
+            Self::Audio => class == class_id::AUDIO_CLIP,
+            Self::Video => matches!(class, class_id::VIDEO_CLIP | class_id::MOVIE_TEXTURE),
+            Self::TextBytes => class == class_id::TEXT_ASSET,
+            Self::Font => class == class_id::FONT,
+            Self::Shader => class == class_id::SHADER,
+            Self::Obj => class == class_id::MESH,
         }
     }
 }

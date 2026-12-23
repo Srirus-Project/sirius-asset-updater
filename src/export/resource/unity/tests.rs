@@ -7,7 +7,7 @@ use crate::{
     },
 };
 use sha2::{Digest, Sha256};
-use std::path::PathBuf;
+use std::{fs, path::PathBuf};
 
 #[test]
 fn unity_media_extracts_inline_and_dependency_payloads_with_safe_object_names() {
