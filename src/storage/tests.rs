@@ -1,0 +1,77 @@
+use super::*;
+use crate::Error;
+use sha2::{Digest, Sha256};
+use std::{
+    path::Path,
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    },
+    time::Duration,
+};
+use tokio::sync::watch;
+
+mod credentials;
+mod fake_s3;
+mod locations;
+mod publication;
+mod s3_options;
+mod stable;
+mod stable_export;
+mod upload;
+
+use fake_s3::server;
+
+fn local(directory: PathBuf) -> Provider {
+    Provider {
+        name: "local".into(),
+        prefix: "assets".into(),
+        public_base_url: None,
+        layout: Layout::Publication,
+        backend: Backend::Local { directory },
+    }
+}
+fn config(provider: Provider) -> Config {
+    Config {
+        providers: vec![provider],
+        concurrency: 2,
+        service_upload_gate: None,
+        attempts: 2,
+        object_timeout_seconds: 5,
+        retry_delay_ms: 1,
+        remove_local_after_upload: false,
+        release: None,
+    }
+}
+fn fixture() -> tempfile::TempDir {
+    crate::export_verify::tests::fixture()
+}
+fn large_source() -> tempfile::TempDir {
+    let root = fixture();
+    let data = vec![0x5a; 9 * 1024 * 1024];
+    std::fs::write(root.path().join("00000/payload.bin"), &data).unwrap();
+    let path = root.path().join("resources.jsonl");
+    let mut report: crate::export::ResourceReport =
+        sonic_rs::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    report.outputs[0].bytes = data.len() as u64;
+    report.outputs[0].sha256 = hex::encode(Sha256::digest(&data));
+    let mut bytes = sonic_rs::to_vec(&report).unwrap();
+    bytes.push(b'\n');
+    std::fs::write(path, bytes).unwrap();
+    let path = root.path().join("summary.json");
+    let mut summary: crate::export::ExportSummary =
+        sonic_rs::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    summary.output_bytes = data.len() as u64;
+    std::fs::write(path, sonic_rs::to_vec(&summary).unwrap()).unwrap();
+    root
+}
+fn fixture_region(region: Region) -> tempfile::TempDir {
+    let source = fixture();
+    let file = source.path().join("summary.json");
+    let mut summary: crate::export::ExportSummary =
+        sonic_rs::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    summary.region = region;
+    summary.platform = region.default_platform().name().into();
+    std::fs::write(file, sonic_rs::to_vec(&summary).unwrap()).unwrap();
+    source
+}

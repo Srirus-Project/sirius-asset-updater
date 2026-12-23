@@ -1,0 +1,172 @@
+//! One publication: verify the export, update every provider, then close the publication.
+use super::{
+    config::{Config, Provider},
+    destination::Destination,
+    inventory,
+    progress::{Reporter, UploadProgress},
+    stable::{self, StablePlan},
+    target::Publication,
+};
+use crate::{
+    export_verify::{self, VerifiedExport},
+    region::Region,
+    service::cancelled,
+    Error,
+};
+use std::path::Path;
+use tokio::sync::watch;
+
+impl Config {
+    pub async fn run(&self, input: &Path, region: Region) -> Result<Publication, Error> {
+        let (tx, rx) = watch::channel(false);
+        let work = self.publish(input, region, rx);
+        tokio::pin!(work);
+        tokio::select! {
+            result = &mut work => result,
+            _ = tokio::signal::ctrl_c() => { let _ = tx.send(true); work.await }
+        }
+    }
+    pub async fn publish(
+        &self,
+        input: &Path,
+        region: Region,
+        stop: watch::Receiver<bool>,
+    ) -> Result<Publication, Error> {
+        self.publish_with_progress(input, region, stop, None).await
+    }
+    pub async fn publish_with_progress(
+        &self,
+        input: &Path,
+        region: Region,
+        mut stop: watch::Receiver<bool>,
+        progress_channel: Option<watch::Sender<UploadProgress>>,
+    ) -> Result<Publication, Error> {
+        if region == Region::Cn {
+            return Err(Error::ReservedRegion);
+        }
+        let resolved = self.resolved(region)?;
+        resolved.validate_resolved()?;
+        let verified = tokio::select! {
+            result = export_verify::prepare_partial(input, region, resolved.max_failed_resources()) => result?,
+            _ = cancelled(&mut stop) => return Err(Error::Cancelled),
+        };
+        let input = tokio::fs::canonicalize(input)
+            .await
+            .map_err(|_| Error::Io)?;
+        let id = uuid::Uuid::new_v4().to_string();
+        let mut destinations = Vec::new();
+        for provider in &resolved.providers {
+            destinations.push(Destination::open(provider, &input, region, &id)?);
+        }
+        let plans = stable_plans(&resolved.providers, &input, &verified).await?;
+        let mut progress = Reporter::new(object_count(&plans, &verified)?, progress_channel);
+        let context = stable::Context {
+            input: &input,
+            region,
+            id: &id,
+            report: &verified.report,
+        };
+        let (mut files, mut bytes) = (0, 0);
+        let providers = destinations.len();
+        for (index, (destination, plan)) in destinations.iter_mut().zip(&plans).enumerate() {
+            progress.phase(format!("publish_upload_{}_of_{providers}", index + 1));
+            (files, bytes) = match plan {
+                Some(plan) => {
+                    let counts = self
+                        .publish_stable(destination, plan, &context, &mut stop, &mut progress)
+                        .await?;
+                    destination.target.stable = Some(counts);
+                    (counts.files, plan.bytes())
+                }
+                None => {
+                    let inventory = verified.inventory.path();
+                    self.publish_versioned(destination, &input, inventory, &stop, &mut progress)
+                        .await?
+                }
+            };
+        }
+        progress.phase("publish_markers");
+        // Stable layouts wrote `_sirius/version.json` as their last object above.
+        let marker = sonic_rs::to_vec(&verified.report).map_err(|_| Error::Verification)?;
+        for (destination, plan) in destinations.iter().zip(&plans) {
+            if plan.is_none() {
+                self.write_completion_marker(destination, marker.clone(), &mut stop)
+                    .await?;
+            }
+        }
+        if *stop.borrow() {
+            return Err(Error::Cancelled);
+        }
+        if self.remove_local_after_upload {
+            progress.phase("publish_cleanup");
+            remove_published(&input, region, &verified.report, &mut stop).await?;
+        }
+        progress.phase("publish");
+        Ok(Publication {
+            schema_version: 1,
+            id,
+            region,
+            files,
+            bytes,
+            providers: destinations.into_iter().map(|d| d.target).collect(),
+            local_removed: self.remove_local_after_upload,
+        })
+    }
+}
+
+/// The readable key plan of every provider with a stable layout.
+async fn stable_plans(
+    providers: &[Provider],
+    input: &Path,
+    verified: &VerifiedExport,
+) -> Result<Vec<Option<StablePlan>>, Error> {
+    let mut plans = Vec::new();
+    for provider in providers {
+        plans.push(match provider.layout.stable() {
+            Some(options) => Some(StablePlan::read(input, options).await?),
+            None => None,
+        });
+    }
+    if plans.iter().any(Option::is_some) {
+        let inventory = inventory::digests(verified.inventory.path()).await?;
+        for plan in plans.iter().flatten() {
+            plan.check(&inventory)?;
+        }
+    }
+    Ok(plans)
+}
+
+/// Objects of all providers: the export's files, plus its two receipts for a versioned layout or
+/// the three `_sirius` files for a stable one.
+fn object_count(plans: &[Option<StablePlan>], verified: &VerifiedExport) -> Result<u64, Error> {
+    plans
+        .iter()
+        .map(|plan| match plan {
+            Some(plan) => (plan.files() as u64).checked_add(3),
+            None => (verified.report.files_verified as u64).checked_add(2),
+        })
+        .try_fold(0_u64, |sum, n| n.and_then(|n| sum.checked_add(n)))
+        .ok_or(Error::Size)
+}
+
+/// Delete the local export once all configured destinations have verified objects and completion
+/// markers. A changed tree or unlisted local additions are refused.
+async fn remove_published(
+    input: &Path,
+    region: Region,
+    published: &export_verify::Report,
+    stop: &mut watch::Receiver<bool>,
+) -> Result<(), Error> {
+    let checked = tokio::select! {
+        result = export_verify::verify(input, region) => result?,
+        _ = cancelled(stop) => return Err(Error::Cancelled),
+    };
+    if checked.summary_sha256 != published.summary_sha256
+        || checked.journal_sha256 != published.journal_sha256
+    {
+        return Err(Error::Verification);
+    }
+    tokio::fs::remove_dir_all(input)
+        .await
+        .map_err(|_| Error::Io)
+}

@@ -1,0 +1,46 @@
+//! The stable layout: readable keys, updated in place.
+mod manifest;
+mod publish;
+mod version;
+
+pub(super) use publish::Context;
+
+use super::journal_reader;
+use crate::{
+    stable_layout::{Options, Plan},
+    Error,
+};
+use std::{collections::HashMap, path::Path};
+
+/// The keys planned for one provider and the options they were planned with.
+pub(super) struct StablePlan {
+    options: Options,
+    plan: Plan,
+}
+impl StablePlan {
+    pub(super) async fn read(input: &Path, options: Options) -> Result<Self, Error> {
+        let input = input.to_path_buf();
+        tokio::task::spawn_blocking(move || {
+            let plan = journal_reader::plan(&input, &options)?;
+            Ok(Self { options, plan })
+        })
+        .await
+        .map_err(|_| Error::Io)?
+    }
+    /// Every planned file must be a verified output.
+    pub(super) fn check(&self, inventory: &HashMap<String, (u64, String)>) -> Result<(), Error> {
+        for entry in &self.plan.entries {
+            match inventory.get(&entry.local) {
+                Some((bytes, sha)) if *bytes == entry.bytes && *sha == entry.sha256 => {}
+                _ => return Err(Error::Verification),
+            }
+        }
+        Ok(())
+    }
+    pub(super) fn files(&self) -> usize {
+        self.plan.entries.len()
+    }
+    pub(super) fn bytes(&self) -> u64 {
+        self.plan.entries.iter().map(|e| e.bytes).sum()
+    }
+}
