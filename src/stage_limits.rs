@@ -123,27 +123,36 @@ impl Gates {
         if cancel.load(Ordering::Relaxed) {
             return Err(Error::Cancelled);
         }
-        let (gate, limit) = match stage {
-            Stage::Acb => (&self.acb, config.acb),
-            Stage::Usm => (&self.usm, config.usm),
-            Stage::Hca => (&self.hca, config.hca),
-            Stage::Image => (&self.image, config.image),
-            Stage::AudioEncode => (&self.audio_encode, config.audio_encode),
-            Stage::VideoEncode => (&self.video_encode, config.video_encode),
+        let limit = match stage {
+            Stage::Acb => config.acb,
+            Stage::Usm => config.usm,
+            Stage::Hca => config.hca,
+            Stage::Image => config.image,
+            Stage::AudioEncode => config.audio_encode,
+            Stage::VideoEncode => config.video_encode,
         };
         limit
             .map(|limit| {
-                gate.acquire(
-                    limit,
-                    cancel,
-                    deadline.min(Instant::now() + Duration::from_secs(config.wait_timeout_seconds)),
-                )
-                .map_err(|error| match error {
-                    Error::Export(_) => Error::Export("decoder stage admission timed out".into()),
-                    other => other,
-                })
+                self.gate(stage)
+                    .acquire(
+                        limit,
+                        cancel,
+                        deadline
+                            .min(Instant::now() + Duration::from_secs(config.wait_timeout_seconds)),
+                    )
+                    .map_err(|refused| refused.describe("decoder stage admission timed out"))
             })
             .transpose()
+    }
+    pub(crate) fn gate(&self, stage: Stage) -> &Gate {
+        match stage {
+            Stage::Acb => &self.acb,
+            Stage::Usm => &self.usm,
+            Stage::Hca => &self.hca,
+            Stage::Image => &self.image,
+            Stage::AudioEncode => &self.audio_encode,
+            Stage::VideoEncode => &self.video_encode,
+        }
     }
 }
 #[cfg(test)]

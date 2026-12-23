@@ -46,7 +46,7 @@ impl ExportConfig {
             return self.preserve_cri(&bytes, output, output, "usm", report);
         }
         let split = {
-            let _cpu = self.acquire_cpu(self.cpu_deadline())?;
+            let _cpu = self.admission().cpu()?;
             split_alpha_usm(&bytes)?
         };
         if let Some((color, alpha)) = split {

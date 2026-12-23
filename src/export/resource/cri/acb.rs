@@ -17,13 +17,9 @@ impl ExportConfig {
         if self.cri.acb == crate::export_options::ContainerMode::Preserve {
             return self.preserve_cri(bytes, output, root, "acb", report);
         }
-        let _stage = self.stage_gates.acquire(
-            &self.effective_stage_limits()?,
-            crate::stage_limits::Stage::Acb,
-            &self.cancel,
-        )?;
+        let _stage = self.admission().stage(crate::stage_limits::Stage::Acb)?;
         use cridecoder::acb::{AfsArchive, TrackList, UtfTable};
-        let cpu = self.acquire_cpu(self.cpu_deadline())?;
+        let cpu = self.admission().cpu()?;
         let utf = UtfTable::new(Cursor::new(bytes)).map_err(err)?;
         let tracks = TrackList::new(&utf).map_err(err)?;
         if tracks.tracks.iter().any(|t| t.is_stream) {
@@ -50,12 +46,8 @@ impl ExportConfig {
             if self.cancel.load(std::sync::atomic::Ordering::Relaxed) {
                 return Err(Error::Cancelled);
             }
-            let hca_stage = self.stage_gates.acquire(
-                &self.effective_stage_limits()?,
-                crate::stage_limits::Stage::Hca,
-                &self.cancel,
-            )?;
-            let cpu = self.acquire_cpu(self.cpu_deadline())?;
+            let hca_stage = self.admission().stage(crate::stage_limits::Stage::Hca)?;
+            let cpu = self.admission().cpu()?;
             let hca = awb.file_data(entry).map_err(err)?;
             if !is_hca(&hca) {
                 // ADX and other waveforms are published as stored, like the original updater.

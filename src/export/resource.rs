@@ -2,10 +2,11 @@
 mod audio;
 mod cri;
 mod image;
-mod permits;
 mod raw;
 mod unity;
 mod video;
 
+#[cfg(test)]
+mod permit_tests;
 #[cfg(test)]
 mod tests;

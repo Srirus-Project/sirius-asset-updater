@@ -25,11 +25,7 @@ impl ExportConfig {
         report: &mut ResourceReport,
         report_root: &Path,
     ) -> Result<(), Error> {
-        let _stage = self.stage_gates.acquire(
-            &self.effective_stage_limits()?,
-            crate::stage_limits::Stage::Usm,
-            &self.cancel,
-        )?;
+        let _stage = self.admission().stage(crate::stage_limits::Stage::Usm)?;
         let start = report.outputs.len();
         match self.usm_decode(
             &bytes,
@@ -81,7 +77,7 @@ impl ExportConfig {
         report: &mut ResourceReport,
         report_root: &Path,
     ) -> Result<(), Error> {
-        let cpu = self.acquire_cpu(self.cpu_deadline())?;
+        let cpu = self.admission().cpu()?;
         let metadata = cridecoder::usm::read_metadata(Cursor::new(bytes), b"movie").map_err(err)?;
         let metadata_json = sonic_rs::to_vec(&metadata).map_err(err)?;
         let value: sonic_rs::Value = sonic_rs::from_slice(&metadata_json).map_err(err)?;
@@ -153,12 +149,8 @@ impl ExportConfig {
                         return Err(err("multiple audio streams are unsupported"));
                     }
                     let target = output.join(format!("{i:05}.wav"));
-                    let hca_stage = self.stage_gates.acquire(
-                        &self.effective_stage_limits()?,
-                        crate::stage_limits::Stage::Hca,
-                        &self.cancel,
-                    )?;
-                    let cpu = self.acquire_cpu(self.cpu_deadline())?;
+                    let hca_stage = self.admission().stage(crate::stage_limits::Stage::Hca)?;
+                    let cpu = self.admission().cpu()?;
                     let mut decoder = cridecoder::HcaDecoder::from_reader(Cursor::new(stream.data))
                         .map_err(err)?;
                     decoder.set_encryption_key(crypto.value, 0);

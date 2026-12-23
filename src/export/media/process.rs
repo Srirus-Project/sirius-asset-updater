@@ -54,8 +54,14 @@ impl ExportConfig {
         args: &[std::ffi::OsString],
         deadline: std::time::Instant,
     ) -> Result<(), MediaFailure> {
-        let _permit = self.acquire_media(deadline).map_err(MediaFailure::Final)?;
-        let _cpu = self.acquire_cpu(deadline).map_err(MediaFailure::Final)?;
+        let _permit = self
+            .admission()
+            .media_until(deadline)
+            .map_err(MediaFailure::Final)?;
+        let _cpu = self
+            .admission()
+            .cpu_until(deadline)
+            .map_err(MediaFailure::Final)?;
         let fatal = |e: std::io::Error| MediaFailure::Final(err(e));
         let stderr = tempfile::tempfile().map_err(fatal)?;
         let mut child = Command::new(&self.ffmpeg)

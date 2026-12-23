@@ -26,12 +26,7 @@ impl ExportConfig {
             crate::media_backend::Encoding::Mp4 => crate::stage_limits::Stage::VideoEncode,
         };
         // Keep this slot across an Auto fallback; all admission and attempts share one deadline.
-        let _encoding = self.stage_gates.acquire_until(
-            &self.effective_stage_limits()?,
-            stage,
-            &self.cancel,
-            deadline,
-        )?;
+        let _encoding = self.admission().stage_until(stage, deadline)?;
         if self.media_backend == Backend::Cli {
             return self.ffmpeg_deadline(cli_args, deadline, &[output]);
         }
@@ -44,8 +39,8 @@ impl ExportConfig {
         #[cfg(feature = "media-ffi")]
         {
             let result = {
-                let _permit = self.acquire_media(deadline)?;
-                let _cpu = self.acquire_cpu(deadline)?;
+                let _permit = self.admission().media_until(deadline)?;
+                let _cpu = self.admission().cpu_until(deadline)?;
                 crate::media_ffi::controlled(self.cancel.clone(), deadline, || match encoding {
                     crate::media_backend::Encoding::Flac => {
                         crate::media_ffi::convert_wav_to_flac(input, output)

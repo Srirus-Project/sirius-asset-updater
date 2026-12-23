@@ -181,9 +181,10 @@ fn encoder_stage_deadlines_prevent_spawn_and_recover_without_cross_stage_blockin
         (Encoding::Mp4, Stage::VideoEncode),
     ] {
         cfg.media_timeout_seconds = 1;
+        let limits = cfg.admission().effective_stage_limits().unwrap();
         let permit = cfg
             .stage_gates
-            .acquire(&cfg.effective_stage_limits().unwrap(), stage, &cfg.cancel)
+            .acquire(&limits, stage, &cfg.cancel)
             .unwrap();
         let started = std::time::Instant::now();
         assert!(cfg

@@ -152,10 +152,7 @@ fn acb_and_hca_stage_waits_cancel_before_output_and_release_nested_permits() {
         cfg.cpu.budget_ratio = 0.5;
         cfg.stage_limits.acb = Some(if automatic { 64 } else { 1 });
         cfg.stage_limits.hca = Some(if automatic { 64 } else { 1 });
-        let permit = cfg
-            .stage_gates
-            .acquire(&cfg.effective_stage_limits().unwrap(), stage, &cfg.cancel)
-            .unwrap();
+        let permit = cfg.admission().stage(stage).unwrap();
         let mut report = ResourceReport::default();
         std::thread::scope(|scope| {
             let cancel = &cfg.cancel;

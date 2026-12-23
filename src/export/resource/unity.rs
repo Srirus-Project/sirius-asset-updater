@@ -26,7 +26,7 @@ impl ExportConfig {
     ) -> Result<(), Error> {
         use unity_rs_core::studio::Studio;
         let mut studio = {
-            let _cpu = self.acquire_cpu(self.cpu_deadline())?;
+            let _cpu = self.admission().cpu()?;
             Studio::open(path).map_err(err)?
         };
         let own_files: std::collections::BTreeSet<_> =
@@ -35,7 +35,7 @@ impl ExportConfig {
             if let Some(dependencies) = dependencies.filter(|d| !d.is_empty()) {
                 let regions = dependency_regions(path, dependencies, asset_root)?;
                 studio = {
-                    let _cpu = self.acquire_cpu(self.cpu_deadline())?;
+                    let _cpu = self.admission().cpu()?;
                     Studio::open_regions(regions).map_err(err)?
                 };
             }
@@ -73,7 +73,7 @@ impl ExportConfig {
                 use crate::read_policy::Kind;
                 let read_kind = self.read_kinds.for_class(object.class_id())?;
                 if matches!(read_kind, Kind::ObjectRaw | Kind::TypetreeJson) {
-                    let cpu = self.acquire_cpu(self.cpu_deadline())?;
+                    let cpu = self.admission().cpu()?;
                     let limit = self.max_resource_output_bytes.min(512 * 1024 * 1024);
                     let (bytes, extension, kind) = if read_kind == Kind::ObjectRaw {
                         (
@@ -124,7 +124,7 @@ impl ExportConfig {
                             .iter()
                             .any(|node| node.type_name == "TypelessData")
                         {
-                            let cpu = self.acquire_cpu(self.cpu_deadline())?;
+                            let cpu = self.admission().cpu()?;
                             let bytes = object.read_raw(limit).map_err(err)?;
                             drop(cpu);
                             let target = output.join(format!("{stem}.object.bin"));
@@ -141,7 +141,7 @@ impl ExportConfig {
                     object.class_id(),
                     AUDIO_CLIP_CLASS_ID | VIDEO_CLIP_CLASS_ID | MOVIE_TEXTURE_CLASS_ID
                 ) {
-                    let cpu = self.acquire_cpu(self.cpu_deadline())?;
+                    let cpu = self.admission().cpu()?;
                     let limit = self.max_resource_output_bytes.min(512 * 1024 * 1024);
                     let (bytes, suffix, kind) = read_media(object, limit)?;
                     drop(cpu);
@@ -161,15 +161,11 @@ impl ExportConfig {
                     object.class_id(),
                     28 | 213 | unity_rs_core::texture_array::TEXTURE_2D_ARRAY_CLASS_ID
                 ) {
-                    self.stage_gates.acquire(
-                        &self.effective_stage_limits()?,
-                        crate::stage_limits::Stage::Image,
-                        &self.cancel,
-                    )?
+                    self.admission().stage(crate::stage_limits::Stage::Image)?
                 } else {
                     None
                 };
-                let cpu = self.acquire_cpu(self.cpu_deadline())?;
+                let cpu = self.admission().cpu()?;
                 let limit = self.max_resource_output_bytes.min(512 * 1024 * 1024);
                 if object.class_id() == unity_rs_core::texture_array::TEXTURE_2D_ARRAY_CLASS_ID {
                     let limits = unity_rs_core::texture_array::TextureArrayReadLimits::default();
@@ -179,7 +175,7 @@ impl ExportConfig {
                         if self.cancel.load(std::sync::atomic::Ordering::Relaxed) {
                             return Err(Error::Cancelled);
                         }
-                        let cpu = self.acquire_cpu(self.cpu_deadline())?;
+                        let cpu = self.admission().cpu()?;
                         let image = array.decode_layer_mip0_rgba8(layer, limits).map_err(err)?;
                         drop(cpu);
                         self.image_outputs(

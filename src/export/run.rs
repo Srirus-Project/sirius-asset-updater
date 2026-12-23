@@ -194,7 +194,7 @@ impl ExportConfig {
             .cpu
             .workers_for_cpus(self.concurrency, self.detected_cpus)?
             .min(assets.len());
-        let stages = self.effective_stage_limits()?;
+        let stages = self.admission().effective_stage_limits()?;
         tracing::info!(
             target: "sirius_asset_updater::export",
             workers,

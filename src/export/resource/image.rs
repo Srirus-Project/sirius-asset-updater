@@ -24,7 +24,7 @@ impl ExportConfig {
             if remaining == 0 {
                 return Err(Error::Size);
             }
-            let cpu = self.acquire_cpu(self.cpu_deadline())?;
+            let cpu = self.admission().cpu()?;
             let data = format.encode(
                 image,
                 order,

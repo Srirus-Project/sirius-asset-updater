@@ -121,9 +121,6 @@ impl ExportConfig {
             .as_ref()
             .is_some_and(|r| r.mode == crate::raw_bundles::Mode::Only)
     }
-    pub(super) fn effective_stage_limits(&self) -> Result<crate::stage_limits::Config, Error> {
-        self.stage_limits.effective(&self.cpu, self.detected_cpus)
-    }
     pub fn validate(&self) -> Result<(), Error> {
         if let Some(log) = &self.logging {
             log.validate().map_err(|_| Error::Config)?;

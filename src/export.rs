@@ -1,7 +1,9 @@
 //! Offline, per-resource export. A successful download is not an export receipt.
+mod admission;
 mod cache;
 mod config;
 mod cri;
+mod engines;
 mod image;
 mod media;
 mod recorder;
