@@ -45,14 +45,15 @@ impl TlsConfig {
             return Err(invalid_tls());
         }
         let key = PrivateKeyDer::from_pem_slice(&private_key).map_err(|_| invalid_tls())?;
-        let mut config = rustls::ServerConfig::builder_with_provider(Arc::new(
-            rustls::crypto::ring::default_provider(),
-        ))
-        .with_safe_default_protocol_versions()
-        .map_err(|_| invalid_tls())?
-        .with_no_client_auth()
-        .with_single_cert(certs, key)
-        .map_err(|_| invalid_tls())?;
+        // rustls deprecates this provider only because ring has no post-quantum key exchange.
+        #[allow(deprecated)]
+        let provider = rustls::crypto::ring::default_provider();
+        let mut config = rustls::ServerConfig::builder_with_provider(Arc::new(provider))
+            .with_safe_default_protocol_versions()
+            .map_err(|_| invalid_tls())?
+            .with_no_client_auth()
+            .with_single_cert(certs, key)
+            .map_err(|_| invalid_tls())?;
         config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
         Ok(LoadedTls {
             config: RustlsConfig::from_config(Arc::new(config)),
