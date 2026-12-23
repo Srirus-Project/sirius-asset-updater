@@ -2920,6 +2920,7 @@ dependencies = [
  "ctr",
  "futures-util",
  "hex",
+ "reqwest",
  "rustls",
  "serde",
  "sha2",
