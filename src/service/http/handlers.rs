@@ -1,15 +1,12 @@
-//! One handler per route: request in, ledger or preview call, response out.
-use super::{
-    super::{
-        dry_run::{self, Unplanned},
-        engine::Service,
-        profiles::{self, Profile},
-    },
-    response::{error, failure, json},
-};
+//! One handler per route: request in, engine call, response out.
+use super::response::{changed, error, failure, json, refused};
 use crate::{
     jobs::{JobError, Operation, Request},
     region::Region,
+    service::{
+        dry_run::Unplanned,
+        engine::{Engine, Refusal},
+    },
 };
 use axum::{
     extract::{Path, State},
@@ -17,7 +14,6 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
-use std::{sync::atomic::Ordering, time::Duration};
 
 /// HTTP submission body. `dry_run` is transport-only and never reaches the persisted [`Request`].
 #[derive(Deserialize)]
@@ -29,22 +25,23 @@ struct Submission {
     #[serde(default)]
     dry_run: bool,
 }
-pub(super) async fn list(State(service): State<Service>) -> Response {
-    json(StatusCode::OK, &service.inner.store.lock().await.list())
+pub(super) async fn list(State(engine): State<Engine>) -> Response {
+    json(StatusCode::OK, &engine.list().await)
 }
-pub(super) async fn detail(State(service): State<Service>, Path(id): Path<String>) -> Response {
-    match service.inner.store.lock().await.get(&id) {
-        Some(job) => json(StatusCode::OK, job),
+pub(super) async fn detail(State(engine): State<Engine>, Path(id): Path<String>) -> Response {
+    match engine.status(&id).await {
+        Some(job) => json(StatusCode::OK, &job),
         None => failure(JobError::NotFound),
     }
 }
 pub(super) async fn submit(
-    State(service): State<Service>,
+    State(engine): State<Engine>,
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
-    if !service.inner.accepting.load(Ordering::Acquire) {
-        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    // A stopping service does not judge what it will not take.
+    if !engine.accepting() {
+        return refused(Refusal::Closed);
     }
     let Ok(submission) = sonic_rs::from_slice::<Submission>(&body) else {
         return failure(JobError::Invalid);
@@ -54,9 +51,10 @@ pub(super) async fn submit(
         profile: submission.profile,
         operation: submission.operation,
     };
-    let Some(profile) = profiles::select(&service.inner.config.profiles, &request).cloned() else {
+    // A wrong profile is reported before a wrong key.
+    if !engine.supports(&request) {
         return failure(JobError::Invalid);
-    };
+    }
     let mut keys = headers.get_all("idempotency-key").iter();
     if submission.dry_run {
         // A preview never reserves or replays a key; reject rather than silently ignore it.
@@ -66,7 +64,7 @@ pub(super) async fn submit(
                 "Idempotency-Key is not accepted with dry_run",
             );
         }
-        return preview(&service, profile, request).await;
+        return preview(&engine, request).await;
     }
     let key = match keys.next() {
         Some(value) => match value.to_str() {
@@ -75,26 +73,13 @@ pub(super) async fn submit(
         },
         None => None,
     };
-    let mut store = service.inner.store.lock().await;
-    let result = match key {
-        Some(key) => store.submit_idempotent(request, key),
-        None => store.submit(request),
-    };
-    drop(store);
-    match result {
-        Ok(job) => {
-            service.inner.wake.notify_one();
-            json(StatusCode::ACCEPTED, &job)
-        }
-        Err(e) => failure(e),
-    }
+    changed(engine.submit(request, key).await)
 }
-async fn preview(service: &Service, profile: Profile, request: Request) -> Response {
-    let closing = service.inner.closing.subscribe();
-    let deadline = Duration::from_secs(service.inner.config.timeout_seconds);
-    match dry_run::plan(profile, request, deadline, closing).await {
+async fn preview(engine: &Engine, request: Request) -> Response {
+    match engine.dry_run(request).await {
         Ok(plan) if plan.ready => json(StatusCode::OK, &plan),
         Ok(plan) => json(StatusCode::UNPROCESSABLE_ENTITY, &plan),
+        Err(Unplanned::Unsupported) => failure(JobError::Invalid),
         Err(Unplanned::ShuttingDown) => {
             error(StatusCode::SERVICE_UNAVAILABLE, "service is shutting down")
         }
@@ -105,43 +90,12 @@ async fn preview(service: &Service, profile: Profile, request: Request) -> Respo
         Err(Unplanned::Panicked) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
 }
-pub(super) async fn cancel(State(service): State<Service>, Path(id): Path<String>) -> Response {
-    if !service.inner.config.allow_cancel {
-        return error(
-            StatusCode::CONFLICT,
-            "job cancellation is disabled by configuration",
-        );
-    }
-    match service.inner.store.lock().await.cancel(&id) {
-        Ok(job) => {
-            service.inner.wake.notify_one();
-            json(StatusCode::ACCEPTED, &job)
-        }
-        Err(e) => failure(e),
-    }
+pub(super) async fn cancel(State(engine): State<Engine>, Path(id): Path<String>) -> Response {
+    changed(engine.cancel(&id).await)
 }
-pub(super) async fn retry(State(service): State<Service>, Path(id): Path<String>) -> Response {
-    if !service.inner.accepting.load(Ordering::Acquire) {
-        return StatusCode::SERVICE_UNAVAILABLE.into_response();
-    }
-    let mut store = service.inner.store.lock().await;
-    if let Some(job) = store.get(&id) {
-        if profiles::select(&service.inner.config.profiles, &job.request).is_none() {
-            return failure(JobError::Invalid);
-        }
-    }
-    match store.retry(&id) {
-        Ok(job) => {
-            service.inner.wake.notify_one();
-            json(StatusCode::ACCEPTED, &job)
-        }
-        Err(e) => failure(e),
-    }
+pub(super) async fn retry(State(engine): State<Engine>, Path(id): Path<String>) -> Response {
+    changed(engine.retry(&id).await)
 }
-pub(super) async fn completion_status(State(service): State<Service>) -> Response {
-    let store = service.inner.store.lock().await;
-    json(
-        StatusCode::OK,
-        &service.inner.completion.report(&store).await,
-    )
+pub(super) async fn completion_status(State(engine): State<Engine>) -> Response {
+    json(StatusCode::OK, &engine.completion_status().await)
 }

@@ -1,9 +1,9 @@
 //! The `serve` command: one listener, the workers behind it and an orderly end of both.
-use super::config::ServiceConfig;
+use super::{config::ServiceConfig, service::Service};
 use crate::{
     config_env::{load, Document},
     server::{serve, TlsConfig},
-    service::{cancelled, engine::Service},
+    service::cancelled,
     Error,
 };
 use std::path::Path;
@@ -47,7 +47,7 @@ pub async fn run_file(path: &Path) -> Result<(), Error> {
             result.map_err(|_| Error::Io)?
         }
         _ = shutdown_signal() => {
-            service.inner.stop_accepting();
+            service.engine.stop_accepting();
             let _ = tx.send(true);
             http.await.map_err(|_| Error::Io)?;
             workers.await.map_err(|_| Error::Io)?

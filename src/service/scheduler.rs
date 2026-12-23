@@ -1,24 +1,30 @@
 //! Runs queued jobs within the slots, regions and deadline of the service.
-use super::engine::Service;
+use super::state::State;
 use crate::{
     jobs::{Job, Outcome, Status},
     Error,
 };
 use futures_util::FutureExt;
-use std::{collections::HashMap, time::Duration};
+use std::{collections::HashMap, sync::Arc, time::Duration};
 use tokio::sync::watch;
 
-impl Service {
-    pub async fn run_workers(&self, shutdown: watch::Receiver<bool>) -> Result<(), Error> {
+impl State {
+    pub(super) async fn run_workers(
+        self: &Arc<Self>,
+        shutdown: watch::Receiver<bool>,
+    ) -> Result<(), Error> {
         let jobs = self.run_job_workers(shutdown.clone());
-        let notices = self.inner.completion.run(&self.inner.store, shutdown);
+        let notices = self.completion.run(&self.store, shutdown);
         tokio::pin!(jobs, notices);
         tokio::select! {
             result = &mut jobs => result,
             _ = &mut notices => jobs.await,
         }
     }
-    async fn run_job_workers(&self, mut shutdown: watch::Receiver<bool>) -> Result<(), Error> {
+    async fn run_job_workers(
+        self: &Arc<Self>,
+        mut shutdown: watch::Receiver<bool>,
+    ) -> Result<(), Error> {
         let mut tasks = tokio::task::JoinSet::new();
         let mut controls: HashMap<String, watch::Sender<bool>> = HashMap::new();
         let mut stopping = false;
@@ -26,14 +32,14 @@ impl Service {
         loop {
             if *shutdown.borrow() {
                 stopping = true;
-                self.inner.stop_accepting();
+                self.stop_accepting();
             }
             if stopping {
                 for control in controls.values() {
                     let _ = control.send(true);
                 }
             } else {
-                let mut store = self.inner.store.lock().await;
+                let mut store = self.store.lock().await;
                 for (id, control) in &controls {
                     if store
                         .get(id)
@@ -54,10 +60,10 @@ impl Service {
                             );
                             let (tx, rx) = watch::channel(false);
                             controls.insert(job.id.clone(), tx.clone());
-                            let service = self.clone();
+                            let state = Arc::clone(self);
                             tasks.spawn(async move {
                                 let result =
-                                    std::panic::AssertUnwindSafe(service.execute(&job, tx, rx))
+                                    std::panic::AssertUnwindSafe(state.execute(&job, tx, rx))
                                         .catch_unwind()
                                         .await;
                                 let (code, outcome) = match result {
@@ -74,7 +80,7 @@ impl Service {
                         Err(_) => {
                             storage_error = true;
                             stopping = true;
-                            self.inner.stop_accepting();
+                            self.stop_accepting();
                             break;
                         }
                     }
@@ -96,15 +102,15 @@ impl Service {
                         stopping = true;
                     }
                 }
-                _ = self.inner.wake.notified() => {},
+                _ = self.wake.notified() => {},
                 _ = tokio::time::sleep(Duration::from_millis(250)) => {},
                 _ = shutdown.changed(), if !stopping => {
                     stopping = true;
-                    self.inner.stop_accepting();
+                    self.stop_accepting();
                 }
             }
         }
-        self.inner.stop_accepting();
+        self.stop_accepting();
         if storage_error {
             Err(Error::Io)
         } else {
@@ -113,7 +119,7 @@ impl Service {
     }
     /// Records the end of a job whose worker returned. False if the ledger could not be written.
     async fn finish(&self, id: &str, code: Option<&str>, outcome: Option<Outcome>) -> bool {
-        let mut store = self.inner.store.lock().await;
+        let mut store = self.store.lock().await;
         let job = match store.finish_with_outcome(id, code, outcome) {
             Ok(job) => job,
             Err(_) => {
@@ -126,7 +132,7 @@ impl Service {
                 return false;
             }
         };
-        self.inner.completion.wake();
+        self.completion.wake();
         if job.status == Status::Failed {
             tracing::warn!(
                 target: "sirius_asset_updater::service",
@@ -157,7 +163,7 @@ impl Service {
         tokio::pin!(work);
         tokio::select! {
             result = &mut work => result,
-            _ = tokio::time::sleep(Duration::from_secs(self.inner.config.timeout_seconds)) => {
+            _ = tokio::time::sleep(Duration::from_secs(self.config.timeout_seconds)) => {
                 let _ = stop.send(true);
                 let _ = work.await;
                 Err(Error::JobTimeout)

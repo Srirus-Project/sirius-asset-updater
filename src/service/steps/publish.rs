@@ -17,7 +17,7 @@ impl Run<'_> {
         verified: &Verification,
     ) -> Result<Publication, Error> {
         self.progress.phase("publish").await?;
-        storage.service_upload_gate = Some(self.service.inner.upload_gate.clone());
+        storage.service_upload_gate = Some(self.gates.uploads.clone());
         storage.release = Some(ReleaseInfo {
             resource_version: verified.resource_version.clone(),
             platform_hash: verified.platform_hash.clone(),

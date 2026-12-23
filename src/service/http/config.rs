@@ -1,6 +1,6 @@
-//! The service document: its settings, their defaults and the checks that need nothing else.
+//! The service document: its settings, their defaults, and which of them the engine gets.
 use crate::{
-    service::{completion, profiles::Profile},
+    service::{completion, config::EngineConfig, profiles::Profile},
     Error,
 };
 use serde::Deserialize;
@@ -61,8 +61,8 @@ fn timeout() -> u64 {
     3600
 }
 impl ServiceConfig {
-    /// Everything that can be judged without a file, a secret or a profile document.
-    pub(in crate::service) fn validate(&self) -> Result<(), Error> {
+    /// Checks what the engine does not get, without a file or a secret.
+    pub(super) fn validate(&self) -> Result<(), Error> {
         if let Some(log) = &self.logging {
             log.validate().map_err(|_| Error::Config)?;
         }
@@ -74,26 +74,59 @@ impl ServiceConfig {
         }) {
             return Err(Error::Config);
         }
-        if self.profiles.is_empty()
-            || self.max_concurrent_jobs == 0
-            || self.max_concurrent_jobs > 64
-            || self.max_cpu_stages.is_some_and(|n| !(1..=256).contains(&n))
-            || !(1..=16).contains(&self.max_media_processes)
-            || !(1..=32).contains(&self.max_uploads)
-            || !(1..=64).contains(&self.max_downloads)
-            || self.max_queued_jobs == 0
-            || self.timeout_seconds == 0
-        {
-            return Err(Error::Config);
-        }
         Ok(())
     }
     /// The bearer token clients must present.
-    pub(in crate::service) fn token(&self) -> Result<String, Error> {
+    pub(super) fn token(&self) -> Result<String, Error> {
         let token = std::env::var(&self.token_env).map_err(|_| Error::Secret)?;
         if token.trim().is_empty() || token.contains(['\r', '\n']) {
             return Err(Error::Config);
         }
         Ok(token)
     }
+    /// The settings that do not depend on how clients reach the service. Every setting is named,
+    /// so a new one cannot miss the engine unnoticed.
+    pub(super) fn engine(&self) -> EngineConfig {
+        let Self {
+            logging: _,
+            listen: _,
+            tls: _,
+            access_log: _,
+            token_env: _,
+            user_agent_prefix: _,
+            allow_cancel,
+            completion_notifications,
+            state_directory,
+            output_directory,
+            max_concurrent_jobs,
+            max_media_processes,
+            max_cpu_stages,
+            max_uploads,
+            max_downloads,
+            max_in_flight_bundle_bytes,
+            max_queued_jobs,
+            retain_terminal_jobs,
+            timeout_seconds,
+            profiles,
+        } = self.clone();
+        EngineConfig {
+            allow_cancel,
+            completion_notifications,
+            state_directory,
+            output_directory,
+            max_concurrent_jobs,
+            max_media_processes,
+            max_cpu_stages,
+            max_uploads,
+            max_downloads,
+            max_in_flight_bundle_bytes,
+            max_queued_jobs,
+            retain_terminal_jobs,
+            timeout_seconds,
+            profiles,
+        }
+    }
 }
+
+#[cfg(test)]
+mod tests;

@@ -13,9 +13,8 @@ async fn running_cancel_releases_region_after_exit_and_shutdown_preserves_queue_
     assert_eq!(status(&service, &first.id).await.status, Status::Running);
     assert_eq!(status(&service, &second.id).await.status, Status::Queued);
     assert_eq!(f.hits.load(Ordering::SeqCst), 1); // two slots, but one region
-    let cancelling = service.inner.store.lock().await.cancel(&first.id).unwrap();
+    let cancelling = service.engine.cancel(&first.id).await.unwrap();
     assert_eq!(cancelling.status, Status::Cancelling);
-    service.inner.wake.notify_one();
     assert_eq!(
         terminal(&service, &first.id).await.status,
         Status::Cancelled
@@ -23,7 +22,7 @@ async fn running_cancel_releases_region_after_exit_and_shutdown_preserves_queue_
     hits(&f, 2).await;
     assert_eq!(status(&service, &second.id).await.status, Status::Running);
     stop(shutdown, worker).await;
-    assert!(!service.inner.accepting.load(Ordering::Acquire));
+    assert!(!service.engine.accepting());
     assert_eq!(status(&service, &second.id).await.status, Status::Failed);
     assert_eq!(status(&service, &third.id).await.status, Status::Queued);
     assert!(Service::open(f.config.clone()).is_err());
@@ -32,14 +31,7 @@ async fn running_cancel_releases_region_after_exit_and_shutdown_preserves_queue_
     assert_eq!(status(&restarted, &third.id).await.status, Status::Queued);
     let (shutdown, worker) = workers(&restarted);
     hits(&f, 3).await;
-    restarted
-        .inner
-        .store
-        .lock()
-        .await
-        .cancel(&third.id)
-        .unwrap();
-    restarted.inner.wake.notify_one();
+    restarted.engine.cancel(&third.id).await.unwrap();
     assert_eq!(
         terminal(&restarted, &third.id).await.status,
         Status::Cancelled
@@ -65,12 +57,10 @@ async fn running_download_timeout_is_failed_with_distinct_code_and_can_retry() {
     let failed = terminal(&service, &first.id).await;
     assert_eq!(failed.status, Status::Failed);
     assert_eq!(failed.failure.as_deref(), Some("job_timeout"));
-    let retry = service.inner.store.lock().await.retry(&first.id).unwrap();
-    service.inner.wake.notify_one();
+    let retry = service.engine.retry(&first.id).await.unwrap();
     hits(&f, 2).await;
     assert_eq!(retry.retry_of.as_deref(), Some(first.id.as_str()));
-    service.inner.store.lock().await.cancel(&retry.id).unwrap();
-    service.inner.wake.notify_one();
+    service.engine.cancel(&retry.id).await.unwrap();
     let cancelled = terminal(&service, &retry.id).await;
     assert_eq!(cancelled.status, Status::Cancelled);
     assert!(cancelled.failure.is_none());

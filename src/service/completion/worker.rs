@@ -1,6 +1,6 @@
 //! Delivery loops, one per receiver, so that a failing receiver cannot delay another.
 use super::{super::cancelled, delivery::Target};
-use crate::jobs::JobStore;
+use crate::jobs::{CompletionTarget, JobStore};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use std::time::{Duration, Instant};
@@ -28,6 +28,10 @@ impl Notifier {
             targets,
             wake: Notify::new(),
         }
+    }
+    /// The receivers as the ledger records them.
+    pub(in crate::service) fn ledger_targets(&self) -> Vec<CompletionTarget> {
+        self.targets.iter().map(Target::ledger_target).collect()
     }
     /// A job ended, so the ledger may hold a new notice.
     pub(in crate::service) fn wake(&self) {

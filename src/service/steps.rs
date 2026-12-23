@@ -6,9 +6,10 @@ mod verify;
 
 use super::{
     documents,
-    engine::Service,
+    gates::Gates,
     profiles::{self, Profile},
     progress::Reporter,
+    state::State,
 };
 use crate::{
     jobs::{ExportOutcome, Job, Operation, Outcome, Progress},
@@ -19,7 +20,7 @@ use tokio::sync::watch;
 
 /// What the steps of one job share.
 struct Run<'a> {
-    service: &'a Service,
+    gates: &'a Gates,
     job: &'a Job,
     profile: &'a Profile,
     /// The job's own output directory.
@@ -29,7 +30,7 @@ struct Run<'a> {
     cancel: watch::Sender<bool>,
     stop: watch::Receiver<bool>,
 }
-impl Service {
+impl State {
     pub(super) async fn pipeline(
         &self,
         job: &Job,
@@ -39,7 +40,7 @@ impl Service {
         if *stop.borrow() {
             return Err(Error::Cancelled);
         }
-        let config = &self.inner.config;
+        let config = &self.config;
         let profile = profiles::select(&config.profiles, &job.request).ok_or(Error::Config)?;
         let root = config
             .output_directory
@@ -49,11 +50,11 @@ impl Service {
             .await
             .map_err(|_| Error::Io)?;
         let run = Run {
-            service: self,
+            gates: &self.gates,
             job,
             profile,
             root,
-            progress: Reporter::new(&self.inner.store, &job.id),
+            progress: Reporter::new(&self.store, &job.id),
             cancel,
             stop,
         };

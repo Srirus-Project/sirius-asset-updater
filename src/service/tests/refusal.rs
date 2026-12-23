@@ -27,7 +27,7 @@ async fn send(service: &Service, method: &str, path: &str) -> (StatusCode, Strin
 async fn a_stopping_service_refuses_new_work_first_and_still_answers_and_cancels() {
     let (_fixture, service) = fixture(30).await;
     let queued = submit(&service).await;
-    service.inner.stop_accepting();
+    service.engine.stop_accepting();
     for body in ["", "not json", UNKNOWN_PROFILE, PREVIEW] {
         for keys in [&[][..], &["bad key"]] {
             assert_eq!(

@@ -70,14 +70,7 @@ async fn service_events_keep_the_service_log_target() {
     let (_shutdown, worker) = workers(&service);
     let cancelled = submit(&service).await;
     hits(&f, 1).await;
-    service
-        .inner
-        .store
-        .lock()
-        .await
-        .cancel(&cancelled.id)
-        .unwrap();
-    service.inner.wake.notify_one();
+    service.engine.cancel(&cancelled.id).await.unwrap();
     terminal(&service, &cancelled.id).await;
     let timed_out = submit(&service).await;
     terminal(&service, &timed_out.id).await;
@@ -85,7 +78,7 @@ async fn service_events_keep_the_service_log_target() {
     submit(&service).await;
     hits(&f, 3).await;
     {
-        let _store = service.inner.store.lock().await;
+        let _store = service.engine.store().lock().await;
         let ledger = f.config.state_directory.join("jobs.json");
         std::fs::remove_file(&ledger).unwrap();
         std::fs::create_dir(&ledger).unwrap();

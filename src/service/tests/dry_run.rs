@@ -126,7 +126,7 @@ async fn dry_run_returns_offline_plan_without_jobs_state_or_network() {
         assert_eq!(status, StatusCode::BAD_REQUEST);
         assert!(body.contains("dry_run"), "{body}");
     }
-    assert!(service.inner.store.lock().await.list().is_empty());
+    assert!(service.engine.list().await.is_empty());
     assert_eq!(tree(&config.state_directory), state);
     assert_eq!(tree(&config.output_directory), outputs);
     assert!(!root.join("published").exists() && !root.join("cache").exists());
@@ -167,7 +167,7 @@ async fn dry_run_returns_offline_plan_without_jobs_state_or_network() {
         ]
     );
     assert!(plan.get("download").is_none() && plan.get("storage").is_none());
-    assert!(service.inner.store.lock().await.list().is_empty());
+    assert!(service.engine.list().await.is_empty());
     assert_eq!(tree(&config.state_directory), state);
 
     // Dry runs never consumed the key or a queue slot.
@@ -176,13 +176,13 @@ async fn dry_run_returns_offline_plan_without_jobs_state_or_network() {
     assert_eq!(status, StatusCode::ACCEPTED, "{body}");
     let job: Job = sonic_rs::from_str(&body).unwrap();
     assert!(job.idempotency_sha256.is_some());
-    assert_eq!(service.inner.store.lock().await.list().len(), 1);
+    assert_eq!(service.engine.list().await.len(), 1);
     let explicit = r#"{"region":"jp","profile":"download","operation":"update","dry_run":false}"#;
     assert_eq!(
         post_job(&service, explicit, true, &[]).await.0,
         StatusCode::ACCEPTED
     );
-    assert_eq!(service.inner.store.lock().await.list().len(), 2);
+    assert_eq!(service.engine.list().await.len(), 2);
     assert_eq!(f.hits.load(Ordering::SeqCst), 0);
 }
 
@@ -212,7 +212,7 @@ async fn dry_run_is_bounded_by_deadline_and_abandoned_on_shutdown() {
         tokio::spawn(async move { post_job(&service, update, true, &[]).await })
     };
     tokio::time::sleep(Duration::from_millis(100)).await;
-    service.inner.stop_accepting();
+    service.engine.stop_accepting();
     let (status, body) = tokio::time::timeout(Duration::from_millis(900), blocked)
         .await
         .unwrap()
@@ -238,6 +238,6 @@ async fn dry_run_is_bounded_by_deadline_and_abandoned_on_shutdown() {
     })
     .await
     .unwrap();
-    assert!(service.inner.store.lock().await.list().is_empty());
+    assert!(service.engine.list().await.is_empty());
     assert_eq!(f.hits.load(Ordering::SeqCst), 0);
 }

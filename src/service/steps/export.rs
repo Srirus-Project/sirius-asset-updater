@@ -19,13 +19,10 @@ impl Run<'_> {
         output: &Path,
         max_failed: usize,
     ) -> Result<ExportSummary, Error> {
-        let service = &self.service.inner;
-        config.set_service_cpu_gate(service.cpu_gate.clone(), service.config.max_cpu_stages);
-        config.set_service_resource_budget(service.resource_budget.clone());
-        config.set_service_media_gate(
-            service.media_gate.clone(),
-            service.config.max_media_processes,
-        );
+        let gates = self.gates;
+        config.set_service_cpu_gate(gates.cpu.clone(), gates.max_cpu_stages);
+        config.set_service_resource_budget(gates.bundle_bytes.clone());
+        config.set_service_media_gate(gates.media.clone(), gates.max_media_processes);
         config.input = input;
         config.output = output.to_path_buf();
         let task = config.run_controlled(self.stop.clone());

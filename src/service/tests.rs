@@ -116,22 +116,15 @@ async fn fixture(timeout_seconds: u64) -> (Fixture, Service) {
     )
 }
 async fn submit(service: &Service) -> Job {
-    let job = service
-        .inner
-        .store
-        .lock()
-        .await
-        .submit(Request {
-            region: Region::Jp,
-            profile: "download".into(),
-            operation: Operation::Update,
-        })
-        .unwrap();
-    service.inner.wake.notify_one();
-    job
+    let request = Request {
+        region: Region::Jp,
+        profile: "download".into(),
+        operation: Operation::Update,
+    };
+    service.engine.submit(request, None).await.unwrap()
 }
 async fn status(service: &Service, id: &str) -> Job {
-    service.inner.store.lock().await.get(id).unwrap().clone()
+    service.engine.status(id).await.unwrap()
 }
 async fn terminal(service: &Service, id: &str) -> Job {
     tokio::time::timeout(Duration::from_secs(5), async {

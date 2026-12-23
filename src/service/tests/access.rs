@@ -5,8 +5,8 @@ use crate::jobs::Status;
 #[tokio::test]
 async fn user_agent_filter_requires_bearer_and_never_mutates_jobs_on_rejection() {
     use tower::ServiceExt;
-    let (_fixture, original) = fixture(30).await;
-    let mut config = original.inner.config.clone();
+    let (fixture, original) = fixture(30).await;
+    let mut config = fixture.config.clone();
     config.user_agent_prefix = Some("SiriusClient/".into());
     drop(original);
     let service = Service::open(config.clone()).unwrap();
@@ -99,7 +99,7 @@ async fn user_agent_filter_requires_bearer_and_never_mutates_jobs_on_rejection()
         service.router().oneshot(request).await.unwrap().status(),
         StatusCode::UNAUTHORIZED
     );
-    assert!(service.inner.store.lock().await.list().is_empty());
+    assert!(service.engine.list().await.is_empty());
     drop(service);
     for prefix in ["", "  ", "bad\r\nheader", "客户", &"x".repeat(257)] {
         config.user_agent_prefix = Some(prefix.into());

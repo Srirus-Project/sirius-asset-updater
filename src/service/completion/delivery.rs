@@ -61,7 +61,7 @@ impl Target {
             retry_seconds: config.retry_seconds,
         })
     }
-    pub(in crate::service) fn ledger_target(&self) -> CompletionTarget {
+    pub(super) fn ledger_target(&self) -> CompletionTarget {
         CompletionTarget {
             identity: self.identity.clone(),
             region: self.region,

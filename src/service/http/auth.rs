@@ -1,18 +1,31 @@
 //! One bearer token for every job route, and an optional user agent filter behind it.
-use super::super::engine::Service;
 use axum::{
     extract::State,
     http::{header, StatusCode},
     middleware::Next,
     response::{IntoResponse, Response},
 };
+use std::sync::Arc;
 
+/// What a client must present.
+pub(super) struct Access {
+    token: String,
+    user_agent_prefix: Option<String>,
+}
+impl Access {
+    pub(super) fn new(token: String, user_agent_prefix: Option<String>) -> Self {
+        Self {
+            token,
+            user_agent_prefix,
+        }
+    }
+}
 pub(super) async fn authorize(
-    State(service): State<Service>,
+    State(access): State<Arc<Access>>,
     request: axum::extract::Request,
     next: Next,
 ) -> Response {
-    let expected = format!("Bearer {}", service.inner.token);
+    let expected = format!("Bearer {}", access.token);
     if request
         .headers()
         .get_all(header::AUTHORIZATION)
@@ -27,7 +40,7 @@ pub(super) async fn authorize(
     {
         return StatusCode::UNAUTHORIZED.into_response();
     }
-    if let Some(prefix) = &service.inner.config.user_agent_prefix {
+    if let Some(prefix) = &access.user_agent_prefix {
         let values = request.headers().get_all(header::USER_AGENT);
         if values.iter().count() != 1
             || !values

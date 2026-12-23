@@ -11,6 +11,8 @@ use tokio::sync::watch;
 
 /// Why there is no plan. The planning itself reports every problem inside the plan.
 pub(super) enum Unplanned {
+    /// No configured profile may run the request.
+    Unsupported,
     ShuttingDown,
     DeadlineExceeded,
     Panicked,

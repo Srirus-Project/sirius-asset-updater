@@ -1,5 +1,8 @@
-//! JSON bodies and the status of each ledger error.
-use crate::jobs::JobError;
+//! JSON bodies and the status of each refusal.
+use crate::{
+    jobs::{Job, JobError},
+    service::engine::Refusal,
+};
 use axum::{
     http::{header, StatusCode},
     response::{IntoResponse, Response},
@@ -25,4 +28,21 @@ pub(super) fn failure(e: JobError) -> Response {
         _ => StatusCode::SERVICE_UNAVAILABLE,
     };
     error(status, &e.to_string())
+}
+pub(super) fn refused(refusal: Refusal) -> Response {
+    match refusal {
+        Refusal::Closed => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+        Refusal::CancelDisabled => error(
+            StatusCode::CONFLICT,
+            "job cancellation is disabled by configuration",
+        ),
+        Refusal::Job(e) => failure(e),
+    }
+}
+/// The job as it is after an accepted change, or why nothing changed.
+pub(super) fn changed(result: Result<Job, Refusal>) -> Response {
+    match result {
+        Ok(job) => json(StatusCode::ACCEPTED, &job),
+        Err(refusal) => refused(refusal),
+    }
 }

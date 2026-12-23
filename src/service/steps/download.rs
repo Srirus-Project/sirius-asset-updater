@@ -11,7 +11,7 @@ impl Run<'_> {
         let mut config = documents::download(self.profile, path)?;
         config.output = self.root.join("downloads");
         let mut client = CatalogClient::new(config)?;
-        client.set_service_download_gate(self.service.inner.download_gate.clone());
+        client.set_service_download_gate(self.gates.downloads.clone());
         let (progress_tx, progress_rx) = watch::channel(Progress::default());
         client.set_download_progress(progress_tx);
         let mut stop = self.stop.clone();

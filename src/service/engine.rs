@@ -1,70 +1,64 @@
-//! The opened service: its ledger, its limits and what its parts share while it runs.
+//! The job engine as its callers see it: requests and jobs go in and out as values. It knows
+//! nothing of the transport they arrive by, and the ledger, the scheduler and the limits stay
+//! behind these methods.
 use super::{
     completion::{self, Notifier},
-    http::ServiceConfig,
+    config::EngineConfig,
+    dry_run::{self, DryRunPlan, Unplanned},
     profiles,
+    state::State,
 };
 use crate::{
-    access_log::AccessLog,
-    jobs::{JobStore, Limits},
-    media_gate::Gate,
-    resource_budget::Budget,
+    jobs::{Job, JobError, JobStore, Limits, Request},
     Error,
 };
-use std::sync::{
-    atomic::{AtomicBool, Ordering},
-    Arc,
-};
-use tokio::sync::{watch, Mutex, Notify, Semaphore};
+use std::{sync::Arc, time::Duration};
+use tokio::sync::watch;
 
-#[derive(Clone)]
-pub struct Service {
-    pub(super) inner: Arc<Inner>,
+/// Why a submission, a cancellation or a retry changed nothing.
+#[derive(Debug)]
+pub(super) enum Refusal {
+    /// The service is stopping and takes no new work.
+    Closed,
+    /// The configuration lets no client cancel.
+    CancelDisabled,
+    Job(JobError),
 }
-pub(super) struct Inner {
-    pub(super) access_log: Option<AccessLog>,
-    pub(super) config: ServiceConfig,
-    pub(super) token: String,
-    pub(super) store: Mutex<JobStore>,
-    /// Tells the scheduler that the ledger changed.
-    pub(super) wake: Notify,
-    pub(super) completion: Notifier,
-    pub(super) accepting: AtomicBool,
-    /// Raised with `accepting` so in-flight dry-run planning stops on shutdown.
-    pub(super) closing: watch::Sender<bool>,
-    pub(super) media_gate: Arc<Gate>,
-    pub(super) cpu_gate: Arc<Gate>,
-    pub(super) upload_gate: Arc<Semaphore>,
-    pub(super) download_gate: Arc<Semaphore>,
-    pub(super) resource_budget: Option<Arc<Budget>>,
-}
-impl Inner {
-    pub(super) fn stop_accepting(&self) {
-        self.accepting.store(false, Ordering::Release);
-        self.closing.send_replace(true);
+impl From<JobError> for Refusal {
+    fn from(e: JobError) -> Self {
+        Self::Job(e)
     }
 }
-impl Service {
-    /// The order decides which error is reported and which files a refused start leaves behind.
-    /// Only the outbox is checked after files were created, because it is part of the ledger.
-    pub fn open(config: ServiceConfig) -> Result<Self, Error> {
-        config.validate()?;
-        let mut forbidden_tokens = profiles::validate(&config.profiles)?;
-        let token = config.token()?;
-        forbidden_tokens.push(token.clone());
-        let targets = completion::load(&config.completion_notifications, &forbidden_tokens)?;
+
+/// A configuration whose limits and profile documents are acceptable. Nothing is written yet.
+///
+/// Opening an engine has two steps, because what its caller checks and creates for itself belongs
+/// in between: the order decides which error an operator sees and which files a refused start
+/// leaves behind.
+pub(super) struct Prepared {
+    config: EngineConfig,
+    /// Secrets of the profiles, which no completion receiver may get.
+    secrets: Vec<String>,
+}
+impl Prepared {
+    /// Checks the completion receivers and reads their tokens. `access_token` is what clients
+    /// present to the caller; a receiver may not get that one either.
+    pub(super) fn notifier(&self, access_token: &str) -> Result<Notifier, Error> {
+        let mut forbidden = self.secrets.clone();
+        forbidden.push(access_token.into());
+        let targets = completion::load(&self.config.completion_notifications, &forbidden)?;
         if targets
             .iter()
-            .any(|t| !config.profiles.values().any(|p| p.region == t.region))
+            .any(|t| !self.config.profiles.values().any(|p| p.region == t.region))
         {
             return Err(Error::Config);
         }
-        let access_log = config
-            .access_log
-            .clone()
-            .map(AccessLog::new)
-            .transpose()
-            .map_err(|_| Error::Config)?;
+        Ok(Notifier::new(targets))
+    }
+    /// Creates the directories and takes the ledger. Only the outbox is judged after files were
+    /// created, because it is part of the ledger.
+    pub(super) fn open(self, notifier: Notifier) -> Result<Engine, Error> {
+        let config = self.config;
         std::fs::create_dir_all(&config.output_directory).map_err(|_| Error::Io)?;
         let mut store = JobStore::open(
             &config.state_directory,
@@ -76,25 +70,110 @@ impl Service {
         )
         .map_err(|_| Error::Io)?;
         store
-            .configure_completions(targets.iter().map(|t| t.ledger_target()).collect())
+            .configure_completions(notifier.ledger_targets())
             .map_err(|_| Error::Config)?;
-        Ok(Self {
-            inner: Arc::new(Inner {
-                access_log,
-                upload_gate: Arc::new(Semaphore::new(config.max_uploads)),
-                download_gate: Arc::new(Semaphore::new(config.max_downloads)),
-                resource_budget: (config.max_in_flight_bundle_bytes > 0)
-                    .then(|| Arc::new(Budget::new(config.max_in_flight_bundle_bytes))),
-                config,
-                token,
-                store: Mutex::new(store),
-                wake: Notify::new(),
-                completion: Notifier::new(targets),
-                accepting: AtomicBool::new(true),
-                closing: watch::Sender::new(false),
-                media_gate: Arc::default(),
-                cpu_gate: Arc::default(),
-            }),
+        Ok(Engine {
+            state: Arc::new(State::new(config, store, notifier)),
         })
+    }
+}
+
+#[derive(Clone)]
+pub(super) struct Engine {
+    state: Arc<State>,
+}
+impl Engine {
+    pub(super) fn prepare(config: EngineConfig) -> Result<Prepared, Error> {
+        config.validate()?;
+        let secrets = profiles::validate(&config.profiles)?;
+        Ok(Prepared { config, secrets })
+    }
+    /// Runs queued jobs and delivers completions until `shutdown` is raised and every job that
+    /// was running has stopped.
+    pub(super) async fn run_workers(&self, shutdown: watch::Receiver<bool>) -> Result<(), Error> {
+        self.state.run_workers(shutdown).await
+    }
+    /// Takes no new work from now on. Running jobs are not touched.
+    pub(super) fn stop_accepting(&self) {
+        self.state.stop_accepting();
+    }
+    pub(super) fn accepting(&self) -> bool {
+        self.state.accepting()
+    }
+    /// Whether a configured profile may run `request`.
+    pub(super) fn supports(&self, request: &Request) -> bool {
+        profiles::select(&self.state.config.profiles, request).is_some()
+    }
+    /// Queues a job. The same `idempotency_key` with the same request gives the same job again.
+    pub(super) async fn submit(
+        &self,
+        request: Request,
+        idempotency_key: Option<&str>,
+    ) -> Result<Job, Refusal> {
+        if !self.accepting() {
+            return Err(Refusal::Closed);
+        }
+        if !self.supports(&request) {
+            return Err(JobError::Invalid.into());
+        }
+        let mut store = self.state.store.lock().await;
+        let job = match idempotency_key {
+            Some(key) => store.submit_idempotent(request, key),
+            None => store.submit(request),
+        }?;
+        drop(store);
+        self.state.wake.notify_one();
+        Ok(job)
+    }
+    /// What `request` would run and on what it would fail, without a job or any side effect.
+    pub(super) async fn dry_run(&self, request: Request) -> Result<DryRunPlan, Unplanned> {
+        let config = &self.state.config;
+        let profile = profiles::select(&config.profiles, &request)
+            .cloned()
+            .ok_or(Unplanned::Unsupported)?;
+        let deadline = Duration::from_secs(config.timeout_seconds);
+        dry_run::plan(profile, request, deadline, self.state.closing()).await
+    }
+    /// All jobs of the ledger, oldest first.
+    pub(super) async fn list(&self) -> Vec<Job> {
+        self.state.store.lock().await.list().to_vec()
+    }
+    pub(super) async fn status(&self, id: &str) -> Option<Job> {
+        self.state.store.lock().await.get(id).cloned()
+    }
+    /// Ends a queued job. A running one is asked to stop and keeps its slot until it has.
+    pub(super) async fn cancel(&self, id: &str) -> Result<Job, Refusal> {
+        if !self.state.config.allow_cancel {
+            return Err(Refusal::CancelDisabled);
+        }
+        let job = self.state.store.lock().await.cancel(id)?;
+        self.state.wake.notify_one();
+        Ok(job)
+    }
+    /// Queues the request of a failed or cancelled job again, if a profile still supports it.
+    pub(super) async fn retry(&self, id: &str) -> Result<Job, Refusal> {
+        if !self.accepting() {
+            return Err(Refusal::Closed);
+        }
+        let mut store = self.state.store.lock().await;
+        if store
+            .get(id)
+            .is_some_and(|job| !self.supports(&job.request))
+        {
+            return Err(JobError::Invalid.into());
+        }
+        let job = store.retry(id)?;
+        self.state.wake.notify_one();
+        Ok(job)
+    }
+    /// Undelivered completions and the state of each receiver.
+    pub(super) async fn completion_status(&self) -> completion::Report<'_> {
+        let store = self.state.store.lock().await;
+        self.state.completion.report(&store).await
+    }
+    /// Lets a test change the ledger file while nobody writes it.
+    #[cfg(test)]
+    pub(super) fn store(&self) -> &tokio::sync::Mutex<JobStore> {
+        &self.state.store
     }
 }
