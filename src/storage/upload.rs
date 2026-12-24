@@ -1,7 +1,7 @@
 //! Writes objects with retries and verifies each one by reading it back.
 use super::{
-    backend::storage_error, config::Config, destination::Destination, progress::Reporter,
-    remote_check::check_remote,
+    backend::storage_error, destination::Destination, progress::Reporter,
+    remote_check::check_remote, runtime::Publisher,
 };
 use crate::Error;
 use futures_util::{FutureExt, Stream, StreamExt};
@@ -26,13 +26,13 @@ use tokio::{
 /// Multipart part size for streamed writes.
 pub(super) const WRITE_CHUNK: usize = 8 * 1024 * 1024;
 
-impl Config {
+impl Publisher<'_> {
     /// Deadline of one object attempt (write plus read-back): `object_timeout_seconds` for every
     /// started 64 MiB, so a large object gets time in proportion to its size.
     pub(super) fn attempt_deadline(&self, bytes: u64) -> tokio::time::Instant {
         let units = 1 + bytes / (64 * 1024 * 1024);
         tokio::time::Instant::now()
-            + Duration::from_secs(self.object_timeout_seconds.saturating_mul(units))
+            + Duration::from_secs(self.config.object_timeout_seconds.saturating_mul(units))
     }
 
     /// Write an in-memory object (markers and `_sirius` files), verify it by read-back and
@@ -45,7 +45,7 @@ impl Config {
         stop: &mut watch::Receiver<bool>,
     ) -> Result<(), Error> {
         let expected = hex::encode(Sha256::digest(&bytes));
-        for attempt in 0..self.attempts {
+        for attempt in 0..self.config.attempts {
             let task = async {
                 let _permit = self.acquire_upload().await?;
                 if bytes.len() > WRITE_CHUNK {
@@ -78,7 +78,7 @@ impl Config {
                 check_remote(op, key, bytes.len() as u64, &expected).await
             };
             match controlled(task, stop, self.attempt_deadline(bytes.len() as u64)).await {
-                Err(Error::Transport) if attempt + 1 < self.attempts => {
+                Err(Error::Transport) if attempt + 1 < self.config.attempts => {
                     self.back_off(attempt, stop).await?;
                 }
                 result => return result,
@@ -138,7 +138,7 @@ impl Config {
                 }
                 .boxed()
             })
-            .buffer_unordered(self.concurrency);
+            .buffer_unordered(self.config.concurrency);
         tokio::pin!(work);
         let mut error = None;
         let mut bytes = 0_u64;
@@ -172,9 +172,9 @@ impl Config {
         object: &Object,
         mut stop: watch::Receiver<bool>,
     ) -> Result<(), Error> {
-        for attempt in 0..self.attempts {
+        for attempt in 0..self.config.attempts {
             match self.upload_once(op, key, input, object, &mut stop).await {
-                Err(Error::Transport) if attempt + 1 < self.attempts => {
+                Err(Error::Transport) if attempt + 1 < self.config.attempts => {
                     self.back_off(attempt, &mut stop).await?;
                 }
                 result => return result,
@@ -188,14 +188,14 @@ impl Config {
         attempt: usize,
         stop: &mut watch::Receiver<bool>,
     ) -> Result<(), Error> {
-        let delay = (self.retry_delay_ms * (1 << attempt)).min(30_000);
+        let delay = (self.config.retry_delay_ms * (1 << attempt)).min(30_000);
         tokio::select! {
             _ = tokio::time::sleep(Duration::from_millis(delay)) => Ok(()),
             _ = cancelled(stop) => Err(Error::Cancelled),
         }
     }
     async fn acquire_upload(&self) -> Result<Option<OwnedSemaphorePermit>, Error> {
-        match &self.service_upload_gate {
+        match &self.runtime.upload_gate {
             Some(gate) => gate
                 .clone()
                 .acquire_owned()

@@ -1,5 +1,5 @@
 //! The versioned layout: an immutable tree per publication, closed by a completion marker.
-use super::{config::Config, destination::Destination, inventory, progress::Reporter};
+use super::{destination::Destination, inventory, progress::Reporter, runtime::Publisher};
 use crate::Error;
 use futures_util::StreamExt;
 use std::path::Path;
@@ -8,7 +8,7 @@ use tokio::sync::watch;
 /// Consumers must ignore prefixes without this last, verified completion marker.
 const MARKER: &str = "complete.json";
 
-impl Config {
+impl Publisher<'_> {
     /// Upload every file of the verified `inventory`; returns their number and total size.
     pub(super) async fn publish_versioned(
         &self,

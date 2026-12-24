@@ -75,10 +75,14 @@ async fn upload_progress_counts_only_verified_objects_and_all_destinations() {
     server.config.providers.push(second);
     let (_stop_tx, stop_rx) = watch::channel(false);
     let (progress_tx, mut progress_rx) = watch::channel(UploadProgress::default());
-    let work =
-        server
-            .config
-            .publish_with_progress(source.path(), Region::Jp, stop_rx, Some(progress_tx));
+    let runtime = PublishRuntime::default();
+    let work = server.config.publish_with(
+        source.path(),
+        Region::Jp,
+        &runtime,
+        stop_rx,
+        Some(progress_tx),
+    );
     tokio::pin!(work);
     let partial = tokio::time::timeout(Duration::from_secs(5), async {
         loop {
@@ -113,7 +117,13 @@ async fn upload_progress_counts_only_verified_objects_and_all_destinations() {
     let (progress_tx, progress_rx) = watch::channel(UploadProgress::default());
     assert!(server
         .config
-        .publish_with_progress(source.path(), Region::Jp, stop_rx, Some(progress_tx))
+        .publish_with(
+            source.path(),
+            Region::Jp,
+            &runtime,
+            stop_rx,
+            Some(progress_tx)
+        )
         .await
         .is_err());
     assert_eq!(progress_rx.borrow().completed, 0);

@@ -1,7 +1,7 @@
 //! `_sirius/files.jsonl`: the published keys, and what the next publication concludes from them.
 use crate::{
     storage::{
-        backend::storage_error, config::Config, destination::Destination, upload::controlled,
+        backend::storage_error, destination::Destination, runtime::Publisher, upload::controlled,
     },
     Error,
 };
@@ -17,7 +17,7 @@ const MAX_MANIFEST: u64 = 1024 * 1024 * 1024;
 
 pub(super) type Manifest = HashMap<String, Entry>;
 
-impl Config {
+impl Publisher<'_> {
     /// The previous stable manifest by key; empty when none was published.
     pub(super) async fn previous_manifest(
         &self,
@@ -26,7 +26,7 @@ impl Config {
     ) -> Result<Manifest, Error> {
         let (op, key) = (destination.operator(), destination.key(PATH));
         let deadline = tokio::time::Instant::now()
-            + Duration::from_secs(self.object_timeout_seconds.saturating_mul(4));
+            + Duration::from_secs(self.config.object_timeout_seconds.saturating_mul(4));
         let bytes = controlled(
             async {
                 match op.stat(&key).await {

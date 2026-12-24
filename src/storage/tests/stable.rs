@@ -90,15 +90,18 @@ async fn stable_layout_publishes_readable_keys_and_uploads_only_changes() {
     let destination = tempfile::tempdir().unwrap();
     let root = destination.path().join("hk");
     let mut config = config(stable(local(destination.path().into()), false));
-    config.release = Some(ReleaseInfo {
-        resource_version: "1.0.0.104".into(),
-        platform_hash: "d".repeat(32),
-        catalog_sha256: "c".repeat(64),
-    });
+    let runtime = PublishRuntime {
+        release: Some(ReleaseInfo {
+            resource_version: "1.0.0.104".into(),
+            platform_hash: "d".repeat(32),
+            catalog_sha256: "c".repeat(64),
+        }),
+        ..PublishRuntime::default()
+    };
     let (_tx, rx) = watch::channel(false);
     let first = stable_fixture(&stable_files(b"texture-v1", true));
     let result = config
-        .publish(first.path(), Region::Hk, rx.clone())
+        .publish_with(first.path(), Region::Hk, &runtime, rx.clone(), None)
         .await
         .unwrap();
     let target = &result.providers[0];

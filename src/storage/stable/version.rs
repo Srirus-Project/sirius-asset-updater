@@ -2,7 +2,7 @@
 use super::publish::Context;
 use crate::{
     region::Region,
-    storage::{config::ReleaseInfo, target::StableCounts},
+    storage::{runtime::ReleaseInfo, target::StableCounts},
     Error,
 };
 use serde::Serialize;

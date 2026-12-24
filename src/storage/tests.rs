@@ -1,9 +1,9 @@
-use super::*;
+use super::{runtime::Publisher, *};
 use crate::Error;
 use sha2::{Digest, Sha256};
 use sirius_asset_testkit::s3::Fault;
 use std::{path::Path, sync::Arc, time::Duration};
-use tokio::sync::watch;
+use tokio::sync::{watch, Semaphore};
 
 mod credentials;
 mod fake_s3;
@@ -31,12 +31,28 @@ fn config(provider: Provider) -> Config {
     Config {
         providers: vec![provider],
         concurrency: 2,
-        service_upload_gate: None,
         attempts: 2,
         object_timeout_seconds: 5,
         retry_delay_ms: 1,
         remove_local_after_upload: false,
+    }
+}
+/// Executes `config` in a process without other publications.
+fn publisher(config: &Config) -> Publisher<'_> {
+    static ALONE: PublishRuntime = PublishRuntime {
+        upload_gate: None,
         release: None,
+    };
+    Publisher {
+        config,
+        runtime: &ALONE,
+    }
+}
+/// A process whose publications share `gate`.
+fn sharing(gate: &Arc<Semaphore>) -> PublishRuntime {
+    PublishRuntime {
+        upload_gate: Some(gate.clone()),
+        ..PublishRuntime::default()
     }
 }
 fn fixture() -> tempfile::TempDir {

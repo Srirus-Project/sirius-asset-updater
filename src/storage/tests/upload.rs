@@ -105,14 +105,17 @@ async fn storage_timeouts_are_bounded_and_zero_byte_objects_roundtrip() {
 #[tokio::test]
 async fn shared_upload_budget_bounds_publishers_and_releases_cancelled_waiters() {
     let source = fixture();
-    let mut server = server().await;
-    let gate = Arc::new(tokio::sync::Semaphore::new(1));
-    server.config.service_upload_gate = Some(gate.clone());
+    let server = server().await;
+    let gate = Arc::new(Semaphore::new(1));
+    let runtime = sharing(&gate);
+    let publish = |stop| {
+        let config = &server.config;
+        config.publish_with(source.path(), Region::Jp, &runtime, stop, None)
+    };
     server.s3.set_fault(Fault::WritesHeld);
     let (tx, rx) = watch::channel(false);
-    let first = server.config.publish(source.path(), Region::Jp, rx.clone());
-    let second_config = server.config.clone();
-    let second = second_config.publish(source.path(), Region::Jp, rx);
+    let first = publish(rx.clone());
+    let second = publish(rx);
     let cancel = async {
         while server.s3.writes() == 0 {
             tokio::time::sleep(Duration::from_millis(5)).await;
@@ -133,11 +136,7 @@ async fn shared_upload_budget_bounds_publishers_and_releases_cancelled_waiters()
     assert!(source.path().exists());
     server.s3.clear_fault();
     let (_tx, rx) = watch::channel(false);
-    server
-        .config
-        .publish(source.path(), Region::Jp, rx)
-        .await
-        .unwrap();
+    publish(rx).await.unwrap();
     assert_eq!(gate.available_permits(), 1);
 }
 
@@ -147,15 +146,16 @@ async fn shared_upload_admission_uses_attempt_deadline_before_any_write() {
     let mut server = server().await;
     server.config.object_timeout_seconds = 1;
     server.config.attempts = 1;
-    let gate = Arc::new(tokio::sync::Semaphore::new(1));
+    let gate = Arc::new(Semaphore::new(1));
     let held = gate.clone().acquire_owned().await.unwrap();
-    server.config.service_upload_gate = Some(gate.clone());
+    let runtime = sharing(&gate);
     let (_tx, rx) = watch::channel(false);
     let start = std::time::Instant::now();
-    assert!(matches!(
-        server.config.publish(source.path(), Region::Jp, rx).await,
-        Err(Error::Transport)
-    ));
+    let result = server
+        .config
+        .publish_with(source.path(), Region::Jp, &runtime, rx, None)
+        .await;
+    assert!(matches!(result, Err(Error::Transport)));
     assert!(start.elapsed() < Duration::from_secs(3));
     assert_eq!(server.s3.writes(), 0);
     assert!(source.path().exists());
@@ -167,7 +167,7 @@ async fn shared_upload_admission_uses_attempt_deadline_before_any_write() {
 fn attempt_deadlines_scale_with_object_size() {
     let config = config(local(PathBuf::from("/nonexistent")));
     let at = |bytes: u64| {
-        config
+        publisher(&config)
             .attempt_deadline(bytes)
             .saturating_duration_since(tokio::time::Instant::now())
             .as_secs_f64()
@@ -190,8 +190,7 @@ async fn large_in_memory_objects_are_streamed_as_multipart_and_verified() {
     let (_tx, mut rx) = watch::channel(false);
     // Just over one part: two multipart parts, like a large `_sirius/files.jsonl`.
     let body: Vec<u8> = (0..WRITE_CHUNK + 1024).map(|i| (i % 251) as u8).collect();
-    server
-        .config
+    publisher(&server.config)
         .write_small(&op, "hk/_sirius/files.jsonl", body.clone(), &mut rx)
         .await
         .unwrap();
@@ -204,8 +203,7 @@ async fn large_in_memory_objects_are_streamed_as_multipart_and_verified() {
     );
     // Small objects keep using a single request.
     let multipart = server.s3.part_writes();
-    server
-        .config
+    publisher(&server.config)
         .write_small(&op, "hk/_sirius/version.json", b"{}".to_vec(), &mut rx)
         .await
         .unwrap();

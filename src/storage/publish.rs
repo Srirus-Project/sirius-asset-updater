@@ -4,6 +4,7 @@ use super::{
     destination::Destination,
     inventory,
     progress::{Reporter, UploadProgress},
+    runtime::{PublishRuntime, Publisher},
     stable::{self, StablePlan},
     target::Publication,
 };
@@ -29,12 +30,16 @@ impl Config {
         region: Region,
         stop: watch::Receiver<bool>,
     ) -> Result<Publication, Error> {
-        self.publish_with_progress(input, region, stop, None).await
+        self.publish_with(input, region, &PublishRuntime::default(), stop, None)
+            .await
     }
-    pub async fn publish_with_progress(
+    /// Publish as one job of a process: with its runtime values, and with a channel that receives
+    /// every change of the progress.
+    pub async fn publish_with(
         &self,
         input: &Path,
         region: Region,
+        runtime: &PublishRuntime,
         mut stop: watch::Receiver<bool>,
         progress_channel: Option<watch::Sender<UploadProgress>>,
     ) -> Result<Publication, Error> {
@@ -63,13 +68,17 @@ impl Config {
             id: &id,
             report: &verified.report,
         };
+        let publisher = Publisher {
+            config: self,
+            runtime,
+        };
         let (mut files, mut bytes) = (0, 0);
         let providers = destinations.len();
         for (index, (destination, plan)) in destinations.iter_mut().zip(&plans).enumerate() {
             progress.phase(format!("publish_upload_{}_of_{providers}", index + 1));
             (files, bytes) = match plan {
                 Some(plan) => {
-                    let counts = self
+                    let counts = publisher
                         .publish_stable(destination, plan, &context, &mut stop, &mut progress)
                         .await?;
                     destination.target.stable = Some(counts);
@@ -77,7 +86,8 @@ impl Config {
                 }
                 None => {
                     let inventory = verified.inventory.path();
-                    self.publish_versioned(destination, &input, inventory, &stop, &mut progress)
+                    publisher
+                        .publish_versioned(destination, &input, inventory, &stop, &mut progress)
                         .await?
                 }
             };
@@ -87,7 +97,8 @@ impl Config {
         let marker = sonic_rs::to_vec(&verified.report).map_err(|_| Error::Verification)?;
         for (destination, plan) in destinations.iter().zip(&plans) {
             if plan.is_none() {
-                self.write_completion_marker(destination, marker.clone(), &mut stop)
+                publisher
+                    .write_completion_marker(destination, marker.clone(), &mut stop)
                     .await?;
             }
         }

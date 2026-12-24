@@ -2,7 +2,7 @@
 use super::Run;
 use crate::{
     jobs::Progress,
-    storage::{self, Publication, ReleaseInfo, UploadProgress},
+    storage::{self, Publication, PublishRuntime, ReleaseInfo, UploadProgress},
     Error,
 };
 use sirius_asset_catalog::verify::Verification;
@@ -12,21 +12,24 @@ use tokio::sync::watch;
 impl Run<'_> {
     pub(super) async fn publish(
         &self,
-        mut storage: storage::Config,
+        storage: storage::Config,
         output: &Path,
         verified: &Verification,
     ) -> Result<Publication, Error> {
         self.progress.phase("publish").await?;
-        storage.service_upload_gate = Some(self.gates.uploads.clone());
-        storage.release = Some(ReleaseInfo {
-            resource_version: verified.resource_version.clone(),
-            platform_hash: verified.platform_hash.clone(),
-            catalog_sha256: verified.catalog_sha256.clone(),
-        });
+        let runtime = PublishRuntime {
+            upload_gate: Some(self.gates.uploads.clone()),
+            release: Some(ReleaseInfo {
+                resource_version: verified.resource_version.clone(),
+                platform_hash: verified.platform_hash.clone(),
+                catalog_sha256: verified.catalog_sha256.clone(),
+            }),
+        };
         let (progress_tx, progress_rx) = watch::channel(UploadProgress::default());
-        let task = storage.publish_with_progress(
+        let task = storage.publish_with(
             output,
             self.profile.region,
+            &runtime,
             self.stop.clone(),
             Some(progress_tx),
         );

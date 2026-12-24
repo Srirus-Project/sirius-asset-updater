@@ -8,6 +8,7 @@ mod progress;
 mod publish;
 mod remote_check;
 pub mod remote_object;
+mod runtime;
 mod stable;
 mod target;
 mod template;
@@ -15,8 +16,9 @@ mod upload;
 mod versioned;
 
 pub use backend::{Backend, S3WriteOptions};
-pub use config::{Config, Layout, Provider, ReleaseInfo};
+pub use config::{Config, Layout, Provider};
 pub use progress::UploadProgress;
+pub use runtime::{PublishRuntime, ReleaseInfo};
 pub use target::{Plan, Publication, StableCounts, Target};
 
 use crate::region::Region;

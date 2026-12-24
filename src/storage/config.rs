@@ -4,10 +4,10 @@ use super::{
     template::region_template,
 };
 use crate::{region::Region, Error};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use sirius_asset_files::path::is_storage_name;
 use sirius_asset_layout::Options;
-use std::{collections::HashSet, sync::Arc};
+use std::collections::HashSet;
 
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -15,8 +15,6 @@ pub struct Config {
     pub providers: Vec<Provider>,
     #[serde(default = "concurrency")]
     pub concurrency: usize,
-    #[serde(skip)]
-    pub(crate) service_upload_gate: Option<Arc<tokio::sync::Semaphore>>,
     #[serde(default = "attempts")]
     pub attempts: usize,
     #[serde(default = "timeout")]
@@ -25,15 +23,6 @@ pub struct Config {
     pub retry_delay_ms: u64,
     #[serde(default)]
     pub remove_local_after_upload: bool,
-    /// Catalog identity of the job, recorded in stable-layout `version.json` (set by the service).
-    #[serde(skip)]
-    pub(crate) release: Option<ReleaseInfo>,
-}
-#[derive(Clone, Debug, Default, Serialize)]
-pub struct ReleaseInfo {
-    pub resource_version: String,
-    pub platform_hash: String,
-    pub catalog_sha256: String,
 }
 fn concurrency() -> usize {
     4

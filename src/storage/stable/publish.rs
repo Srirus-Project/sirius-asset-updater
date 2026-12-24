@@ -3,7 +3,7 @@ use super::{manifest, version, StablePlan};
 use crate::{
     region::Region,
     storage::{
-        backend::storage_error, config::Config, destination::Destination, progress::Reporter,
+        backend::storage_error, destination::Destination, progress::Reporter, runtime::Publisher,
         target::StableCounts, upload::controlled,
     },
     Error,
@@ -23,7 +23,7 @@ pub(in crate::storage) struct Context<'a> {
     pub(in crate::storage) report: &'a verify::Report,
 }
 
-impl Config {
+impl Publisher<'_> {
     /// Publish readable keys in place under the prefix: upload new or changed files (compared with
     /// the previous manifest), optionally prune files the export no longer produces, then write
     /// `_sirius/files.jsonl`, `_sirius/summary.json` and finally `_sirius/version.json`.
@@ -85,7 +85,7 @@ impl Config {
         self.write_at(destination, SUMMARY, summary, stop).await?;
         // Consumers read `version.json` last: it names the manifest that describes the tree.
         let bytes = published().map(|e| e.bytes).sum();
-        let version = version::encode(context, self.release.as_ref(), &counts, bytes)?;
+        let version = version::encode(context, self.runtime.release.as_ref(), &counts, bytes)?;
         self.write_at(destination, version::PATH, version, stop)
             .await?;
         progress.advance(3, 0)?;
@@ -99,7 +99,7 @@ impl Config {
     ) -> Result<(), Error> {
         let key = destination.key(path);
         let deadline =
-            tokio::time::Instant::now() + Duration::from_secs(self.object_timeout_seconds);
+            tokio::time::Instant::now() + Duration::from_secs(self.config.object_timeout_seconds);
         controlled(
             async {
                 destination
