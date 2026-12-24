@@ -85,6 +85,12 @@ video timing and discontinuous audio require CLI; explicit FFI fails instead of 
 timeline. A single raw stream may have a demuxer origin. Auto fallback is tested with real nonzero
 and variable-rate movies, including partial-output removal and frame timestamps compared to CLI.
 
+The encoder chooses its own keyframes and B-frames, as with the CLI backend. The type of a decoded
+frame is cleared before encoding, because libx264 would otherwise repeat every keyframe of the
+source. Tests with synthetic MPEG-2 check that 60 intra-only frames give one keyframe, and that
+clips of 1 to 60 frames keep every frame, its time and its duration through B-frames and the final
+drain. Only the MP4 is encoded; the original streams and the MKV are not touched.
+
 An ignored integration test generates 12-frame M2V and IVF inputs, converts direct native
 streams and zero-start IVF/PCM MKV, and independently checks H.264/yuv420p, dimensions, frame rate,
 12 decoded frames, AAC sample rate/channels/padding, preserved inputs and moov-before-mdat

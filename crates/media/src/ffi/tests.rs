@@ -1,6 +1,7 @@
 //! Whole conversions of synthetic input.
 mod audio;
 mod control;
+mod frame_types;
 mod input;
 mod video;
 

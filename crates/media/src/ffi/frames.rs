@@ -145,6 +145,9 @@ unsafe fn prepare_frame_for_encoder(
             };
             (*frame).pts = frame_index.index;
             (*frame).duration = 1;
+            // A decoded frame keeps the type it had in the source, and x264 takes that as an order: every
+            // keyframe of the source would become one of the output.
+            (*frame).pict_type = ffi::AV_PICTURE_TYPE_NONE;
             frame_index.index += 1;
             Ok(frame)
         } else if codec_type == ffi::AVMEDIA_TYPE_AUDIO {
