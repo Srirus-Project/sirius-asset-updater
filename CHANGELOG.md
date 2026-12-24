@@ -57,6 +57,17 @@
   - `video: {format: mp4, crf: 1..51}`, or the same with `mkv_and_mp4`, sets the quality of the MP4. The
     default stays 18. `video` in the summary is an object only with another value.
   - libwebp and libdeflate are compiled into the program. The archives and the image contain their licenses.
+- New export option `image_rules`: the pictures from some containers of Unity get other formats than the
+  rest, for example lossy WebP for thumbnails. The first rule whose pattern matches the container path
+  decides, and the summary names the rules that decided about no picture. Any change of the rules decodes
+  every resource again. See `docs/EXPORT_OPTIONS.md#image-rules`.
+- New export option `live2d: {motion3: true}`: every Cubism fade motion also gives a `.motion3.json` file for
+  Live2D players, with exact curves and the frame rate and repetition of its AnimationClip. The JSON with
+  the fields of the motion stays. In the stable layout `wave.motion3.json` is beside `wave.fade.json`. See
+  `docs/EXPORT.md#live2d-motions`.
+- Both options are off by default. Without them every file, summary and cache entry is as before. Versions up
+  to 1.2.9 refuse a configuration with one of them. Do not publish an export with motion files with these
+  versions, because they give the files other keys.
 - New export option `raw_bundles.include_dependencies`, off by default: raw bundles are copied together
   with every downloadable bundle that they need, whatever `include` and `exclude` say about it.
   `resources.jsonl` records for each copy whether it was selected or is a dependency, and `verify-export`
@@ -168,6 +179,14 @@
   as `hk`, and a tree without the file is published as before. The credentials must be able to read
   the file, as they already read `_sirius/files.jsonl`. See
   `docs/STORAGE.md#one-tree-for-one-region`.
+- Storage uses OpenDAL 0.59.5. The requests to an S3 store are the same as before.
+  - An S3 conflict (409) is repeated only if its error code asks for another attempt, such as
+    `OperationAborted`. Every other conflict now fails at once.
+  - A store that leaves out the length of an object gives `storage_failed` instead of
+    `verification_failed`.
+  - A directory in the place of an object at a local destination stops the publication.
+  - A bucket whose name ends in `--x-s3`, at an AWS endpoint, is used through a session of S3 Express.
+    No test covers such buckets.
 - A job record shows what the job works on as soon as that is known, and keeps it when the job fails
   or is cancelled: `target: {resource_version, client_version, protocol_version}`. The log event
   `Job ended` has the same fields. Older records load as they are, and an older program can read the
