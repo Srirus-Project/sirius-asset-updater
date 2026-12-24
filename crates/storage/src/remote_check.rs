@@ -20,10 +20,12 @@ pub(super) async fn check_remote(
     Ok(())
 }
 
-/// The size of an object, or `None` when there is none.
+/// The size of an object, or `None` when there is none. A local store can have a directory there, whose
+/// length of zero must not pass for an empty object.
 pub(super) async fn remote_size(op: &Operator, key: &str) -> Result<Option<u64>, Error> {
     match op.stat(key).await {
-        Ok(meta) => Ok(Some(meta.content_length())),
+        Ok(meta) if meta.is_file() => Ok(Some(meta.content_length())),
+        Ok(_) => Err(Error::Storage),
         Err(error) if error.kind() == opendal::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(storage_error(error)),
     }

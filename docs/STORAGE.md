@@ -21,6 +21,11 @@ updater and immutable to other writers; these checks are not a filesystem securi
 destination stages each object under `<directory>/.staging` before moving it into place; object keys
 and publication prefixes are `/`-separated on every platform, including Windows.
 
+A bucket whose name ends in `--x-s3`, at an AWS endpoint, is a directory bucket of S3 Express One Zone.
+The backend opens a session for it with `CreateSession`, signs the object requests with that session and
+uses the zonal endpoint whatever `path_style` says. No Sirius test covers such a bucket. At any other
+endpoint the name means nothing.
+
 ## Target preview and public URLs
 
 Run `sirius-asset-updater plan-storage publish-config.yaml` with the same command configuration
@@ -187,6 +192,11 @@ Do not delete prefixes merely because an active transfer has not written a marke
   `max_uploads` (default 4, range 1–32), preventing per-job concurrency from multiplying the total.
 - `attempts`: 1–8, default 3, for each object/marker. Only temporary backend errors or timeouts
   retry. Permission failures, integrity failures and redirects fail without automatic retry.
+  An S3 answer is temporary because of its status (429, 499, 500, 502, 503 or 504) or because its error
+  code asks for another attempt, such as `SlowDown`, `RequestTimeout` or `OperationAborted`. A conflict
+  (409) with any other code fails at once.
+- An S3 store must state the length of an object in its answers to `HEAD` and `GET`. An upload to a store
+  that leaves it out fails, because there is nothing to compare.
 - `retry_delay_ms`: 1–10000, default 500; exponential backoff capped at 30 seconds.
 - `object_timeout_seconds`: 1–3600, default 300, granted for every started 64 MiB of the object
   (since 1.2.5; a 550 MB stable manifest gets nine units). One absolute attempt deadline covers

@@ -107,11 +107,11 @@ async fn status_and_code_decide_whether_a_failure_is_temporary() {
         (400, "RequestTimeout", true),
         (403, "SlowDown", true),
         (409, "OperationAborted", true),
-        (409, "InvalidBucketState", true),
-        (409, "", true),
         (400, "", false),
         (401, "", false),
         (404, "NoSuchBucket", false),
+        (409, "InvalidBucketState", false),
+        (409, "", false),
         (412, "PreconditionFailed", false),
         (501, "NotImplemented", false),
     ] {
@@ -144,7 +144,7 @@ async fn an_absent_object_differs_from_one_that_cannot_be_examined() {
     // Without a length there is nothing to compare, and the object does not count as stored.
     server.s3.set_fault(Fault::LengthsUnknown);
     let (result, operations) = write(&server, KEY, b"{}").await;
-    assert!(matches!(result, Err(Error::Verification)));
+    assert!(matches!(result, Err(Error::Storage)));
     assert_eq!(operations, [Write, Stat]);
 }
 

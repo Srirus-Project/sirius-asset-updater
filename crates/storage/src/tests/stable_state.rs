@@ -404,3 +404,22 @@ async fn carried_entries_go_with_their_object() {
     assert_eq!(manifest.lines().count(), 4);
     assert!(!root.join(PENDING).exists());
 }
+
+/// The updater never makes one there, but others can write to a local destination too.
+#[tokio::test]
+async fn a_directory_does_not_become_a_carried_entry() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().join("hk");
+    let config = config(partial(local(directory.path().into()), false, 1));
+    let source = stable_fixture(&stable_files(b"texture-v1", true));
+    let (_tx, rx) = watch::channel(false);
+    let publish = || config.publish(source.path(), Region::Hk, rx.clone());
+    publish().await.unwrap();
+    let manifest = std::fs::read(root.join(MANIFEST)).unwrap();
+    fail_resource(source.path(), "00002");
+    std::fs::remove_file(root.join(EXTRA)).unwrap();
+    std::fs::create_dir(root.join(EXTRA)).unwrap();
+    std::fs::write(root.join(PENDING), format!("{{\"path\":\"{EXTRA}\"}}\n")).unwrap();
+    assert!(matches!(publish().await, Err(Error::Storage)));
+    assert_eq!(std::fs::read(root.join(MANIFEST)).unwrap(), manifest);
+}
