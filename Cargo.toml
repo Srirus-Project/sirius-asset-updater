@@ -33,6 +33,9 @@ tokio = { workspace = true, features = ["macros", "rt-multi-thread", "signal", "
 tracing.workspace = true
 yaml_serde.workspace = true
 
+[target.'cfg(target_env = "musl")'.dependencies]
+mimalloc.workspace = true
+
 [profile.release]
 lto = "thin"
 codegen-units = 1
@@ -91,6 +94,7 @@ hex = "0.4"
 http = "1"
 ipnet = "2"
 libc = "0.2"
+mimalloc = { version = "0.1.52", default-features = false }
 opendal = { version = "=0.59.5", default-features = false, features = ["services-fs", "services-s3", "executors-tokio"] }
 opendal-http-transport-reqwest = { version = "=0.59.5", default-features = false, features = ["rustls"] }
 oxipng = { version = "10.2.1", default-features = false }

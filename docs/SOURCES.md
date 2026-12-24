@@ -39,6 +39,10 @@ Live2D motion files follow the idea of Haruki's `live2d_motion.rs` at the same c
 fade motions, and its rule tells parameters from parts; the conversion to segments was written for this
 project. The program contains no code of the Cubism SDK.
 
+The program in the container image allocates with [mimalloc](https://github.com/microsoft/mimalloc) through its
+[Rust wrapper](https://github.com/purpleprotocol/mimalloc_rust); [LICENSE-mimalloc](../LICENSE-mimalloc) has both
+MIT notices. Other builds do not contain it.
+
 The optional FFmpeg FFI codec bridge in `crates/media/src/ffi*` is adapted from Haruki's generic
 media layer at commit `3d33ed037f0ef5009e361e0535b3b19f8c239947` and retains its MIT attribution.
 It uses MIT-licensed [rsmpeg](https://github.com/larksuite/rsmpeg) and separately installed

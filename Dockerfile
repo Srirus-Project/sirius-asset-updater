@@ -32,6 +32,9 @@ WORKDIR /app
 COPY --from=builder /app/LICENSE* /app/NOTICE* /usr/share/licenses/sirius-asset-updater/
 COPY --from=builder /app/target/release/sirius-asset-updater /usr/local/bin/sirius-asset-updater
 ENV SIRIUS_ASSET_CONFIG_PATH=/app/sirius-asset-config.yaml
+# Without huge pages and with freed memory returned at once. With the defaults of mimalloc an export needs almost twice
+# the memory, see docs/DEPLOYMENT_CHECKS.md.
+ENV MIMALLOC_ALLOW_THP=0 MIMALLOC_PURGE_DELAY=0
 ARG VERSION=dev
 LABEL org.opencontainers.image.version="${VERSION}"
 RUN mkdir -p /app/downloads /app/exports && chown sirius:sirius /app/downloads /app/exports

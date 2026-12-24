@@ -257,7 +257,12 @@ Content that changes without a new option, in every layout:
 - The file `SHA256SUMS` of a release names the archives without a directory, so `sha256sum --check` works in the
   directory with the downloaded archives.
 - The Docker image compiles its dependencies in a layer of their own, so a change of the sources does not
-  compile them again. The content of the image is unchanged.
+  compile them again.
+- The program in the Docker image allocates memory with mimalloc instead of the allocator of musl, which let
+  the export workers wait for each other. A synthetic sample of all kinds of files is exported in 6.5 seconds
+  instead of 16.4 with 4 workers, and with less than half the CPU time. The peak memory of the program is
+  higher at the same `concurrency`, 7 % with 4 workers and 18 % with 8. Files and other builds are unchanged;
+  see `docs/DEPLOYMENT_CHECKS.md#memory-allocator-of-the-image`.
 - The documentation follows the crates. The stable layout has a document of its own, `docs/STABLE_LAYOUT.md`.
 
 ## 1.2.9
