@@ -1,26 +1,29 @@
 //! The download cache: identity, reuse, repair and its writer lock.
-use super::upstream::{enable_assets, serve};
-use crate::{cache, tests::config, Error};
-use axum::http::StatusCode;
-use chrono::Utc;
-use sha2::{Digest, Sha256};
-use sirius_asset_catalog::{Receipt, SnapshotResponse};
-use sirius_asset_core::provider::Provider;
-use sirius_asset_files::digest;
+use super::upstream::Upstream;
+use crate::cache;
+use sirius_asset_catalog::Receipt;
+use sirius_asset_core::{provider::Provider, region::Region, Error};
+use sirius_asset_files::{digest, lock::Guard};
 use sirius_asset_testkit::{
     catalog::{catalog_fixture, CRI_PROVIDER, CRYPT_PROVIDER},
     fixtures,
+    snapshot::JP_BUNDLES,
 };
-use std::time::Duration;
+
+/// The entry of a resource in the cache of a JP download.
+fn entry(upstream: &Upstream, catalog: &[u8], relative: &str, provider: Provider) -> String {
+    let root = upstream.cdn.root();
+    let scope = format!("jp:release:iOS:{root}{JP_BUNDLES}/catalog_main.bin");
+    cache::identity(&scope, &digest::sha256(catalog), relative, provider)
+}
 
 #[tokio::test]
 async fn cache_survives_failed_runs_reuses_verified_bytes_and_repairs_corruption() {
     let output = tempfile::tempdir().unwrap();
     let cache = tempfile::tempdir().unwrap();
-    let mut cfg = config();
-    cfg.output = output.path().into();
-    enable_assets(&mut cfg, false);
-    cfg.assets.as_mut().unwrap().cache_directory = Some(cache.path().into());
+    let mut upstream = Upstream::start(Region::Jp).await;
+    upstream.config.output = output.path().into();
+    upstream.enable_assets(false).cache_directory = Some(cache.path().into());
     let bytes = catalog_fixture(
         &[
             ("{Fwk.Resource.RemoteAssetDir}/a", CRI_PROVIDER),
@@ -28,70 +31,38 @@ async fn cache_survives_failed_runs_reuses_verified_bytes_and_repairs_corruption
         ],
         false,
     );
-    let (client, f, server) = serve(cfg, StatusCode::OK, bytes.clone(), Duration::ZERO).await;
-    f.assets
-        .lock()
-        .unwrap()
-        .insert("a".into(), (StatusCode::OK, b"first".to_vec()));
+    upstream.put_catalog(bytes.clone());
+    upstream.cdn.put("a", "first");
+    let client = upstream.client();
     // The second resource fails; the completed first download remains a cache entry.
     assert!(matches!(client.fetch().await, Err(Error::Status(404))));
     assert_eq!(std::fs::read_dir(output.path()).unwrap().count(), 0);
-    f.assets
-        .lock()
-        .unwrap()
-        .insert("b".into(), (StatusCode::OK, b"second".to_vec()));
+    upstream.cdn.put("b", "second");
     let path = client.fetch().await.unwrap();
     let receipt: Receipt =
         sonic_rs::from_slice(&std::fs::read(path.join("receipt.json")).unwrap()).unwrap();
     assert_eq!(receipt.update.unwrap().cache_hits, 1);
-    assert_eq!(
-        f.seen
-            .lock()
-            .unwrap()
-            .iter()
-            .filter(|(p, _)| p == "a")
-            .count(),
-        1
-    );
-    let snapshot: SnapshotResponse = sonic_rs::from_str(&f.snapshot.lock().unwrap()).unwrap();
-    let url = snapshot
-        .catalog_url(&client.config.expected(), Utc::now())
-        .unwrap();
-    let id = crate::cache::identity(
-        &format!("jp:release:iOS:{url}"),
-        &hex::encode(Sha256::digest(&bytes)),
-        "a",
-        Provider::Cri,
-    );
+    assert_eq!(upstream.downloads("a"), 1);
+    let id = entry(&upstream, &bytes, "a", Provider::Cri);
     std::fs::write(cache.path().join(id).join("data"), b"wrong").unwrap();
     let repaired = client.fetch().await.unwrap();
     assert_eq!(std::fs::read(repaired.join("assets/a")).unwrap(), b"first");
-    assert_eq!(
-        f.seen
-            .lock()
-            .unwrap()
-            .iter()
-            .filter(|(p, _)| p == "a")
-            .count(),
-        2
-    );
+    assert_eq!(upstream.downloads("a"), 2);
     // Only integrity-checked complete directories exist; no pending file is published.
     assert!(!std::fs::read_dir(cache.path()).unwrap().any(|p| p
         .unwrap()
         .file_name()
         .to_string_lossy()
         .starts_with(".pending-")));
-    server.abort();
 }
 
 #[tokio::test]
 async fn encrypted_cache_preserves_ciphertext_and_can_be_redecrypted_on_rerun() {
     let output = tempfile::tempdir().unwrap();
     let cache = tempfile::tempdir().unwrap();
-    let mut cfg = config();
-    cfg.output = output.path().into();
-    enable_assets(&mut cfg, true);
-    cfg.assets.as_mut().unwrap().cache_directory = Some(cache.path().into());
+    let mut upstream = Upstream::start(Region::Jp).await;
+    upstream.config.output = output.path().into();
+    upstream.enable_assets(true).cache_directory = Some(cache.path().into());
     let raw = fixtures::BUNDLE_PREFIX;
     let bytes = catalog_fixture(
         &[(
@@ -100,33 +71,19 @@ async fn encrypted_cache_preserves_ciphertext_and_can_be_redecrypted_on_rerun() 
         )],
         false,
     );
-    let (client, f, server) = serve(cfg, StatusCode::OK, bytes.clone(), Duration::ZERO).await;
-    f.assets
-        .lock()
-        .unwrap()
-        .insert("fixture.bundle".into(), (StatusCode::OK, raw.to_vec()));
+    upstream.put_catalog(bytes.clone());
+    upstream.cdn.put("fixture.bundle", raw);
+    let client = upstream.client();
     let first = client.fetch().await.unwrap();
     let second = client.fetch().await.unwrap();
     assert_eq!(
         std::fs::read(first.join("assets/fixture.bundle")).unwrap(),
         std::fs::read(second.join("assets/fixture.bundle")).unwrap()
     );
-    assert_eq!(
-        f.seen
-            .lock()
-            .unwrap()
-            .iter()
-            .filter(|(p, _)| p == "fixture.bundle")
-            .count(),
-        1
-    );
-    let snapshot: SnapshotResponse = sonic_rs::from_str(&f.snapshot.lock().unwrap()).unwrap();
-    let url = snapshot
-        .catalog_url(&client.config.expected(), Utc::now())
-        .unwrap();
-    let id = crate::cache::identity(
-        &format!("jp:release:iOS:{url}"),
-        &hex::encode(Sha256::digest(&bytes)),
+    assert_eq!(upstream.downloads("fixture.bundle"), 1);
+    let id = entry(
+        &upstream,
+        &bytes,
         "fixture.bundle",
         Provider::EncryptedBundle,
     );
@@ -134,12 +91,11 @@ async fn encrypted_cache_preserves_ciphertext_and_can_be_redecrypted_on_rerun() 
         std::fs::read(cache.path().join(id).join("data")).unwrap(),
         raw
     );
-    server.abort();
 }
 
 #[test]
 fn cache_identity_isolated_by_origin_catalog_version_path_and_provider_and_lock_excludes_writers() {
-    let id = crate::cache::identity(
+    let id = cache::identity(
         "https://one/asset/r1/iOS/h1/catalog_main.bin",
         "hash1",
         "a",
@@ -177,16 +133,13 @@ fn cache_identity_isolated_by_origin_catalog_version_path_and_provider_and_lock_
             Provider::EncryptedBundle,
         ),
     ] {
-        assert_ne!(id, crate::cache::identity(url, hash, path, provider));
+        assert_ne!(id, cache::identity(url, hash, path, provider));
     }
     let cache = tempfile::tempdir().unwrap();
-    let guard = crate::cache::Guard::acquire(cache.path()).unwrap();
-    assert!(matches!(
-        crate::cache::Guard::acquire(cache.path()),
-        Err(Error::Busy)
-    ));
+    let guard = Guard::acquire(cache.path()).unwrap();
+    assert!(matches!(Guard::acquire(cache.path()), Err(Error::Busy)));
     drop(guard);
-    assert!(crate::cache::Guard::acquire(cache.path()).is_ok());
+    assert!(Guard::acquire(cache.path()).is_ok());
 }
 
 #[test]

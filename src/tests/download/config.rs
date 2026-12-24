@@ -1,13 +1,12 @@
 //! Download configuration: roots, secrets and network limits, all without a request.
-use super::upstream::enable_assets;
-use crate::{
-    download_config::is_cdn_root,
-    network,
-    region::{Platform, Region},
-    tests::{config, global_config},
-    CdnAuth, Error,
-};
+use super::{config, global_config, upstream};
+use crate::{download_config::is_cdn_root, network, CdnAuth};
 use sirius_asset_catalog::{CdnAuthorization, CATALOG_LOCALES};
+use sirius_asset_core::{
+    region::{Platform, Region},
+    Error,
+};
+use sirius_asset_testkit::env::Variable;
 use std::{collections::BTreeMap, time::Duration};
 
 #[test]
@@ -121,28 +120,34 @@ fn snapshots_must_agree_with_every_configured_identity() {
 #[test]
 fn offline_check_reports_missing_and_invalid_fields_without_secret_values() {
     let mut cfg = config();
-    let id = uuid::Uuid::new_v4().simple().to_string();
-    cfg.internal_token_env = format!("CHECK_INTERNAL_{id}");
-    cfg.refresh_token_env = Some(format!("CHECK_API_{id}"));
+    let variables = ["INTERNAL", "API", "USER", "PASS"].map(|name| Variable::new(name, ""));
+    let [internal, api, user, password] = &variables;
+    cfg.internal_token_env = internal.name().into();
+    cfg.refresh_token_env = Some(api.name().into());
     cfg.cdn_roots.values_mut().for_each(|auth| {
-        auth.username_env = format!("CHECK_USER_{id}");
-        auth.credential_env = format!("CHECK_PASS_{id}");
+        auth.username_env = user.name().into();
+        auth.credential_env = password.name().into();
     });
+    // An empty variable is as good as none.
+    let report = cfg.check().unwrap();
+    assert!(!report.ready);
+    assert!(variables
+        .iter()
+        .all(|variable| report.missing_env.contains(variable.name())));
+    variables.iter().for_each(Variable::unset);
     let report = cfg.check().unwrap();
     assert!(!report.ready);
     assert_eq!(report.missing_env.len(), 4);
-    for name in &report.missing_env {
-        std::env::set_var(name, "private-fixture-value");
+    for variable in &variables {
+        variable.set("private-fixture-value");
     }
     assert!(!cfg.check().unwrap().ready); // API and internal tokens may not be shared.
-    std::env::set_var(
-        cfg.refresh_token_env.as_ref().unwrap(),
-        "different-api-fixture",
-    );
+    api.set("different-api-fixture");
     assert!(cfg.check().unwrap().ready);
-    enable_assets(&mut cfg, true);
-    let decrypt = cfg.assets.as_ref().unwrap().decrypt.as_ref().unwrap();
-    std::env::set_var(&decrypt.key_hex_env, "private-invalid-key-value");
+    let key = upstream::bundle_key();
+    cfg.assets = Some(upstream::assets(Some(&key)));
+    assert!(cfg.check().unwrap().ready);
+    key[0].set("private-invalid-key-value");
     let report = cfg.check().unwrap();
     assert!(!report.ready);
     assert!(report.invalid_fields.contains(&"bundle_key_or_nonce_seed"));

@@ -1,11 +1,12 @@
 //! Complete runs across the layers: download, offline verification and raw export.
-use super::{
-    download::upstream::{enable_assets, serve_global},
-    global_config, GLOBAL_BASE_HASH,
+use super::download::upstream::Upstream;
+use sirius_asset_catalog::{verify, CatalogLayout, Receipt};
+use sirius_asset_core::region::Region;
+use sirius_asset_testkit::{
+    catalog::{catalog_fixture, global_catalog, UNITY_PROVIDER},
+    fixtures,
+    snapshot::GLOBAL_HASH,
 };
-use crate::region;
-use sirius_asset_catalog::{CatalogLayout, Receipt};
-use sirius_asset_testkit::catalog::{catalog_fixture, global_catalog, UNITY_PROVIDER};
 
 #[tokio::test]
 async fn global_bundle_names_with_path_punctuation_download_verify_and_export() {
@@ -13,10 +14,10 @@ async fn global_bundle_names_with_path_punctuation_download_verify_and_export() 
     // ships sounds with a space in the name. The CDN fixture sees the decoded path.
     let name = "stamp_rare_uika&mutsumi+umiri,nyamu=sakiko@001~x! _fd778d59.bundle";
     let root = tempfile::tempdir().unwrap();
-    let mut cfg = global_config(region::Region::Hk, "https://placeholder.example");
-    cfg.output = root.path().join("downloads");
-    enable_assets(&mut cfg, true);
-    let catalog = catalog_fixture(
+    let mut upstream = Upstream::start(Region::Hk).await;
+    upstream.config.output = root.path().join("downloads");
+    upstream.enable_assets(true);
+    upstream.put_catalog(catalog_fixture(
         &[
             (
                 &format!("https://dummy.net/asset/Android/{name}"),
@@ -28,19 +29,16 @@ async fn global_bundle_names_with_path_punctuation_download_verify_and_export() 
             ),
         ],
         true,
-    );
-    let (client, cdn, task) = serve_global(cfg, &[("catalog_1.0.0.104.bin", catalog)]).await;
-    cdn.files
-        .lock()
-        .unwrap()
-        .insert(name.into(), b"UnityFS\0stamp".to_vec());
-    let path = client.fetch().await.unwrap();
+    ));
+    upstream.cdn.put(name, "UnityFS\0stamp");
+    upstream.cdn.put("plain.bundle", "UnityFS\0plain");
+    let path = upstream.client().fetch().await.unwrap();
     assert_eq!(
         std::fs::read(path.join("assets").join(name)).unwrap(),
         b"UnityFS\0stamp"
     );
-    assert!(cdn.seen.lock().unwrap().iter().any(|(p, _)| p == name));
-    let report = sirius_asset_catalog::verify::verify(&path).await.unwrap();
+    assert_eq!(upstream.downloads(name), 1);
+    let report = verify::verify(&path).await.unwrap();
     assert!(report.full_catalog);
     assert_eq!(report.asset_files_verified, 2);
     let output = root.path().join("export");
@@ -51,22 +49,23 @@ async fn global_bundle_names_with_path_punctuation_download_verify_and_export() 
     let summary = export.run().await.unwrap();
     assert!(summary.complete);
     assert_eq!(summary.catalog_files, 2);
-    sirius_asset_journal::verify::verify(&output, region::Region::Hk)
+    sirius_asset_journal::verify::verify(&output, Region::Hk)
         .await
         .unwrap();
-    task.abort();
 }
 
 #[tokio::test]
 async fn global_download_verify_and_export_are_anonymous_on_the_global_layout() {
-    for region in [region::Region::Hk, region::Region::En, region::Region::Kr] {
+    for region in [Region::Hk, Region::En, Region::Kr] {
         let root = tempfile::tempdir().unwrap();
-        let mut cfg = global_config(region, "https://placeholder.example");
-        cfg.output = root.path().join("downloads");
-        enable_assets(&mut cfg, true);
-        let (client, cdn, task) =
-            serve_global(cfg, &[("catalog_1.0.0.104.bin", global_catalog())]).await;
-        let path = client.fetch().await.unwrap();
+        let mut upstream = Upstream::start(region).await;
+        upstream.config.output = root.path().join("downloads");
+        upstream.enable_assets(true);
+        upstream.put_catalog(global_catalog());
+        upstream.cdn.put("fixture.bundle", fixtures::BUNDLE_PREFIX);
+        upstream.cdn.put("plain.bundle", "UnityFS\0plain");
+        upstream.cdn.put("sound.acb", "@UTFsynthetic");
+        let path = upstream.client().fetch().await.unwrap();
         let name = path.file_name().unwrap().to_str().unwrap();
         assert!(
             name.starts_with(&format!("catalog-{}-Android-", region.name())),
@@ -81,32 +80,29 @@ async fn global_download_verify_and_export_are_anonymous_on_the_global_layout() 
         assert_eq!(receipt.catalog_layout, Some(CatalogLayout::Global));
         assert_eq!(receipt.bundle_base_url.as_deref(), Some(base.as_str()));
         assert_eq!(receipt.catalog_url, format!("{base}/catalog_1.0.0.104.bin"));
-        assert_eq!(receipt.catalog_hash.as_deref(), Some(GLOBAL_BASE_HASH));
+        assert_eq!(receipt.catalog_hash.as_deref(), Some(GLOBAL_HASH));
         assert_eq!(receipt.catalog_locale, None);
         assert_eq!(receipt.update.as_ref().unwrap().assets.len(), 3);
-        {
-            let seen = cdn.seen.lock().unwrap();
-            assert_eq!(
-                seen.iter().map(|(p, _)| p.as_str()).collect::<Vec<_>>(),
-                [
-                    "catalog_1.0.0.104.hash",
-                    "catalog_1.0.0.104.bin",
-                    "fixture.bundle",
-                    "plain.bundle",
-                    "sound.acb",
-                    "catalog_1.0.0.104.hash"
-                ]
-            );
-            assert!(seen.iter().all(|(_, auth)| auth.is_none()));
-        }
+        assert_eq!(
+            upstream.cdn.requested(),
+            [
+                "catalog_1.0.0.104.hash",
+                "catalog_1.0.0.104.bin",
+                "fixture.bundle",
+                "plain.bundle",
+                "sound.acb",
+                "catalog_1.0.0.104.hash"
+            ]
+        );
+        upstream.check_scopes();
         let text = std::fs::read_to_string(path.join("receipt.json")).unwrap();
         assert!(!text.contains("internal-fixture") && !text.contains("dummy.net"));
         // Offline verification uses the stored bundle base, not string stripping.
-        let report = sirius_asset_catalog::verify::verify(&path).await.unwrap();
+        let report = verify::verify(&path).await.unwrap();
         assert_eq!(report.region, region);
         assert_eq!(report.asset_files_verified, 3);
         assert_eq!(report.decrypted_bundles, 1);
-        assert_eq!(report.platform_hash, GLOBAL_BASE_HASH);
+        assert_eq!(report.platform_hash, GLOBAL_HASH);
         // Raw export (no media tools) plans the same Global graph and verifies per region.
         let output = root.path().join("export");
         let yaml = format!(
@@ -119,11 +115,9 @@ async fn global_download_verify_and_export_are_anonymous_on_the_global_layout() 
         sirius_asset_journal::verify::verify(&output, region)
             .await
             .unwrap();
-        assert!(
-            sirius_asset_journal::verify::verify(&output, region::Region::Jp)
-                .await
-                .is_err()
-        );
+        assert!(sirius_asset_journal::verify::verify(&output, Region::Jp)
+            .await
+            .is_err());
         // A tampered bundle base (or a JP-style reinterpretation) fails verification.
         for tamper in 0..3 {
             let mut value: Receipt = sonic_rs::from_str(&text).unwrap();
@@ -133,13 +127,9 @@ async fn global_download_verify_and_export_are_anonymous_on_the_global_layout() 
                 _ => value.catalog_layout = None,
             }
             std::fs::write(path.join("receipt.json"), sonic_rs::to_vec(&value).unwrap()).unwrap();
-            assert!(
-                sirius_asset_catalog::verify::verify(&path).await.is_err(),
-                "{tamper}"
-            );
+            assert!(verify::verify(&path).await.is_err(), "{tamper}");
         }
         std::fs::write(path.join("receipt.json"), &text).unwrap();
-        assert!(sirius_asset_catalog::verify::verify(&path).await.is_ok());
-        task.abort();
+        assert!(verify::verify(&path).await.is_ok());
     }
 }

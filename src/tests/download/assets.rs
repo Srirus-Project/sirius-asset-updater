@@ -1,17 +1,33 @@
 //! Resource downloads: decryption, limits, retries, concurrency, cancellation and progress.
-use super::upstream::{enable_assets, serve};
-use crate::{crypt::BundleKey, jobs, tests::config, Error};
-use axum::http::StatusCode;
-use sirius_asset_catalog::{verify, Receipt, SnapshotResponse};
+use super::{config, upstream::assets, upstream::Upstream};
+use crate::{crypt::BundleKey, jobs};
+use sirius_asset_catalog::{verify, Receipt};
+use sirius_asset_core::{region::Region, Error};
+use sirius_asset_files::lock::Guard;
 use sirius_asset_testkit::{
+    bundle,
     catalog::{catalog, catalog_fixture, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
     fixtures,
 };
-use std::{sync::Arc, time::Duration};
+use std::{path::Path, time::Duration};
+
+/// Servers whose catalog names the resources of `provider`, and a client that writes to `output`.
+async fn serve(output: &Path, provider: &str, names: &[&str], decrypt: bool) -> Upstream {
+    let mut upstream = Upstream::start(Region::Jp).await;
+    upstream.config.output = output.into();
+    upstream.enable_assets(decrypt);
+    let ids: Vec<_> = names
+        .iter()
+        .map(|name| format!("{{Fwk.Resource.RemoteAssetDir}}/{name}"))
+        .collect();
+    let entries: Vec<_> = ids.iter().map(|id| (id.as_str(), provider)).collect();
+    upstream.put_catalog(catalog_fixture(&entries, false));
+    upstream
+}
 
 #[test]
 fn bundle_ctr_matches_independent_openssl_vector_and_preserves_tail() {
-    let key = BundleKey::from_hex("000102030405060708090a0b0c0d0e0f", "1011121314151617").unwrap();
+    let key = BundleKey::from_hex(bundle::KEY_HEX, bundle::NONCE_SEED_HEX).unwrap();
     let raw = fixtures::BUNDLE_PREFIX;
     let mut expected: Vec<u8> = (0..raw.len()).map(|i| (i % 251) as u8).collect();
     expected[..8].copy_from_slice(b"UnityFS\0");
@@ -32,10 +48,10 @@ fn bundle_ctr_matches_independent_openssl_vector_and_preserves_tail() {
 #[tokio::test]
 async fn resource_update_downloads_by_provider_decrypts_and_pins_final_snapshot() {
     let dir = tempfile::tempdir().unwrap();
-    let mut cfg = config();
-    cfg.output = dir.path().into();
-    enable_assets(&mut cfg, true);
-    let bytes = catalog_fixture(
+    let mut upstream = Upstream::start(Region::Jp).await;
+    upstream.config.output = dir.path().into();
+    upstream.enable_assets(true);
+    upstream.put_catalog(catalog_fixture(
         &[
             (
                 "{Fwk.Resource.RemoteAssetDir}/fixture.bundle",
@@ -45,23 +61,11 @@ async fn resource_update_downloads_by_provider_decrypts_and_pins_final_snapshot(
             ("{Fwk.Resource.RemoteAssetDir}/sound.acb", CRI_PROVIDER),
         ],
         true,
-    );
-    let (client, fixture, task) = serve(cfg, StatusCode::OK, bytes, Duration::ZERO).await;
-    fixture.assets.lock().unwrap().extend([
-        (
-            "fixture.bundle".into(),
-            (StatusCode::OK, fixtures::BUNDLE_PREFIX.to_vec()),
-        ),
-        (
-            "plain.bundle".into(),
-            (StatusCode::OK, b"UnityFS\0plain".to_vec()),
-        ),
-        (
-            "sound.acb".into(),
-            (StatusCode::OK, b"@UTFsynthetic".to_vec()),
-        ),
-    ]);
-    let path = client.fetch().await.unwrap();
+    ));
+    upstream.cdn.put("fixture.bundle", fixtures::BUNDLE_PREFIX);
+    upstream.cdn.put("plain.bundle", "UnityFS\0plain");
+    upstream.cdn.put("sound.acb", "@UTFsynthetic");
+    let path = upstream.client().fetch().await.unwrap();
     assert!(std::fs::read(path.join("assets/fixture.bundle"))
         .unwrap()
         .starts_with(b"UnityFS\0"));
@@ -78,28 +82,10 @@ async fn resource_update_downloads_by_provider_decrypts_and_pins_final_snapshot(
         update.assets[0].downloaded_sha256,
         update.assets[0].stored_sha256
     );
-    assert_eq!(
-        fixture
-            .seen
-            .lock()
-            .unwrap()
-            .iter()
-            .filter(|(path, _)| path == "snapshot")
-            .count(),
-        2
-    );
-    for (path, auth) in fixture.seen.lock().unwrap().iter() {
-        assert_eq!(
-            auth,
-            if path == "snapshot" {
-                "Bearer internal-fixture"
-            } else {
-                "Basic dXNlcm5hbWU6Y2RuLWZpeHR1cmU="
-            }
-        );
-    }
+    assert_eq!(upstream.api_calls(), ["snapshot", "snapshot"]);
+    assert_eq!(upstream.cdn.requested().len(), 4);
+    upstream.check_scopes();
     assert!(path.join("locations.json").exists());
-    task.abort();
 }
 
 #[tokio::test]
@@ -107,44 +93,29 @@ async fn resource_failure_or_version_change_never_publishes_partial_tree() {
     for case in 0..6 {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir(dir.path().join("previous-success")).unwrap();
-        let mut cfg = config();
-        cfg.output = dir.path().into();
-        enable_assets(&mut cfg, case == 2);
+        let mut upstream = serve(dir.path(), CRYPT_PROVIDER, &["fixture.bundle"], case == 2).await;
         if case == 3 {
-            cfg.assets.as_mut().unwrap().max_file_bytes = 8;
+            upstream.config.assets.as_mut().unwrap().max_file_bytes = 8;
         }
-        let bytes = catalog_fixture(
-            &[(
-                "{Fwk.Resource.RemoteAssetDir}/fixture.bundle",
-                CRYPT_PROVIDER,
-            )],
-            false,
-        );
-        let (client, fixture, task) = serve(cfg, StatusCode::OK, bytes, Duration::ZERO).await;
-        let status = if case == 0 {
-            StatusCode::FORBIDDEN
-        } else if case == 4 {
-            StatusCode::FOUND
-        } else if case == 5 {
-            StatusCode::PARTIAL_CONTENT
-        } else {
-            StatusCode::OK
+        let status = match case {
+            0 => 403,
+            4 => 302,
+            5 => 206,
+            _ => 200,
         };
-        fixture.assets.lock().unwrap().insert(
-            "fixture.bundle".into(),
-            (status, b"not a valid encrypted bundle".to_vec()),
-        );
+        let bytes = "not a valid encrypted bundle";
+        upstream.cdn.answer("fixture.bundle", status, bytes);
         if case == 1 {
-            let mut changed: SnapshotResponse =
-                sonic_rs::from_str(&fixture.snapshot.lock().unwrap()).unwrap();
-            changed.snapshot.resource_version = "r2".into();
-            *fixture.after_asset_snapshot.lock().unwrap() =
-                Some(sonic_rs::to_string(&changed).unwrap());
+            let api = upstream.api.clone();
+            upstream.cdn.on_request("fixture.bundle", move || {
+                api.update(|snapshot| snapshot.resource_version = "r2".into());
+            });
         }
-        assert!(client.fetch().await.is_err(), "case {case}");
+        let result = upstream.client().fetch().await;
+        assert!(result.is_err(), "case {case}");
+        assert_eq!(upstream.downloads("fixture.bundle"), 1, "case {case}");
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
         assert!(dir.path().join("previous-success").is_dir());
-        task.abort();
     }
 }
 
@@ -152,73 +123,37 @@ async fn resource_failure_or_version_change_never_publishes_partial_tree() {
 async fn asset_retry_is_bounded_and_total_budget_is_enforced() {
     for retry in [false, true] {
         let dir = tempfile::tempdir().unwrap();
-        let mut cfg = config();
-        cfg.output = dir.path().into();
-        enable_assets(&mut cfg, false);
-        cfg.assets.as_mut().unwrap().max_file_bytes = 8;
-        cfg.assets.as_mut().unwrap().max_total_bytes = 8;
-        let bytes = catalog_fixture(
-            &[
-                ("{Fwk.Resource.RemoteAssetDir}/one", CRI_PROVIDER),
-                ("{Fwk.Resource.RemoteAssetDir}/two", CRI_PROVIDER),
-            ],
-            false,
-        );
-        let (client, fixture, task) = serve(cfg, StatusCode::OK, bytes, Duration::ZERO).await;
-        let status = if retry {
-            StatusCode::SERVICE_UNAVAILABLE
-        } else {
-            StatusCode::OK
-        };
-        fixture
-            .assets
-            .lock()
-            .unwrap()
-            .insert("one".into(), (status, vec![0; 8]));
-        fixture
-            .assets
-            .lock()
-            .unwrap()
-            .insert("two".into(), (status, vec![0; 8]));
-        let error = client.fetch().await.unwrap_err();
+        let mut upstream = serve(dir.path(), CRI_PROVIDER, &["one", "two"], false).await;
+        let assets = upstream.config.assets.as_mut().unwrap();
+        assets.max_file_bytes = 8;
+        assets.max_total_bytes = 8;
+        for name in ["one", "two"] {
+            let status = if retry { 503 } else { 200 };
+            upstream.cdn.answer(name, status, vec![0; 8]);
+        }
+        let error = upstream.client().fetch().await.unwrap_err();
         if retry {
             assert!(matches!(error, Error::Status(503)));
         } else {
             assert!(matches!(error, Error::Size));
         }
-        assert_eq!(
-            fixture
-                .seen
-                .lock()
-                .unwrap()
-                .iter()
-                .filter(|(path, _)| path == "one")
-                .count(),
-            if retry { 3 } else { 1 }
-        );
+        assert_eq!(upstream.downloads("one"), if retry { 3 } else { 1 });
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
-        task.abort();
     }
 }
 
 #[tokio::test]
 async fn invalid_decryption_key_fails_before_any_request() {
-    let mut cfg = config();
-    enable_assets(&mut cfg, true);
-    std::env::set_var(
-        &cfg.assets
-            .as_ref()
-            .unwrap()
-            .decrypt
-            .as_ref()
-            .unwrap()
-            .key_hex_env,
-        "bad",
-    );
-    let (client, f, server) = serve(cfg, StatusCode::OK, catalog(), Duration::ZERO).await;
-    assert!(matches!(client.fetch().await, Err(Error::Preflight)));
-    assert!(f.seen.lock().unwrap().is_empty());
-    server.abort();
+    let mut upstream = Upstream::start(Region::Jp).await;
+    let bad = upstream.secret("BUNDLE_KEY", "bad");
+    let assets = upstream.enable_assets(true);
+    assets.decrypt.as_mut().unwrap().key_hex_env = bad;
+    upstream.put_catalog(catalog());
+    assert!(matches!(
+        upstream.client().fetch().await,
+        Err(Error::Preflight)
+    ));
+    assert!(upstream.api.requests().is_empty() && upstream.cdn.requests().is_empty());
 }
 
 #[tokio::test]
@@ -226,27 +161,12 @@ async fn cancellation_during_asset_body_removes_staging_preserves_complete_cache
 {
     let output = tempfile::tempdir().unwrap();
     let cache = tempfile::tempdir().unwrap();
-    let mut cfg = config();
-    cfg.output = output.path().into();
-    enable_assets(&mut cfg, false);
-    cfg.assets.as_mut().unwrap().cache_directory = Some(cache.path().into());
-    let catalog = catalog_fixture(
-        &[
-            ("{Fwk.Resource.RemoteAssetDir}/a", CRI_PROVIDER),
-            ("{Fwk.Resource.RemoteAssetDir}/b", CRI_PROVIDER),
-        ],
-        false,
-    );
-    let (client, f, server) = serve(cfg, StatusCode::OK, catalog, Duration::ZERO).await;
-    f.assets
-        .lock()
-        .unwrap()
-        .insert("a".into(), (StatusCode::OK, b"complete".to_vec()));
-    f.assets
-        .lock()
-        .unwrap()
-        .insert("b".into(), (StatusCode::OK, b"partial".to_vec()));
-    f.stalled_assets.lock().unwrap().insert("b".into());
+    let mut upstream = serve(output.path(), CRI_PROVIDER, &["a", "b"], false).await;
+    upstream.config.assets.as_mut().unwrap().cache_directory = Some(cache.path().into());
+    upstream.cdn.put("a", "complete");
+    upstream.cdn.put("b", "partial");
+    upstream.cdn.stall("b", true);
+    let client = upstream.client();
     let task = tokio::spawn(async move { client.fetch().await });
     tokio::time::timeout(Duration::from_secs(5), async {
         loop {
@@ -273,37 +193,28 @@ async fn cancellation_during_asset_body_removes_staging_preserves_complete_cache
             .count(),
         1
     );
-    assert!(crate::cache::Guard::acquire(cache.path()).is_ok());
-    server.abort();
+    assert!(Guard::acquire(cache.path()).is_ok());
 }
 
 #[tokio::test]
 async fn concurrent_downloads_overlap_and_respect_total_budget() {
     for (total, success) in [(24, true), (16, false)] {
         let dir = tempfile::tempdir().unwrap();
-        let mut cfg = config();
-        cfg.output = dir.path().into();
-        enable_assets(&mut cfg, false);
-        let assets = cfg.assets.as_mut().unwrap();
+        let names: &[_] = if success {
+            &["a", "b"]
+        } else {
+            &["a", "b", "c"]
+        };
+        let mut upstream = serve(dir.path(), CRI_PROVIDER, names, false).await;
+        let assets = upstream.config.assets.as_mut().unwrap();
         assets.concurrency = 2;
         assets.max_file_bytes = 8;
         assets.max_total_bytes = total;
-        let entries = [
-            ("{Fwk.Resource.RemoteAssetDir}/a", CRI_PROVIDER),
-            ("{Fwk.Resource.RemoteAssetDir}/b", CRI_PROVIDER),
-            ("{Fwk.Resource.RemoteAssetDir}/c", CRI_PROVIDER),
-        ];
-        let bytes = catalog_fixture(if success { &entries[..2] } else { &entries }, false);
-        let (client, fixture, server) = serve(cfg, StatusCode::OK, bytes, Duration::ZERO).await;
-        *fixture.asset_gate.lock().unwrap() = Some(Arc::new(tokio::sync::Barrier::new(2)));
+        upstream.cdn.answer_together(&["a", "b"]);
         for name in ["a", "b", "c"] {
-            fixture
-                .assets
-                .lock()
-                .unwrap()
-                .insert(name.into(), (StatusCode::OK, b"@UTFtest".to_vec()));
+            upstream.cdn.put(name, "@UTFtest");
         }
-        let result = tokio::time::timeout(Duration::from_secs(3), client.fetch())
+        let result = tokio::time::timeout(Duration::from_secs(3), upstream.client().fetch())
             .await
             .expect("two requests must overlap");
         if success {
@@ -313,16 +224,11 @@ async fn concurrent_downloads_overlap_and_respect_total_budget() {
             assert!(matches!(result, Err(Error::Size)));
             assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
         }
-        assert!(!fixture
-            .seen
-            .lock()
-            .unwrap()
-            .iter()
-            .any(|(path, _)| path == "c"));
-        server.abort();
+        assert_eq!(upstream.downloads("c"), 0);
     }
     let mut cfg = config();
-    enable_assets(&mut cfg, false);
+    cfg.assets = Some(assets(None));
+    assert!(cfg.validate().is_ok());
     for n in [0, 17] {
         cfg.assets.as_mut().unwrap().concurrency = n;
         assert!(cfg.validate().is_err());
@@ -332,29 +238,18 @@ async fn concurrent_downloads_overlap_and_respect_total_budget() {
 #[tokio::test]
 async fn crypt_provider_preserves_plaintext_builtin_bundles_and_receipts() {
     let dir = tempfile::tempdir().unwrap();
-    let mut cfg = config();
-    cfg.output = dir.path().join("published");
-    enable_assets(&mut cfg, true);
-    cfg.assets.as_mut().unwrap().cache_directory = Some(dir.path().join("cache"));
-    let catalog = catalog_fixture(
-        &[(
-            "{Fwk.Resource.RemoteAssetDir}/builtin.bundle",
-            CRYPT_PROVIDER,
-        )],
-        false,
-    );
-    let (client, fixture, server) = serve(cfg, StatusCode::OK, catalog, Duration::ZERO).await;
-    let raw = b"UnityFS\0synthetic-plaintext".to_vec();
-    fixture
-        .assets
-        .lock()
-        .unwrap()
-        .insert("builtin.bundle".into(), (StatusCode::OK, raw.clone()));
+    let output = dir.path().join("published");
+    let mut upstream = serve(&output, CRYPT_PROVIDER, &["builtin.bundle"], true).await;
+    let assets = upstream.config.assets.as_mut().unwrap();
+    assets.cache_directory = Some(dir.path().join("cache"));
+    let raw = "UnityFS\0synthetic-plaintext";
+    upstream.cdn.put("builtin.bundle", raw);
+    let client = upstream.client();
     for expected_hits in [0, 1] {
         let output = client.fetch().await.unwrap();
         assert_eq!(
             std::fs::read(output.join("assets/builtin.bundle")).unwrap(),
-            raw
+            raw.as_bytes()
         );
         let receipt: Receipt =
             sonic_rs::from_slice(&std::fs::read(output.join("receipt.json")).unwrap()).unwrap();
@@ -367,33 +262,17 @@ async fn crypt_provider_preserves_plaintext_builtin_bundles_and_receipts() {
         );
         assert_eq!(verify::verify(&output).await.unwrap().decrypted_bundles, 0);
     }
-    server.abort();
 }
 
 #[tokio::test]
 async fn download_progress_reports_verified_batches_before_completion_and_resets_on_retry() {
     let output = tempfile::tempdir().unwrap();
-    let mut cfg = config();
-    cfg.output = output.path().into();
-    enable_assets(&mut cfg, false);
-    cfg.assets.as_mut().unwrap().concurrency = 1;
-    let catalog = catalog_fixture(
-        &[
-            ("{Fwk.Resource.RemoteAssetDir}/a", CRI_PROVIDER),
-            ("{Fwk.Resource.RemoteAssetDir}/b", CRI_PROVIDER),
-        ],
-        false,
-    );
-    let (mut client, fixture, server) = serve(cfg, StatusCode::OK, catalog, Duration::ZERO).await;
-    for (name, data) in [("a", b"first".as_slice()), ("b", b"second".as_slice())] {
-        fixture
-            .assets
-            .lock()
-            .unwrap()
-            .insert(name.into(), (StatusCode::OK, data.to_vec()));
-    }
-    fixture.stalled_assets.lock().unwrap().insert("b".into());
+    let upstream = serve(output.path(), CRI_PROVIDER, &["a", "b"], false).await;
+    upstream.cdn.put("a", "first");
+    upstream.cdn.put("b", "second");
+    upstream.cdn.stall("b", true);
     let (tx, mut rx) = tokio::sync::watch::channel(jobs::Progress::default());
+    let mut client = upstream.client();
     client.set_download_progress(tx);
     {
         let work = client.fetch();
@@ -425,17 +304,14 @@ async fn download_progress_reports_verified_batches_before_completion_and_resets
         .map(|entry| entry.unwrap().file_name())
         .collect();
     assert!(leftovers.is_empty(), "{leftovers:?}");
-    fixture.stalled_assets.lock().unwrap().clear();
+    upstream.cdn.stall("b", false);
     let path = client.fetch().await.unwrap();
     assert_eq!(verify::verify(&path).await.unwrap().asset_files_verified, 2);
     let p = rx.borrow().clone();
     assert_eq!((p.completed, p.total, p.bytes), (2, Some(2), 11));
     // Failure before a plan exists cannot retain counters from a previous run.
-    let token = std::env::var(&client.config.internal_token_env).unwrap();
     std::env::remove_var(&client.config.internal_token_env);
     assert!(matches!(client.fetch().await, Err(Error::Preflight)));
     let p = rx.borrow().clone();
     assert_eq!((p.completed, p.total, p.bytes), (0, None, 0));
-    std::env::set_var(&client.config.internal_token_env, token);
-    server.abort();
 }
