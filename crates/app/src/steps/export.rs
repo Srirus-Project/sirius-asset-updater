@@ -26,7 +26,7 @@ impl Run<'_> {
         };
         config.input = input;
         config.output = output.to_path_buf();
-        let task = config.run_controlled(runtime, self.stop.clone());
+        let task = config.run(runtime, self.stop.clone());
         tokio::pin!(task);
         let summary = loop {
             tokio::select! {

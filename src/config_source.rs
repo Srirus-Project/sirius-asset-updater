@@ -7,9 +7,9 @@
 //! The storage code validates the backend and reads the object with its credential-file, STS and
 //! transport code, so the same verified-TLS, no-proxy, no-redirect policy applies. Errors are static
 //! and never contain the URI, endpoint, key, credential names or credential values.
-use crate::Error;
 use serde::Deserialize;
 use sirius_asset_config::Document;
+use sirius_asset_core::Error;
 use sirius_asset_storage::{remote_object, AssumeRole, Backend, CredentialsFile};
 use std::{
     path::{Component, PathBuf},
@@ -17,13 +17,13 @@ use std::{
 };
 
 /// Remote location of the download configuration (`opendal://fs/KEY` or `opendal://s3/KEY`).
-pub const URI_ENV: &str = "SIRIUS_ASSET_CONFIG_URI";
+const URI_ENV: &str = "SIRIUS_ASSET_CONFIG_URI";
 /// Local path of the download configuration; mutually exclusive with [`URI_ENV`].
-pub const PATH_ENV: &str = "SIRIUS_ASSET_CONFIG_PATH";
+const PATH_ENV: &str = "SIRIUS_ASSET_CONFIG_PATH";
 /// Local file used when neither variable is set.
-pub const DEFAULT_PATH: &str = "sirius-asset-config.yaml";
+const DEFAULT_PATH: &str = "sirius-asset-config.yaml";
 /// Largest remote configuration object accepted.
-pub const MAX_BYTES: u64 = 1024 * 1024;
+const MAX_BYTES: u64 = 1024 * 1024;
 const URI_PREFIX: &str = "opendal://";
 const MAX_URI_BYTES: usize = 2048;
 const MAX_KEY_BYTES: usize = 1024;
@@ -79,12 +79,12 @@ enum Scheme {
 }
 
 /// Where the download configuration comes from, decided only by the environment.
-pub(crate) enum Location {
+enum Location {
     Local(PathBuf),
     Remote(Box<Remote>),
 }
 /// A validated remote source. Deliberately not `Debug`: it carries the object key.
-pub(crate) struct Remote {
+struct Remote {
     key: String,
     backend: Backend,
     timeout: Duration,
@@ -95,7 +95,7 @@ pub(crate) struct Remote {
 /// `SIRIUS_ASSET_CONFIG_URI` (non-empty) selects a remote source and must not be combined with
 /// `SIRIUS_ASSET_CONFIG_PATH`; bootstrap variables without a URI are also an error, so a
 /// half-configured remote source never silently falls back to a local file.
-pub(crate) fn locate(vars: &[(String, String)]) -> Result<Location, Error> {
+fn locate(vars: &[(String, String)]) -> Result<Location, Error> {
     let get = |name: &str| {
         vars.iter()
             .find(|(k, _)| k == name)
@@ -197,7 +197,7 @@ impl S3Source {
 
 impl Remote {
     /// Fetch one bounded snapshot of the object.
-    pub(crate) async fn fetch(&self) -> Result<String, Error> {
+    async fn fetch(&self) -> Result<String, Error> {
         let bytes = remote_object::read(&self.backend, &self.key, MAX_BYTES, self.timeout).await?;
         String::from_utf8(bytes).map_err(|_| Error::Config)
     }
@@ -205,24 +205,15 @@ impl Remote {
 
 /// Read the download configuration text from the location this process's environment selects.
 /// Local files keep their existing semantics; remote objects are bounded and time-limited.
-pub async fn read_download_config() -> Result<String, Error> {
+pub(crate) async fn read_download_config() -> Result<String, Error> {
     read_with(&sirius_asset_config::process_vars()).await
 }
-pub(crate) async fn read_with(vars: &[(String, String)]) -> Result<String, Error> {
+async fn read_with(vars: &[(String, String)]) -> Result<String, Error> {
     match locate(vars)? {
         Location::Local(path) => std::fs::read_to_string(path).map_err(|_| Error::Config),
         Location::Remote(remote) => remote.fetch().await,
     }
 }
-/// Read and decode the download configuration, applying `SIRIUS_ASSET__` overrides after the
-/// fetch exactly as for a local file (the binary does the same via `sirius_asset_config::from_str`).
-#[cfg(test)]
-pub(crate) async fn load_with<T: serde::de::DeserializeOwned>(
-    vars: &[(String, String)],
-) -> Result<T, Error> {
-    sirius_asset_config::from_str_with(&read_with(vars).await?, Document::Download, vars)
-}
 
 #[cfg(test)]
-#[path = "config_source_tests.rs"]
 mod tests;

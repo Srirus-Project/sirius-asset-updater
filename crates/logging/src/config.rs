@@ -53,10 +53,7 @@ impl Config {
     /// Reads only the `logging` section of `path` after applying `document` overrides, so an
     /// environment-supplied log setting takes effect before the command starts. The command
     /// validates the rest of the document.
-    pub fn from_file(path: Option<&Path>, document: Document) -> Result<Self, InvalidConfig> {
-        let Some(path) = path else {
-            return Ok(Self::default());
-        };
+    pub fn from_file(path: &Path, document: Document) -> Result<Self, InvalidConfig> {
         let value: yaml_serde::Value =
             sirius_asset_config::load(path, document).map_err(|_| InvalidConfig)?;
         Self::from_value(&value)

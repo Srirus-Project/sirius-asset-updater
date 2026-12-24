@@ -2,8 +2,8 @@
 use super::upstream::Upstream;
 use sirius_asset_catalog::{verify, CatalogLayout, Receipt};
 use sirius_asset_core::region::Region;
-use sirius_asset_export::ExportConfig;
-use sirius_asset_journal::verify as journal;
+use sirius_asset_export::{ExportConfig, ExportRuntime};
+use sirius_asset_journal::{summary::ExportSummary, verify as journal};
 use sirius_asset_testkit::{
     acb, bundle,
     catalog::{catalog_fixture, global_catalog, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
@@ -17,6 +17,12 @@ use std::path::Path;
 fn export_config(input: &Path, output: &Path, options: &str) -> ExportConfig {
     let paths = format!("input: {input:?}\noutput: {output:?}\nretain_outputs: true\n");
     yaml_serde::from_str(&(paths + options)).unwrap()
+}
+
+async fn export(config: ExportConfig) -> ExportSummary {
+    let (_stop, receiver) = tokio::sync::watch::channel(false);
+    let summary = config.run(ExportRuntime::default(), receiver).await;
+    summary.unwrap()
 }
 
 /// Copies the bundles of a download, which needs no media tools.
@@ -57,7 +63,7 @@ async fn global_bundle_names_with_path_punctuation_download_verify_and_export() 
     assert_eq!(report.asset_files_verified, 2);
     let output = root.path().join("export");
     let config = export_config(&path, &output, RAW_BUNDLES);
-    let summary = config.run().await.unwrap();
+    let summary = export(config).await;
     assert!(summary.complete);
     assert_eq!(summary.catalog_files, 2);
     journal::verify(&output, Region::Hk).await.unwrap();
@@ -115,7 +121,7 @@ async fn global_download_verify_and_export_are_anonymous_on_the_global_layout() 
         // Raw export (no media tools) plans the same Global graph and verifies per region.
         let output = root.path().join("export");
         let config = export_config(&path, &output, RAW_BUNDLES);
-        let summary = config.run().await.unwrap();
+        let summary = export(config).await;
         assert!(summary.complete);
         assert_eq!(summary.catalog_files, 3);
         journal::verify(&output, region).await.unwrap();
@@ -197,7 +203,7 @@ async fn synthetic_media_download_verify_and_export_with_every_compiled_backend(
         runs.push(("ffi", "mkv", 2, 0));
     }
     for (backend, video, conversions, fallbacks) in runs {
-        let summary = config(backend, video).run().await.unwrap();
+        let summary = export(config(backend, video)).await;
         assert!(summary.complete && summary.full_export, "{backend}");
         assert_eq!((summary.succeeded, summary.catalog_files), (3, 3));
         let media = (summary.ffi_conversions, summary.media_fallbacks);

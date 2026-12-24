@@ -12,7 +12,12 @@ fn vars(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
         .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect()
 }
-const EXAMPLE: &str = include_str!("../sirius-asset-config.example.yaml");
+/// Reads and decodes the download configuration as the commands do: the overrides from the environment apply
+/// after the fetch, exactly as for a local file.
+async fn load_with<T: serde::de::DeserializeOwned>(vars: &[(String, String)]) -> Result<T, Error> {
+    sirius_asset_config::from_str_with(&read_with(vars).await?, Document::Download, vars)
+}
+const EXAMPLE: &str = include_str!("../../sirius-asset-config.example.yaml");
 
 struct S3 {
     server: s3::S3,

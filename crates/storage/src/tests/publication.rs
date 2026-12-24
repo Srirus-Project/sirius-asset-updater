@@ -191,8 +191,9 @@ async fn raw_bundles_are_published_with_their_source_bytes_alone_or_beside_image
         std::fs::write(&file, sonic_rs::to_vec(&summary).unwrap()).unwrap();
 
         let destination = tempfile::tempdir().unwrap();
+        let (_stop, receiver) = watch::channel(false);
         let result = config(local(destination.path().into()))
-            .run(source.path(), Region::Jp)
+            .publish(source.path(), Region::Jp, receiver)
             .await
             .unwrap();
         let published = destination.path().join(&result.providers[0].prefix);

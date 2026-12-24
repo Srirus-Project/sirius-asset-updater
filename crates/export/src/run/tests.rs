@@ -6,6 +6,12 @@ use sirius_asset_testkit::{
     publication,
 };
 
+/// Runs an export that nothing stops.
+async fn run(export: ExportConfig) -> Result<ExportSummary, Error> {
+    let (_stop, receiver) = tokio::sync::watch::channel(false);
+    export.run(ExportRuntime::default(), receiver).await
+}
+
 #[tokio::test]
 async fn raw_bundles_run_from_verified_download_with_filtered_scope_and_incremental_cache() {
     let root = tempfile::tempdir().unwrap();
@@ -23,7 +29,7 @@ async fn raw_bundles_run_from_verified_download_with_filtered_scope_and_incremen
         let output = root.path().join(format!("export-{round}"));
         let yaml = format!("input: {:?}\noutput: {:?}\nretain_outputs: true\ncache_directory: {:?}\nraw_bundles:\n  mode: only\n  include: ['bundle$']\n  exclude: ['debug']\n", input, output, root.path().join("cache"));
         let export: ExportConfig = yaml_serde::from_str(&yaml).unwrap();
-        let summary = export.run().await.unwrap();
+        let summary = run(export).await.unwrap();
         assert!(summary.complete);
         assert!(!summary.full_catalog && !summary.full_export);
         assert_eq!(
@@ -49,5 +55,5 @@ async fn raw_bundles_run_from_verified_download_with_filtered_scope_and_incremen
         root.path().join("empty")
     );
     let export: ExportConfig = yaml_serde::from_str(&yaml).unwrap();
-    assert!(matches!(export.run().await, Err(Error::Selection)));
+    assert!(matches!(run(export).await, Err(Error::Selection)));
 }

@@ -18,25 +18,11 @@ use std::{
 };
 
 impl ExportConfig {
-    /// Runs until it is done or the process is interrupted.
-    pub async fn run(self) -> Result<ExportSummary, Error> {
-        let (stop, receiver) = tokio::sync::watch::channel(false);
-        let work = self.run_controlled(ExportRuntime::default(), receiver);
-        tokio::pin!(work);
-        tokio::select! {
-            result = &mut work => result,
-            signal = tokio::signal::ctrl_c() => {
-                signal.map_err(err)?;
-                let _ = stop.send(true);
-                work.await
-            }
-        }
-    }
-    /// Runs as one job of a process, within its `runtime` limits, until `stop` is raised.
+    /// Runs within the `runtime` limits of the process until it is done or `stop` is raised.
     ///
     /// The caller must await this future after requesting cancellation. The exporter
     /// joins its blocking workers (and their media subprocesses) before returning.
-    pub async fn run_controlled(
+    pub async fn run(
         self,
         runtime: ExportRuntime,
         mut stop: tokio::sync::watch::Receiver<bool>,

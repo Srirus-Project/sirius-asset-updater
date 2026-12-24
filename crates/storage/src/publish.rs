@@ -14,17 +14,8 @@ use std::path::Path;
 use tokio::sync::watch;
 
 impl Config {
-    /// Publish until it is done or the process is interrupted.
-    pub async fn run(&self, input: &Path, region: Region) -> Result<Publication, Error> {
-        let (tx, rx) = watch::channel(false);
-        let work = self.publish(input, region, rx);
-        tokio::pin!(work);
-        tokio::select! {
-            result = &mut work => result,
-            _ = tokio::signal::ctrl_c() => { let _ = tx.send(true); work.await }
-        }
-    }
-    pub(crate) async fn publish(
+    /// Publish as the only work of a process, until it is done or `stop` is raised.
+    pub async fn publish(
         &self,
         input: &Path,
         region: Region,
