@@ -1,8 +1,9 @@
 //! Completion notices of successful jobs, kept in the ledger until every recipient accepted them.
-use crate::model::{sha256_hex, valid_request, Job, JobError, Outcome, Request, Status};
+use crate::model::{valid_request, Job, JobError, Outcome, Request, Status};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sirius_asset_core::region::Region;
+use sirius_asset_files::digest::is_sha256;
 use std::collections::HashSet;
 
 /// Completion notices contain the persisted result, never source paths or credentials.
@@ -50,7 +51,7 @@ pub(crate) fn check_deliveries(deliveries: &[CompletionDelivery]) -> Result<(), 
             || delivery
                 .pending_targets
                 .iter()
-                .any(|id| !sha256_hex(id) || !targets.insert(id))
+                .any(|id| !is_sha256(id) || !targets.insert(id))
         {
             return Err(JobError::Storage);
         }
@@ -116,7 +117,7 @@ pub(crate) fn check_targets(
     let mut identities = HashSet::new();
     if targets.len() > MAX_COMPLETION_TARGETS
         || targets.iter().any(|t| {
-            t.region == Region::Cn || !sha256_hex(&t.identity) || !identities.insert(&t.identity)
+            t.region == Region::Cn || !is_sha256(&t.identity) || !identities.insert(&t.identity)
         })
     {
         return Err(JobError::Invalid);
@@ -142,7 +143,7 @@ pub(crate) fn acknowledge(
     job_id: &str,
     target: &str,
 ) -> Result<(), JobError> {
-    if !sha256_hex(target) || uuid::Uuid::parse_str(job_id).is_err() {
+    if !is_sha256(target) || uuid::Uuid::parse_str(job_id).is_err() {
         return Err(JobError::Invalid);
     }
     let delivery = deliveries

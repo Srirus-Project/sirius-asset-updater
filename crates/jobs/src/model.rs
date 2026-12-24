@@ -106,10 +106,3 @@ pub(crate) fn valid_request(request: &Request) -> bool {
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
 }
-/// Lowercase hexadecimal SHA-256, the only form in which caller keys and recipients are stored.
-pub(crate) fn sha256_hex(value: &str) -> bool {
-    value.len() == 64
-        && value
-            .bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-}

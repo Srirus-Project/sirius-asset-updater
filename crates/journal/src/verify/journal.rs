@@ -2,11 +2,14 @@
 use super::{
     inventory,
     tree::{exact_tree, file_hash, regular},
-    valid_digest, Object, VerificationProgress,
+    Object, VerificationProgress,
 };
 use crate::{options::ContainerMode, raw_bundles, report::ResourceReport, summary::ExportSummary};
 use sirius_asset_core::Error;
-use sirius_asset_files::{digest::Meter, path::is_export_path};
+use sirius_asset_files::{
+    digest::{is_sha256, Meter},
+    path::is_export_path,
+};
 use std::{
     collections::{BTreeMap, HashSet},
     path::Path,
@@ -139,7 +142,7 @@ impl Journal {
             || !self.names.insert(name.clone())
             || !self.sources.insert(resource.source.clone())
             || !is_export_path(&resource.source)
-            || !valid_digest(&resource.source_sha256)
+            || !is_sha256(&resource.source_sha256)
         {
             return Err(Error::Verification);
         }
@@ -211,7 +214,7 @@ fn declared_paths(
         raw_bundles::check_output(raw, resource, item)?;
         if !is_export_path(&item.path)
             || !paths.insert(item.path.clone())
-            || !valid_digest(&item.sha256)
+            || !is_sha256(&item.sha256)
         {
             return Err(Error::Verification);
         }

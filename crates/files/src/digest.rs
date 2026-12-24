@@ -58,6 +58,15 @@ pub fn sha256(bytes: &[u8]) -> String {
     hex::encode(Sha256::digest(bytes))
 }
 
+/// Whether `text` is a digest as [`sha256`] writes it. Uppercase digits are refused, so that equal
+/// digests are equal strings.
+pub fn is_sha256(text: &str) -> bool {
+    text.len() == 64
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
 /// What a file must be for its digest to count. Everything else is [`FileError::Changed`], or
 /// [`FileError::TooLong`] when it grows while it is read.
 #[derive(Clone, Copy, Debug)]
@@ -152,6 +161,19 @@ mod tests {
             }
         );
         assert_eq!(sha256(b"abc"), ABC);
+    }
+
+    #[test]
+    fn digests_in_text_have_64_lowercase_hexadecimal_digits() {
+        for digest in [ABC, EMPTY, &"0".repeat(64), &"9f".repeat(32)] {
+            assert!(is_sha256(digest));
+        }
+        let long = format!("{ABC}0");
+        for text in ["", &ABC[1..], &long, &ABC.to_uppercase(), &"g".repeat(64)] {
+            assert!(!is_sha256(text), "{text}");
+        }
+        // 64 bytes, but not 64 digits.
+        assert!(!is_sha256(&"é".repeat(32)));
     }
 
     #[test]

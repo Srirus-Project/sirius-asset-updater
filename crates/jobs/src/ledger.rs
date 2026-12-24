@@ -1,10 +1,11 @@
 //! The contents of `jobs.json`: its schema, the checks on load and what a restart changes.
 use crate::{
-    model::{sha256_hex, valid_request, Job, JobError, Status},
+    model::{valid_request, Job, JobError, Status},
     outbox::{check_deliveries, CompletionDelivery},
 };
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
+use sirius_asset_files::digest::is_sha256;
 use std::collections::HashSet;
 
 /// The schema written. Schema 1, which has no completions, is still read.
@@ -54,7 +55,7 @@ fn check_jobs(jobs: &[Job]) -> Result<(), JobError> {
         if job
             .idempotency_sha256
             .as_ref()
-            .is_some_and(|key| !sha256_hex(key) || !keys.insert(key))
+            .is_some_and(|key| !is_sha256(key) || !keys.insert(key))
             || uuid::Uuid::parse_str(&job.id).is_err()
             || !ids.insert(&job.id)
             || !valid_request(&job.request)
