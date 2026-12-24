@@ -96,3 +96,17 @@ fn location_graphs_are_the_bytes_the_product_serializes() {
         }
     }
 }
+
+#[test]
+fn golden_catalog_still_has_the_location_graph_stored_beside_it() {
+    let catalog = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/fixtures/golden/download/catalog_main.bin"
+    ));
+    let stored = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/fixtures/golden/download/locations.json"
+    ));
+    let catalog = Catalog::parse(catalog).unwrap();
+    assert_eq!(sonic_rs::to_string(&catalog).unwrap(), stored);
+}

@@ -114,3 +114,40 @@ fn root_filters_keep_required_dependencies_and_prioritize_selected_assets() {
     };
     assert!(invalid.validate().is_err());
 }
+
+#[test]
+fn selections_are_limited_in_number_and_length() {
+    let keys = |keys: Vec<String>| Selection {
+        keys,
+        ..Default::default()
+    };
+    let valid = |selection: Selection| selection.validate().is_ok();
+    assert!(valid(keys(vec!["k".into(); 256])));
+    assert!(!valid(keys(vec!["k".into(); 257])));
+    assert!(valid(keys(vec!["k".repeat(2048), "\u{97f3} a/b".into()])));
+    for key in ["k".repeat(2049), String::new(), "a\nb".into(), "a\0".into()] {
+        assert!(!valid(keys(vec![key])));
+    }
+    let lists: [fn(Vec<String>) -> Selection; 3] = [
+        |include| Selection {
+            include,
+            ..Default::default()
+        },
+        |exclude| Selection {
+            exclude,
+            ..Default::default()
+        },
+        |priority| Selection {
+            priority,
+            ..Default::default()
+        },
+    ];
+    for list in lists {
+        assert!(valid(list(vec!["a".into(); 128])));
+        assert!(!valid(list(vec!["a".into(); 129])));
+        assert!(valid(list(vec!["a".repeat(2048)])));
+        for pattern in ["a".repeat(2049), "[".into()] {
+            assert!(!valid(list(vec![pattern])));
+        }
+    }
+}
