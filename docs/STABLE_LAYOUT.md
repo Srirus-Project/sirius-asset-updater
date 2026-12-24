@@ -45,7 +45,7 @@ The export itself keeps numbered local directories; game names only become keys.
 | --- | --- |
 | Unity object | container without the first matching `strip_prefixes` entry, output extension: `Assets/AddressableResources/Adv/Chat/back.png` → `adv/chat/back.png` |
 | Other objects of that container | `<container stem>.assets/<type dir>/<object name>.<ext>` (`sprite`, `gameobject`, `transform`, `recttransform`, `monobehaviour`, `mesh_renderer`, …) |
-| Flat exceptions | MonoBehaviour named like its container; the single Texture2D named like its container; fonts next to the container; AudioClip, VideoClip, MovieTexture, SpriteAtlas and classes without a known name |
+| Flat exceptions | MonoBehaviour named like its container; the single Texture2D named like its container, ignoring case; fonts next to the container; AudioClip, VideoClip, MovieTexture, SpriteAtlas and classes without a known name |
 | TextAsset | container file name; `x.bytes` → `x`, `x.acb.bytes` → `x.acb`. Several TextAssets in one container that are not named like it go to `<stem>.assets/text_asset/<name>.bytes` |
 | MonoBehaviours of a `.playable` container | merged into one file at the container path: `timeline/x.playable` → `timeline/x.json`, `{container, object_count, objects: [{name, asset_type, data}]}` sorted by name, then bundle order (the original's `payload/playable.rs`) |
 | Texture2DArray | `<container stem>.assets/texture2d_array/<name>/layer_0000.png`, one image per layer |

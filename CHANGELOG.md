@@ -23,6 +23,12 @@
   GitHub release shows the changelog section of its version; tags with a hyphen are pre-releases.
 - The documentation follows the crates. The stable layout has a document of its own,
   `docs/STABLE_LAYOUT.md`.
+- Stable layout: the rules below move some keys. A publication writes the file under its new key, and
+  `prune: true` deletes the old one; without `prune` the old object stays in storage and is no longer
+  in `_sirius/files.jsonl`.
+  - The single texture of a container whose name differs from the container only in case has the
+    container path: `x.assets/texture2d/<name>.png` → `x.png`. No key moves in a sample of 1,568
+    bundles of two JP releases with about 100,000 objects.
 
 ## 1.2.9
 

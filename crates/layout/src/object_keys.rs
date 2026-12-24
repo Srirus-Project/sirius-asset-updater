@@ -205,10 +205,12 @@ fn count_textures(
             };
             let mut parts = strip_container(container, strip_prefixes);
             let Some(file) = parts.pop() else { continue };
-            let named_like = object
-                .name
-                .as_deref()
-                .is_some_and(|n| fix_file_name(n) == fix_file_name(split_ext(&file).0));
+            // Case is ignored as in the original, but `_` and `-` count: `loose` is for classes whose
+            // name is written with other separators than the container.
+            let named_like = object.name.as_deref().is_some_and(|name| {
+                let folded = |stem: &str| fix_file_name(stem).to_lowercase();
+                folded(name) == folded(split_ext(&file).0)
+            });
             let entry = textures
                 .entry(container_key(&parts, &file))
                 .or_insert((0, false));
