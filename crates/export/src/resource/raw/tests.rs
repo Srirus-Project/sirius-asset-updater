@@ -17,7 +17,7 @@ fn choose(export: &Exporter, asset: &AssetReceipt) -> RawBundles {
     let download = std::slice::from_ref(asset);
     export
         .config
-        .selected(filter.as_ref(), download, &Dependencies::new())
+        .selected(filter.as_ref(), download, &[], &Dependencies::new())
         .unwrap()
         .raw
 }

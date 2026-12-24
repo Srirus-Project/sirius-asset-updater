@@ -29,6 +29,9 @@ pub struct Report {
     /// Sources of failed resources accepted for a partial publication, in journal order.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub failed_resources: Vec<String>,
+    /// Those of them that the CDN did not have.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub missing_resources: Vec<String>,
 }
 
 /// A temporary, verified allowlist for a subsequent storage publication.
@@ -128,6 +131,7 @@ async fn prepare_with_progress(
             full_export: summary.declared.full_export,
             summary_sha256: summary.sha256,
             failed_resources: journal.failed_resources,
+            missing_resources: journal.missing_resources,
             journal_sha256: journal.journal_sha256,
         },
     })

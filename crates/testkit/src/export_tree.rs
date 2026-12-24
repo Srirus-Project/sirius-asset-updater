@@ -22,6 +22,8 @@ pub struct Resource {
     pub outputs: Vec<Output>,
     /// With an error the resource failed: its outputs count, but its directory does not exist.
     pub errors: Vec<String>,
+    /// The download had to leave this file out.
+    pub missing: bool,
 }
 
 pub struct Output {
@@ -51,6 +53,17 @@ impl Resource {
             objects: outputs.iter().filter(|o| o.object.is_some()).count(),
             outputs,
             errors: Vec::new(),
+            missing: false,
+        }
+    }
+
+    /// A file that the CDN answered with status 404.
+    pub fn missing(source: &str) -> Self {
+        Self {
+            source_sha256: String::new(),
+            errors: vec!["the CDN does not have this file (HTTP status 404)".into()],
+            missing: true,
+            ..Self::new(source, Vec::new())
         }
     }
 }
@@ -94,6 +107,8 @@ struct Report<'a> {
     skipped_objects: usize,
     outputs: Vec<Record<'a>>,
     errors: &'a [String],
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    missing: bool,
 }
 
 #[derive(Serialize)]
@@ -129,6 +144,8 @@ struct Summary<'a> {
     cache_hits: usize,
     succeeded: usize,
     failed: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    missing: Option<usize>,
     output_files: usize,
     output_bytes: usize,
     payloads: BTreeMap<&'a str, usize>,
@@ -168,6 +185,7 @@ impl Export {
         let resources = self.resources.len();
         let failed = self.resources.iter().filter(|r| !r.errors.is_empty());
         let failed = failed.count();
+        let missing = self.resources.iter().filter(|r| r.missing).count();
         let objects = self.resources.iter().map(|r| r.objects).sum();
         let outputs: Vec<_> = self.resources.iter().flat_map(|r| &r.outputs).collect();
         let mut payloads = BTreeMap::new();
@@ -194,6 +212,7 @@ impl Export {
             cache_hits: 0,
             succeeded: resources - failed,
             failed,
+            missing: (missing > 0).then_some(missing),
             output_files: outputs.len(),
             output_bytes: outputs.iter().map(|output| output.bytes.len()).sum(),
             payloads,
@@ -223,6 +242,7 @@ impl Resource {
             skipped_objects: 0,
             outputs: self.outputs.iter().map(Output::record).collect(),
             errors: &self.errors,
+            missing: self.missing,
         }
     }
 }

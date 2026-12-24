@@ -33,6 +33,7 @@ impl Journal {
             summary.cache_hits += usize::from(report.cache_hit);
         } else {
             summary.failed += 1;
+            summary.missing += usize::from(report.missing);
         }
         summary.unity_objects += report.objects;
         summary.selected_unity_objects += report.selected_objects;

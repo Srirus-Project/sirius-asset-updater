@@ -9,7 +9,7 @@ use crate::{
 };
 use sirius_asset_catalog::{Catalog, Receipt};
 use sirius_asset_core::{cancel::cancelled, Error};
-use sirius_asset_journal::{raw_bundles::Filter, summary::ExportSummary};
+use sirius_asset_journal::{raw_bundles::Filter, report::ResourceReport, summary::ExportSummary};
 use std::{
     fs,
     path::PathBuf,
@@ -44,7 +44,9 @@ impl ExportConfig {
             result = sirius_asset_catalog::verify::verify(&input) => result?,
             _ = cancelled(&mut stop) => return Err(Error::Cancelled),
         };
-        if verified.asset_files_verified != verified.planned_remote_files
+        // Every planned file is there or was left out by the download, and a catalog alone has nothing.
+        if verified.asset_files_verified + verified.asset_files_missing
+            != verified.planned_remote_files
             || verified.asset_files_verified == 0
         {
             return Err(Error::Verification);
@@ -94,7 +96,7 @@ impl Exporter {
         let catalog = Catalog::parse(&fs::read(input.join("catalog_main.bin")).map_err(err)?)?;
         let (remote, placeholder) = receipt.remote()?;
         let plan = catalog.plan_with(&remote, placeholder.as_deref())?;
-        let dependencies = plan::dependencies(&catalog, &plan);
+        let mut dependencies = plan::dependencies(&catalog, &plan);
         let cache = Cache::open(
             &self.config,
             &self.cancel,
@@ -104,20 +106,36 @@ impl Exporter {
             key,
         )?;
         let update = receipt.update.take().ok_or(Error::Verification)?;
-        let Selected { assets, raw } =
-            self.config
-                .selected(raw.as_ref(), &update.assets, &dependencies)?;
+        let Selected {
+            assets,
+            missing,
+            raw,
+        } = self
+            .config
+            .selected(raw.as_ref(), &update.assets, &update.missing, &dependencies)?;
         let identities = match &cache {
-            Some(cache) => cache.identities(&update.assets, &dependencies, &raw)?,
+            Some(cache) => {
+                cache.identities(&update.assets, &update.missing, &dependencies, &raw)?
+            }
             None => Identities::new(),
         };
         self.raw = raw;
+        // A bundle is decoded with what is there of its dependencies, and fails if that is not enough.
+        plan::leave_out(&mut dependencies, &update.missing);
         let whole_catalog =
             catalog.select(&update.selection)?.locations.len() == catalog.locations.len();
-        let summary = self
-            .config
-            .summary(&receipt, assets.len(), plan.assets.len(), whole_catalog);
+        let summary = self.config.summary(
+            &receipt,
+            assets.len() + missing.len(),
+            plan.assets.len(),
+            whole_catalog,
+        );
         let mut journal = Journal::create(&root, summary)?;
+        for (i, file) in (assets.len()..).zip(missing) {
+            let directory = format!("{i:05}");
+            let report = ResourceReport::missing(&file.relative_path, directory, file.http_status);
+            journal.add(&report, &self.counters)?;
+        }
         let work = Work {
             input: &input,
             root: &root,

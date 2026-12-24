@@ -1,7 +1,7 @@
 //! Synthetic exports and providers for the stable layout.
 use super::*;
 use crate::config::stable_strip_prefixes;
-use sirius_asset_journal::summary::ExportSummary;
+use sirius_asset_journal::{report::ResourceReport, summary::ExportSummary};
 use sonic_rs::JsonValueTrait;
 use std::collections::{BTreeMap, HashSet};
 
@@ -140,16 +140,32 @@ pub(super) fn fail_resource(root: &Path, dir: &str) {
         report["errors"] = sonic_rs::json!(["object 3 class 1: synthetic failure"]);
     });
     std::fs::remove_dir_all(root.join(dir)).unwrap();
-    let mut summary: ExportSummary =
-        sonic_rs::from_slice(&std::fs::read(root.join("summary.json")).unwrap()).unwrap();
-    summary.succeeded -= 1;
-    summary.failed += 1;
+    change_summary(root, |summary| {
+        summary.succeeded -= 1;
+        summary.failed += 1;
+    });
+}
+/// Add a file to a fixture that the CDN did not have.
+pub(super) fn add_missing(root: &Path, source: &str) {
+    let mut journal = std::fs::read_to_string(root.join("resources.jsonl")).unwrap();
+    let directory = format!("{:05}", journal.lines().count());
+    let report = ResourceReport::missing(source, directory, 404);
+    journal += &(sonic_rs::to_string(&report).unwrap() + "\n");
+    std::fs::write(root.join("resources.jsonl"), journal).unwrap();
+    change_summary(root, |summary| {
+        summary.input_files += 1;
+        summary.catalog_files += 1;
+        summary.failed += 1;
+        summary.missing += 1;
+    });
+}
+/// Something is wrong with the export now, so it is no longer complete.
+fn change_summary(root: &Path, change: impl Fn(&mut ExportSummary)) {
+    let path = root.join("summary.json");
+    let mut summary: ExportSummary = sonic_rs::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    change(&mut summary);
     summary.complete = false;
-    std::fs::write(
-        root.join("summary.json"),
-        sonic_rs::to_vec(&summary).unwrap(),
-    )
-    .unwrap();
+    std::fs::write(path, sonic_rs::to_vec(&summary).unwrap()).unwrap();
 }
 /// Give resource `dir` of a fixture another source path.
 pub(super) fn set_source(root: &Path, dir: &str, source: &str) {

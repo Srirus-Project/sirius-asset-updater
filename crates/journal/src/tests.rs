@@ -74,6 +74,7 @@ fn summary() -> ExportSummary {
         cache_hits: 8,
         succeeded: 10,
         failed: 11,
+        missing: 0,
         output_files: 12,
         output_bytes: 13,
         payloads: BTreeMap::from([("image_png".into(), 15), ("binary".into(), 14)]),
@@ -180,6 +181,7 @@ fn resource_records_keep_their_bytes() {
         outputs: vec![output("0_1.png", Some(object)), output("x/y", None)],
         errors: vec!["object 3 class 1: failed".into()],
         raw_bundle: None,
+        missing: false,
     };
     assert_eq!(report.output_bytes(), 32);
     let line = concat!(
@@ -215,6 +217,29 @@ fn resource_records_keep_their_bytes() {
             .unwrap()
             .cache_hit
     );
+}
+
+/// Both parts of the record are absent without such a file, as the tests above show.
+#[test]
+fn files_that_the_cdn_did_not_have_are_recorded_without_a_digest() {
+    let line = concat!(
+        r#"{"cache_hit":false,"source":"b.bundle","output_directory":"00004","source_sha256":"","#,
+        r#""objects":0,"selected_objects":0,"skipped_objects":0,"outputs":[],"#,
+        r#""errors":["the CDN does not have this file (HTTP status 403)"],"missing":true}"#
+    );
+    let report = ResourceReport::missing("b.bundle", "00004".into(), 403);
+    assert_eq!(json(&report), line);
+    let read: ResourceReport = sonic_rs::from_str(line).unwrap();
+    assert_eq!(json(&read), line);
+
+    let missing = ExportSummary {
+        missing: 3,
+        ..summary()
+    };
+    let expected = SUMMARY.replace(r#""failed":11,"#, r#""failed":11,"missing":3,"#);
+    assert_eq!(json(&missing), expected);
+    let read: ExportSummary = sonic_rs::from_str(&expected).unwrap();
+    assert_eq!(read.missing, 3);
 }
 
 /// Every line of the journal as the product serializes it.

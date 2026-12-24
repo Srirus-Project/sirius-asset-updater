@@ -4,7 +4,7 @@ use crate::{
     tests::config,
     ExportConfig, ExportRuntime, Exporter,
 };
-use sirius_asset_catalog::{AssetReceipt, Snapshot};
+use sirius_asset_catalog::{AssetReceipt, MissingAsset, Snapshot};
 use sirius_asset_core::{provider::Provider, region::Region};
 use sirius_asset_files::lru::tree_size;
 use sirius_asset_journal::report::OutputRecord;
@@ -541,7 +541,7 @@ fn an_identity_is_the_digest_of_the_scope_the_resource_and_its_dependencies() {
         ("atlas.bundle".into(), [].into()),
     ]);
     let identities = cache
-        .identities(&assets, &dependencies, &RawBundles::default())
+        .identities(&assets, &[], &dependencies, &RawBundles::default())
         .unwrap();
     for (path, text) in [
         (
@@ -554,10 +554,31 @@ fn an_identity_is_the_digest_of_the_scope_the_resource_and_its_dependencies() {
         let text = format!(r#"["{scope}","{path}",{text}]"#);
         assert_eq!(identities[path], sha256(text.as_bytes()), "{path}");
     }
+    // One that the CDN did not have is named as such, which no digest can equal.
+    let missing = [MissingAsset {
+        relative_path: "font.bundle".into(),
+        provider: Provider::UnityBundle,
+        http_status: 404,
+    }];
+    dependencies.insert(
+        "scene.bundle".into(),
+        ["atlas.bundle".into(), "font.bundle".into()].into(),
+    );
+    let without = cache
+        .identities(&assets, &missing, &dependencies, &RawBundles::default())
+        .unwrap();
+    let text = format!(
+        r#"["{scope}","scene.bundle",{},true,{}]"#,
+        r#""encrypted_bundle","scene-hash""#,
+        r#"{"atlas.bundle":"atlas-hash","font.bundle":"missing"}"#
+    );
+    assert_eq!(without["scene.bundle"], sha256(text.as_bytes()));
+    assert_eq!(without["voice.acb"], identities["voice.acb"]);
+    assert!(!without.contains_key("font.bundle"));
     // A dependency without a digest would make the entry valid for any content of it.
     dependencies.insert("voice.acb".into(), ["missing.bundle".into()].into());
     assert!(matches!(
-        cache.identities(&assets, &dependencies, &RawBundles::default()),
+        cache.identities(&assets, &[], &dependencies, &RawBundles::default()),
         Err(Error::Verification)
     ));
 }
@@ -581,10 +602,10 @@ fn an_identity_includes_the_recorded_reason_of_a_raw_bundle() {
     let mut raw = |options: &str, dependencies: &Dependencies| {
         config.raw_bundles = Some(yaml_serde::from_str(options).unwrap());
         let filter = config.checked().unwrap();
-        let selected = config.selected(filter.as_ref(), &assets, dependencies);
+        let selected = config.selected(filter.as_ref(), &assets, &[], dependencies);
         selected.unwrap().raw
     };
-    let identities = |raw: &RawBundles| cache.identities(&assets, &needed, raw).unwrap();
+    let identities = |raw: &RawBundles| cache.identities(&assets, &[], &needed, raw).unwrap();
     let plain = identities(&RawBundles::default());
     assert_eq!(identities(&raw("include: [scene]", &needed)), plain);
     let options = "{include: [scene], include_dependencies: true}";

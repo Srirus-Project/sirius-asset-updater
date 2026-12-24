@@ -4,7 +4,7 @@ mod raw_bundles;
 pub(crate) use raw_bundles::RawBundles;
 
 use crate::ExportConfig;
-use sirius_asset_catalog::{AssetReceipt, Catalog, Plan, Receipt};
+use sirius_asset_catalog::{AssetReceipt, Catalog, MissingAsset, Plan, Receipt};
 use sirius_asset_core::{provider::Provider, Error};
 use sirius_asset_journal::{raw_bundles::Filter, summary::ExportSummary};
 use std::collections::{BTreeMap, BTreeSet};
@@ -36,45 +36,75 @@ pub(crate) fn dependencies(catalog: &Catalog, plan: &Plan) -> Dependencies {
     dependencies
 }
 
+/// Takes the files that the download does not have out of all dependencies.
+pub(crate) fn leave_out(dependencies: &mut Dependencies, missing: &[MissingAsset]) {
+    if missing.is_empty() {
+        return;
+    }
+    let missing: BTreeSet<_> = missing.iter().map(|file| &file.relative_path).collect();
+    for needed in dependencies.values_mut() {
+        needed.retain(|path| !missing.contains(path));
+    }
+}
+
 /// What a run exports of a download.
 pub(crate) struct Selected<'a> {
     /// In the order of the receipt.
     pub(crate) assets: Vec<&'a AssetReceipt>,
-    /// Those of them that are copied unchanged, alone or beside the decoded files.
+    /// What the same selection finds among the files that the CDN did not have. They count as failed
+    /// resources after these assets.
+    pub(crate) missing: Vec<&'a MissingAsset>,
+    /// The bundles of both that are copied unchanged, alone or beside the decoded files.
     pub(crate) raw: RawBundles,
 }
 
 impl ExportConfig {
-    /// The `downloaded` resources that this configuration selects. `raw` has its compiled patterns, and
-    /// `dependencies` may name bundles that were not downloaded.
+    /// The resources of a download that this configuration selects. `raw` has its compiled patterns, and
+    /// `dependencies` may name bundles that are neither `downloaded` nor `missing`.
     pub(crate) fn selected<'a>(
         &self,
         raw: Option<&Filter>,
         downloaded: &'a [AssetReceipt],
+        missing: &'a [MissingAsset],
         dependencies: &Dependencies,
     ) -> Result<Selected<'a>, Error> {
         let mut assets: Vec<_> = downloaded
             .iter()
             .filter(|a| self.selection.provider(a.provider))
             .collect();
+        let mut missing: Vec<_> = missing
+            .iter()
+            .filter(|a| self.selection.provider(a.provider))
+            .collect();
         if !self.paths.is_empty() {
             let selected: BTreeSet<_> = self.paths.iter().collect();
             assets.retain(|a| selected.contains(&a.relative_path));
-            if assets.len() != selected.len() {
+            missing.retain(|a| selected.contains(&a.relative_path));
+            if assets.len() + missing.len() != selected.len() {
                 return Err(Error::AssetPath);
             }
         }
         let raw = match raw {
-            Some(filter) => RawBundles::choose(filter, &assets, downloaded, dependencies)?,
+            Some(filter) => {
+                let there = assets.iter().map(|a| (a.provider, &*a.relative_path));
+                let missing = missing.iter().map(|a| (a.provider, &*a.relative_path));
+                let exported: Vec<_> = there.chain(missing).collect();
+                RawBundles::choose(filter, &exported, downloaded, dependencies)?
+            }
             None => RawBundles::default(),
         };
         if self.raw_only() {
             assets.retain(|a| raw.contains(&a.relative_path));
+            missing.retain(|a| raw.contains(&a.relative_path));
         }
         if assets.is_empty() {
             return Err(Error::Selection);
         }
-        Ok(Selected { assets, raw })
+        Ok(Selected {
+            assets,
+            missing,
+            raw,
+        })
     }
     /// The summary of a run that has not exported anything yet. `whole_catalog` tells whether the
     /// download left nothing out.

@@ -2,7 +2,7 @@ mod raw_bundles;
 
 use super::*;
 use crate::{options::read_kinds::Kind, summary::ExportSummary};
-use sirius_asset_testkit::export_tree::fixture;
+use sirius_asset_testkit::export_tree::{fixture, Export, Output, Resource};
 
 #[tokio::test]
 async fn verification_progress_counts_only_verified_payloads_and_never_masks_failure() {
@@ -134,4 +134,71 @@ async fn file_and_directory_links_are_rejected_without_following_them() {
     std::fs::remove_dir_all(root.path().join("00000")).unwrap();
     std::os::unix::fs::symlink(external.path(), root.path().join("00000")).unwrap();
     assert!(verify(root.path(), Region::Jp).await.is_err());
+}
+
+/// An export of a download that had to leave out its second file.
+fn with_a_missing_file() -> tempfile::TempDir {
+    let export = Export {
+        region: "jp".into(),
+        platform: "iOS".into(),
+        catalog_sha256: "b".repeat(64),
+        resources: vec![
+            Resource::new("a.acb", vec![Output::new("a.wav", "audio_wav", "sound")]),
+            Resource::missing("b.bundle"),
+        ],
+    };
+    let directory = tempfile::tempdir().unwrap();
+    export.write(directory.path());
+    directory
+}
+#[tokio::test]
+async fn a_missing_file_is_a_failed_resource_within_the_limit() {
+    let root = with_a_missing_file();
+    assert!(prepare(root.path(), Region::Jp).await.is_err());
+    let report = prepare_partial(root.path(), Region::Jp, 1)
+        .await
+        .unwrap()
+        .report;
+    assert_eq!(report.failed_resources, ["b.bundle"]);
+    assert_eq!(report.missing_resources, ["b.bundle"]);
+    // The scope is what was selected, not what was there.
+    assert!(report.full_catalog && report.full_export);
+    assert_eq!((report.resources_verified, report.files_verified), (1, 1));
+    let text = sonic_rs::to_string(&report).unwrap();
+    assert!(text.contains(r#""failed_resources":["b.bundle"],"missing_resources":["b.bundle"]"#));
+    let complete = verify(fixture().path(), Region::Jp).await.unwrap();
+    let text = sonic_rs::to_string(&complete).unwrap();
+    assert!(!text.contains("missing"), "{text}");
+}
+#[tokio::test]
+async fn records_without_a_digest_are_accepted_for_missing_files_only() {
+    let root = with_a_missing_file();
+    let journal = root.path().join("resources.jsonl");
+    let original = std::fs::read_to_string(&journal).unwrap();
+    let error = r#"["the CDN does not have this file (HTTP status 404)"]"#;
+    let digest = format!(r#""source_sha256":"{}""#, "a".repeat(64));
+    for (from, to) in [
+        (r#","missing":true"#, ""),
+        (r#""source_sha256":"""#, digest.as_str()),
+        (error, "[]"),
+        (
+            r#""source_sha256":"","objects":0"#,
+            r#""source_sha256":"","objects":1"#,
+        ),
+        // A file with outputs cannot be missing.
+        (r#""errors":[]"#, r#""errors":[],"missing":true"#),
+    ] {
+        assert_eq!(original.matches(from).count(), 1, "{from}");
+        std::fs::write(&journal, original.replace(from, to)).unwrap();
+        let result = prepare_partial(root.path(), Region::Jp, 2).await;
+        assert!(result.is_err(), "{from} as {to}");
+    }
+    std::fs::write(&journal, original).unwrap();
+    let path = root.path().join("summary.json");
+    let mut summary: ExportSummary = sonic_rs::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!(summary.missing, 1);
+    summary.missing = 0;
+    std::fs::write(&path, sonic_rs::to_vec(&summary).unwrap()).unwrap();
+    let result = prepare_partial(root.path(), Region::Jp, 2).await;
+    assert!(result.is_err());
 }

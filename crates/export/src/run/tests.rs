@@ -1,11 +1,15 @@
 //! Raw bundle export from a verified download.
 use super::*;
 use sirius_asset_core::{pattern::testing::compilations, region::Region};
-use sirius_asset_journal::{raw_bundles::Reason, report::ResourceReport, verify::verify};
+use sirius_asset_journal::{
+    raw_bundles::Reason,
+    report::ResourceReport,
+    verify::{prepare_partial, verify},
+};
 use sirius_asset_testkit::{
     catalog::{CRI_PROVIDER, UNITY_PROVIDER},
     publication,
-    unity::synthetic_texture,
+    unity::{sprite::synthetic_atlas_sprite, synthetic_texture},
 };
 use std::{collections::BTreeMap, path::Path};
 
@@ -181,15 +185,19 @@ async fn an_export_of_a_partial_download_names_the_missing_dependency() {
     );
 }
 
-/// Decodes and copies both bundles of a download without the check that FFmpeg works.
-fn export_alongside(root: &Path, input: PathBuf, output: &Path) -> ExportSummary {
+/// Decodes the bundles of a download, without the check that FFmpeg works.
+fn export_cached(
+    root: &Path,
+    input: PathBuf,
+    output: &Path,
+    options: impl FnOnce(&mut ExportConfig),
+) -> ExportSummary {
     let mut config = crate::tests::config(root);
     config.ffmpeg = root.join("media-tool");
     fs::write(&config.ffmpeg, b"unused").unwrap();
     config.retain_outputs = true;
     config.cache_directory = Some(root.join("cache"));
-    let raw = "{include: [scene], include_dependencies: true}";
-    config.raw_bundles = Some(yaml_serde::from_str(raw).unwrap());
+    options(&mut config);
     let receipt = sonic_rs::from_slice(&fs::read(input.join("receipt.json")).unwrap()).unwrap();
     fs::create_dir(output).unwrap();
     let raw = config.checked().unwrap();
@@ -218,7 +226,10 @@ async fn a_cached_bundle_is_exported_again_when_another_one_begins_to_need_it() 
         ("joined again", &joined, 2, Some(Reason::Dependency)),
     ] {
         let output = root.path().join(name);
-        let summary = export_alongside(root.path(), input.clone(), &output);
+        let summary = export_cached(root.path(), input.clone(), &output, |config| {
+            let raw = "{include: [scene], include_dependencies: true}";
+            config.raw_bundles = Some(yaml_serde::from_str(raw).unwrap());
+        });
         assert_eq!((summary.succeeded, summary.cache_hits), (2, hits), "{name}");
         let records = records(&output);
         assert_eq!(records["scene.bundle"].raw_bundle, Some(Reason::Selected));
@@ -232,4 +243,131 @@ async fn a_cached_bundle_is_exported_again_when_another_one_begins_to_need_it() 
         assert_eq!(kinds, expected, "{name}");
         verify(&output, Region::Jp).await.unwrap();
     }
+}
+
+/// The sprite has its picture in the atlas. The texture is in one prefab with the atlas and does not need it.
+#[tokio::test]
+async fn bundles_are_decoded_without_a_missing_dependency_and_again_when_it_is_there() {
+    let root = tempfile::tempdir().unwrap();
+    let [sprite, atlas] = synthetic_atlas_sprite();
+    let (texture, _) = synthetic_texture();
+    let resources: [publication::Resource; 3] = [
+        ("sprite.bundle", UNITY_PROVIDER, &sprite),
+        ("atlas.bundle", UNITY_PROVIDER, &atlas),
+        ("texture.bundle", UNITY_PROVIDER, &texture),
+    ];
+    let prefabs: [&[usize]; 2] = [&[0, 1], &[2, 1]];
+    let downloads = root.path().join("downloads");
+    let missing = [("atlas.bundle", 404)];
+    let incomplete = publication::incomplete(&downloads, &resources, &prefabs, &missing);
+    let complete = publication::complete_with_prefabs(&downloads, &resources, &prefabs);
+    for (name, input, hits) in [
+        ("without", &incomplete, 0),
+        ("without again", &incomplete, 1),
+        ("with", &complete, 0),
+        ("with again", &complete, 3),
+        ("without once more", &incomplete, 1),
+    ] {
+        let output = root.path().join(name);
+        let summary = export_cached(root.path(), input.clone(), &output, |config| {
+            // The atlas itself has no type tree and no picture of its own.
+            config.selection = yaml_serde::from_str("unity_class_ids: [28, 213]").unwrap();
+        });
+        assert_eq!(summary.cache_hits, hits, "{name}");
+        assert_eq!((summary.input_files, summary.catalog_files), (3, 3));
+        let records = records(&output);
+        assert!(records["texture.bundle"].errors.is_empty(), "{name}");
+        if input == &complete {
+            assert!(summary.complete);
+            verify(&output, Region::Jp).await.unwrap();
+            continue;
+        }
+        assert!(!summary.complete);
+        assert_eq!(
+            (summary.succeeded, summary.failed, summary.missing),
+            (1, 2, 1)
+        );
+        let (atlas, sprite) = (&records["atlas.bundle"], &records["sprite.bundle"]);
+        assert!(atlas.missing && !sprite.missing);
+        assert_eq!(
+            atlas.errors,
+            ["the CDN does not have this file (HTTP status 404)"]
+        );
+        // The error of the decoder. That a file is not there would be one of the system.
+        assert!(sprite.errors[0].starts_with("object 51 class 213: "));
+        assert!(prepare_partial(&output, Region::Jp, 1).await.is_err());
+        let report = prepare_partial(&output, Region::Jp, 2)
+            .await
+            .unwrap()
+            .report;
+        assert_eq!(report.failed_resources, ["atlas.bundle", "sprite.bundle"]);
+        assert_eq!(report.missing_resources, ["atlas.bundle"]);
+    }
+}
+
+#[tokio::test]
+async fn a_missing_file_does_not_narrow_the_scope() {
+    let root = tempfile::tempdir().unwrap();
+    let (texture, _) = synthetic_texture();
+    let resources: [publication::Resource; 2] = [
+        ("texture.bundle", UNITY_PROVIDER, &texture),
+        ("sound.acb", CRI_PROVIDER, b"@UTFsound"),
+    ];
+    let downloads = root.path().join("downloads");
+    let input = publication::incomplete(&downloads, &resources, &[], &[("sound.acb", 404)]);
+    let output = root.path().join("export");
+    let summary = export_cached(root.path(), input, &output, |_| {});
+    assert!(summary.full_catalog && summary.full_export && !summary.complete);
+    assert_eq!((summary.input_files, summary.catalog_files), (2, 2));
+    let report = prepare_partial(&output, Region::Jp, 1)
+        .await
+        .unwrap()
+        .report;
+    assert!(report.full_catalog && report.full_export);
+    assert_eq!(report.missing_resources, ["sound.acb"]);
+}
+
+#[tokio::test]
+async fn raw_bundles_are_copied_without_a_missing_dependency() {
+    let root = tempfile::tempdir().unwrap();
+    let downloads = root.path().join("downloads");
+    let missing = [("atlas.bundle", 403)];
+    let input = publication::incomplete(&downloads, &GRAPH, &PREFABS, &missing);
+    let export = |output: &Path, options: &str| {
+        let yaml = format!(
+            "input: {input:?}\noutput: {output:?}\nretain_outputs: true\n\
+             raw_bundles: {{mode: only, include: [scene]{options}}}\n"
+        );
+        run(yaml_serde::from_str(&yaml).unwrap())
+    };
+    // The patterns alone do not choose the missing file, so it does not concern this export.
+    let output = root.path().join("patterns");
+    let summary = export(&output, "").await.unwrap();
+    assert!(summary.complete);
+    assert_eq!((summary.input_files, summary.missing), (1, 0));
+    verify(&output, Region::Jp).await.unwrap();
+
+    // The way to `shared` leads through it.
+    let output = root.path().join("closure");
+    let summary = export(&output, ", include_dependencies: true")
+        .await
+        .unwrap();
+    assert!(!summary.complete);
+    assert_eq!((summary.input_files, summary.missing), (3, 1));
+    let records = records(&output);
+    assert_eq!(
+        records["shared.bundle"].raw_bundle,
+        Some(Reason::Dependency)
+    );
+    assert!(records["atlas.bundle"].missing);
+    let report = prepare_partial(&output, Region::Jp, 1).await.unwrap();
+    assert_eq!(report.report.missing_resources, ["atlas.bundle"]);
+
+    // Without the scene nothing that is there remains.
+    let output = root.path().join("nothing");
+    let yaml = format!(
+        "input: {input:?}\noutput: {output:?}\nraw_bundles: {{mode: only, include: [atlas]}}\n"
+    );
+    let result = run(yaml_serde::from_str(&yaml).unwrap()).await;
+    assert!(matches!(result, Err(Error::Selection)));
 }

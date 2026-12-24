@@ -63,7 +63,7 @@ fn configured_paths_must_all_exist_and_something_has_to_remain() {
     ];
     let selected = |config: &ExportConfig| {
         let raw = config.checked()?;
-        let selected = config.selected(raw.as_ref(), &assets, &Dependencies::new())?;
+        let selected = config.selected(raw.as_ref(), &assets, &[], &Dependencies::new())?;
         let paths = selected.assets.iter().map(|a| a.relative_path.clone());
         Ok::<Vec<String>, Error>(paths.collect())
     };
@@ -84,6 +84,49 @@ fn configured_paths_must_all_exist_and_something_has_to_remain() {
     assert_eq!(selected(&config).unwrap(), ["a.bundle"]);
     config.raw_bundles = Some(yaml_serde::from_str("mode: only\ninclude: ['^c']").unwrap());
     assert!(matches!(selected(&config), Err(Error::Selection)));
+}
+
+#[test]
+fn missing_files_are_selected_like_the_others_and_replace_none_of_them() {
+    let assets = [
+        asset("a.bundle", Provider::UnityBundle),
+        asset("a.acb", Provider::Cri),
+    ];
+    let missing = [
+        ("b.bundle", Provider::UnityBundle),
+        ("b.acb", Provider::Cri),
+    ]
+    .map(|(path, provider)| MissingAsset {
+        relative_path: path.into(),
+        provider,
+        http_status: 404,
+    });
+    let selected = |config: &ExportConfig| {
+        let raw = config.checked()?;
+        let none = Dependencies::new();
+        let selected = config.selected(raw.as_ref(), &assets, &missing, &none)?;
+        let there = selected.assets.iter().map(|a| a.relative_path.clone());
+        let missing = selected.missing.iter().map(|a| a.relative_path.clone());
+        Ok::<[Vec<String>; 2], Error>([there.collect(), missing.collect()])
+    };
+    let mut config = config(Path::new("unused"));
+    assert_eq!(
+        selected(&config).unwrap(),
+        [["a.bundle", "a.acb"], ["b.bundle", "b.acb"]]
+    );
+    config.selection = yaml_serde::from_str("providers: [cri]").unwrap();
+    assert_eq!(selected(&config).unwrap(), [["a.acb"], ["b.acb"]]);
+    config.selection = Default::default();
+    config.paths = vec!["b.bundle".into(), "a.acb".into()];
+    assert_eq!(selected(&config).unwrap(), [["a.acb"], ["b.bundle"]]);
+    config.paths.push("c.acb".into());
+    assert!(matches!(selected(&config), Err(Error::AssetPath)));
+    // An export of nothing but missing files is none.
+    config.paths = vec!["b.bundle".into()];
+    assert!(matches!(selected(&config), Err(Error::Selection)));
+    config.paths.clear();
+    config.raw_bundles = Some(yaml_serde::from_str("mode: only\ninclude: ['^a']").unwrap());
+    assert_eq!(selected(&config).unwrap(), [vec!["a.bundle"], vec![]]);
 }
 
 /// Bundles that need others: `scene` through `atlas` and `shared` back to itself, `other` nothing.
@@ -112,7 +155,9 @@ fn raw_bundles_bring_all_their_dependencies_once_whatever_the_patterns_say() {
     let mut select = |options: &str| {
         config.raw_bundles = Some(yaml_serde::from_str(options).unwrap());
         let filter = config.checked().unwrap();
-        let selected = config.selected(filter.as_ref(), &assets, &cycle()).unwrap();
+        let selected = config
+            .selected(filter.as_ref(), &assets, &[], &cycle())
+            .unwrap();
         let paths = selected.assets.iter().map(|a| a.relative_path.as_str());
         paths
             .map(|path| (path, selected.raw.contains(path), selected.raw.reason(path)))
@@ -157,7 +202,7 @@ fn a_dependency_outside_of_the_export_is_named_with_the_bundle_that_needs_it() {
     let mut config = config(Path::new("unused"));
     let error = |config: &ExportConfig| {
         let filter = config.checked().unwrap();
-        let selected = config.selected(filter.as_ref(), &assets, &cycle());
+        let selected = config.selected(filter.as_ref(), &assets, &[], &cycle());
         selected
             .err()
             .map(|error| (error.code(), error.to_string()))

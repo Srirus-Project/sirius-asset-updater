@@ -6,7 +6,7 @@ use crate::{
     raw_bundles,
 };
 use serde::{Deserialize, Serialize};
-use sirius_asset_core::region::Region;
+use sirius_asset_core::{region::Region, stored::is_zero};
 use std::collections::BTreeMap;
 
 #[derive(Default, Deserialize, Serialize)]
@@ -52,6 +52,9 @@ pub struct ExportSummary {
     pub cache_hits: usize,
     pub succeeded: usize,
     pub failed: usize,
+    /// Those of the failed resources that the CDN did not have.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub missing: usize,
     pub output_files: usize,
     pub output_bytes: u64,
     pub payloads: BTreeMap<String, usize>,

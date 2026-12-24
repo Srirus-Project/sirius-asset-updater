@@ -1,5 +1,7 @@
 use super::{
-    stable_export::{fail_resource, partial, set_source, stable, stable_files, stable_fixture},
+    stable_export::{
+        add_missing, fail_resource, partial, set_source, stable, stable_files, stable_fixture,
+    },
     *,
 };
 use sonic_rs::JsonValueTrait;
@@ -96,22 +98,29 @@ async fn a_failed_new_version_keeps_the_files_of_the_published_one() {
         let publication = config.publish(source, Region::Hk, rx).await.unwrap();
         publication.providers[0].stable.unwrap()
     };
-    let release = |back: &'static [u8], version: &str| {
-        let release = stable_fixture(&stable_files(back, true));
-        for (dir, location) in [("00000", "adv/chat"), ("00002", "ui/extra")] {
-            let source = format!("{location}_{}.bundle", version.repeat(32));
-            set_source(release.path(), dir, &source);
-        }
+    let source = |location: &str, version: &str| {
+        let hash = version.repeat(32);
+        format!("{location}_{hash}.bundle")
+    };
+    let release = |back: &'static [u8], version: &str, with_extra: bool| {
+        let release = stable_fixture(&stable_files(back, with_extra));
+        set_source(release.path(), "00000", &source("adv/chat", version));
+        set_source(release.path(), "00002", &source("ui/extra", version));
         release
     };
-    publish(release(b"texture-v1", "1").path()).await;
+    publish(release(b"texture-v1", "1", true).path()).await;
     let extra = "ui/extra.assets/gameobject/extra.json";
     let published = std::fs::read(root.join(extra)).unwrap();
 
-    // Twice in a row, with a new hash each time.
-    for version in ["2", "3"] {
-        let release = release(b"texture-v2", version);
-        fail_resource(release.path(), "00002");
+    // Three times in a row, with a new hash each time: two versions that cannot be decoded, and between
+    // them one that the CDN does not have.
+    for (version, missing) in [("2", false), ("3", true), ("4", false)] {
+        let release = release(b"texture-v2", version, !missing);
+        if missing {
+            add_missing(release.path(), &source("ui/extra", version));
+        } else {
+            fail_resource(release.path(), "00002");
+        }
         let counts = publish(release.path()).await;
         assert_eq!(
             (counts.failed_resources, counts.carried_forward),
@@ -122,12 +131,11 @@ async fn a_failed_new_version_keeps_the_files_of_the_published_one() {
         assert_eq!(std::fs::read(root.join(extra)).unwrap(), published);
         let manifest = std::fs::read_to_string(root.join("_sirius/files.jsonl")).unwrap();
         assert_eq!(manifest.lines().count(), 5);
-        let source = format!("ui/extra_{}.bundle", "1".repeat(32));
-        assert!(manifest.contains(&source), "{manifest}");
+        assert!(manifest.contains(&source("ui/extra", "1")), "{manifest}");
     }
 
     // The next version that works no longer has the file.
-    let last = stable_fixture(&stable_files(b"texture-v2", false));
+    let last = release(b"texture-v2", "5", false);
     let counts = publish(last.path()).await;
     assert_eq!((counts.pruned, counts.carried_forward), (1, 0));
     assert!(!root.join(extra).exists());

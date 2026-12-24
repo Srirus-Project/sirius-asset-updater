@@ -34,6 +34,8 @@ pub(super) struct Journal {
     pub(super) directories: HashSet<String>,
     /// Sources of the failed resources, in journal order.
     pub(super) failed_resources: Vec<String>,
+    /// Those of them that were not in the download.
+    pub(super) missing_resources: Vec<String>,
     /// Verified files of the successful resources.
     pub(super) files: usize,
     pub(super) bytes: u64,
@@ -153,7 +155,7 @@ impl Journal {
             || !self.names.insert(name.clone())
             || !self.sources.insert(resource.source.clone())
             || !is_export_path(&resource.source)
-            || !is_sha256(&resource.source_sha256)
+            || !resource.describes_source()
         {
             return Err(Error::Verification);
         }
@@ -164,6 +166,9 @@ impl Journal {
             return Err(Error::Verification);
         }
         self.failed_resources.push(resource.source.clone());
+        if resource.missing {
+            self.missing_resources.push(resource.source.clone());
+        }
         for item in &resource.outputs {
             self.failed_files = self
                 .failed_files
@@ -198,6 +203,7 @@ impl Journal {
     fn matches(&self, summary: &ExportSummary) -> bool {
         self.directories.len() == summary.succeeded
             && self.failed_resources.len() == summary.failed
+            && self.missing_resources.len() == summary.missing
             && self.files.checked_add(self.failed_files) == Some(summary.output_files)
             && self.bytes.checked_add(self.failed_bytes) == Some(summary.output_bytes)
             && self.objects == summary.unity_objects

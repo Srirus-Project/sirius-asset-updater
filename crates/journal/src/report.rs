@@ -1,6 +1,7 @@
 //! Records of `resources.jsonl`: one report per resource and one record per output file.
 use crate::raw_bundles::Reason;
 use serde::{Deserialize, Serialize};
+use sirius_asset_files::digest::is_sha256;
 
 #[derive(Clone, Deserialize, Serialize)]
 pub struct OutputRecord {
@@ -34,8 +35,35 @@ pub struct ResourceReport {
     /// Why the export copied this bundle, if its settings include dependencies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_bundle: Option<Reason>,
+    /// The CDN did not have this file, see [`ResourceReport::missing`].
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub missing: bool,
 }
 impl ResourceReport {
+    /// A file that the download had to leave out. It is a failed resource without anything to describe,
+    /// not even a digest.
+    pub fn missing(source: &str, output_directory: String, http_status: u16) -> Self {
+        Self {
+            source: source.into(),
+            output_directory,
+            errors: vec![format!(
+                "the CDN does not have this file (HTTP status {http_status})"
+            )],
+            missing: true,
+            ..Self::default()
+        }
+    }
+    /// Whether the record says what it has to say about its source, and nothing that cannot be true.
+    pub(crate) fn describes_source(&self) -> bool {
+        if !self.missing {
+            return is_sha256(&self.source_sha256);
+        }
+        !self.errors.is_empty()
+            && self.source_sha256.is_empty()
+            && self.outputs.is_empty()
+            && [self.objects, self.selected_objects, self.skipped_objects] == [0; 3]
+            && self.raw_bundle.is_none()
+    }
     pub fn output_bytes(&self) -> u64 {
         self.outputs.iter().map(|output| output.bytes).sum()
     }

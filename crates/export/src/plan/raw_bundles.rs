@@ -1,7 +1,7 @@
 //! Which bundles a run copies unchanged: those that the patterns select and, on request, all that these need.
 use super::Dependencies;
 use sirius_asset_catalog::AssetReceipt;
-use sirius_asset_core::Error;
+use sirius_asset_core::{provider::Provider, Error};
 use sirius_asset_journal::raw_bundles::{Filter, Reason};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -11,22 +11,23 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(crate) struct RawBundles(BTreeMap<String, Option<Reason>>);
 
 impl RawBundles {
-    /// `exported` are the resources of the run, which are a part of the `downloaded` ones.
+    /// `exported` are the resources of the run: a part of the `downloaded` ones, and those that the CDN did
+    /// not have. A dependency among the latter stops nobody, because it is a failed resource of the run.
     pub(super) fn choose(
         filter: &Filter,
-        exported: &[&AssetReceipt],
+        exported: &[(Provider, &str)],
         downloaded: &[AssetReceipt],
         dependencies: &Dependencies,
     ) -> Result<Self, Error> {
         let selected = exported
             .iter()
-            .filter(|a| filter.matches(a.provider, &a.relative_path))
-            .map(|a| a.relative_path.as_str());
+            .filter(|(provider, path)| filter.matches(*provider, path))
+            .map(|(_, path)| *path);
         let mut chosen: BTreeMap<&str, _> = selected
             .map(|path| (path, filter.recorded(Reason::Selected)))
             .collect();
         if filter.config().include_dependencies {
-            let exported: BTreeSet<&str> = exported.iter().map(|a| &*a.relative_path).collect();
+            let exported: BTreeSet<&str> = exported.iter().map(|(_, path)| *path).collect();
             let mut pending: Vec<&str> = chosen.keys().copied().collect();
             while let Some(bundle) = pending.pop() {
                 for dependency in dependencies.get(bundle).into_iter().flatten() {
