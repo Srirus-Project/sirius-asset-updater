@@ -8,16 +8,12 @@ use super::err;
 use eviction::Budget;
 pub(crate) use identity::Identities;
 use serde::Serialize;
-use sha2::{Digest, Sha256};
-use sirius_asset_core::Error;
-use sirius_asset_files::lock::Guard;
+use sirius_asset_core::{cancel, Error};
+use sirius_asset_files::{digest::sha256, lock::Guard};
 use sirius_asset_journal::report::ResourceReport;
 use std::{
     path::{Path, PathBuf},
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
-    },
+    sync::{atomic::AtomicBool, Arc, Mutex},
 };
 
 pub(super) struct Cache {
@@ -38,32 +34,20 @@ impl Cache {
         index: usize,
         decode: impl FnOnce() -> Result<ResourceReport, Error>,
     ) -> Result<ResourceReport, Error> {
-        self.check_cancel()?;
+        cancel::check(&self.cancel)?;
         if let Some(report) = self.restore(id, output, index)? {
             return Ok(report);
         }
         let report = decode()?;
         if report.errors.is_empty() {
-            self.check_cancel()?;
+            cancel::check(&self.cancel)?;
             self.store(id, &output.join(&report.output_directory), &report)?;
         }
         Ok(report)
     }
-    fn check_cancel(&self) -> Result<(), Error> {
-        if self.cancel.load(Ordering::Relaxed) {
-            Err(Error::Cancelled)
-        } else {
-            Ok(())
-        }
-    }
 }
 fn fingerprint(value: &impl Serialize) -> Result<String, Error> {
-    Ok(hex::encode(Sha256::digest(
-        sonic_rs::to_vec(value).map_err(err)?,
-    )))
-}
-fn digest(value: &str) -> bool {
-    value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit())
+    Ok(sha256(&sonic_rs::to_vec(value).map_err(err)?))
 }
 
 #[cfg(test)]

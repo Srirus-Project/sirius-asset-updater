@@ -2,10 +2,10 @@ use super::*;
 use crate::{
     config::max_output, recorder::write_json, tests::exporter, ExportConfig, ExportRuntime,
 };
-use sha2::{Digest, Sha256};
 use sirius_asset_admission::stages::Stage;
 use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::{provider::Provider, region::Region};
+use sirius_asset_files::digest::sha256;
 use sirius_asset_journal::summary::ExportSummary;
 use sirius_asset_journal::{
     options::{ContainerMode, CriExport},
@@ -29,8 +29,8 @@ async fn cri_container_preservation_keeps_exact_bytes_and_rejects_decoded_comple
             relative_path: name,
             provider: Provider::Cri,
             bytes: bytes.len() as u64,
-            downloaded_sha256: hex::encode(Sha256::digest(&bytes)),
-            stored_sha256: hex::encode(Sha256::digest(&bytes)),
+            downloaded_sha256: sha256(&bytes),
+            stored_sha256: sha256(&bytes),
             decrypted: false,
         };
         let mut export = exporter(root.path());
@@ -194,7 +194,7 @@ fn encrypted_acb_exports_pcm_and_keeps_cue_names_out_of_paths() {
     assert_eq!(wav.len(), 44 + 4096 * 2);
     assert!(wav[44..].iter().any(|b| *b != 0));
     assert_eq!(report.outputs.len(), 2);
-    assert_eq!(report.outputs[0].sha256, hex::encode(Sha256::digest(&wav)));
+    assert_eq!(report.outputs[0].sha256, sha256(&wav));
     assert_eq!(report.outputs[0].path, "00000.wav");
     assert!(fs::read_to_string(root.path().join("00000.cues.json"))
         .unwrap()

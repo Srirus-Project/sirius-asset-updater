@@ -20,7 +20,15 @@ pub use runtime::ExportRuntime;
 
 use runtime::Exporter;
 use sirius_asset_core::Error;
+use sirius_asset_files::FileError;
 
+/// Keeps the text of a failed file operation, as [`err`] does.
+fn file_err(error: FileError) -> Error {
+    match error {
+        FileError::Io(error) => err(error),
+        error => error.into(),
+    }
+}
 fn err(e: impl std::fmt::Display) -> Error {
     Error::Export(e.to_string())
 }

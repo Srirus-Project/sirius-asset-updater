@@ -1,10 +1,11 @@
 //! Entry files: verified reuse and atomic storage of decoded outputs.
-use super::{digest, fingerprint, Cache};
-use crate::err;
+use super::{fingerprint, Cache};
+use crate::{err, file_err};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
-use sirius_asset_core::Error;
-use sirius_asset_files::path::is_cached_output_path;
+use sirius_asset_core::{cancel, Error};
+use sirius_asset_files::{
+    copy::exact_blocking, digest::is_sha256, path::is_cached_output_path, FileError,
+};
 use sirius_asset_journal::report::ResourceReport;
 use std::{
     fs,
@@ -60,7 +61,7 @@ impl Cache {
         if !self.copy_outputs(&source.join("data"), work.path(), &entry.report)? {
             return Ok(None);
         }
-        self.check_cancel()?;
+        cancel::check(&self.cancel)?;
         let mut report = entry.report;
         report.output_directory = format!("{index:05}");
         report.cache_hit = true;
@@ -118,7 +119,7 @@ impl Cache {
         metadata.sync_all().map_err(err)?;
         // Windows refuses to rename a directory while any file inside it is open.
         drop(metadata);
-        self.check_cancel()?;
+        cancel::check(&self.cancel)?;
         let target = self.root.join(id);
         if let Ok(meta) = fs::symlink_metadata(&target) {
             if meta.is_dir() {
@@ -146,10 +147,10 @@ impl Cache {
         let mut total = 0u64;
         let mut paths = std::collections::BTreeSet::new();
         for item in &report.outputs {
-            self.check_cancel()?;
+            cancel::check(&self.cancel)?;
             if !is_cached_output_path(&item.path)
                 || !paths.insert(&item.path)
-                || !digest(&item.sha256)
+                || !is_sha256(&item.sha256)
             {
                 return Ok(false);
             }
@@ -176,24 +177,10 @@ impl Cache {
                 .create_new(true)
                 .open(target)
                 .map_err(err)?;
-            let mut hash = Sha256::new();
-            let mut size = 0u64;
-            let mut buffer = [0u8; 65536];
-            loop {
-                self.check_cancel()?;
-                let n = file.read(&mut buffer).map_err(err)?;
-                if n == 0 {
-                    break;
-                }
-                size = size.checked_add(n as u64).ok_or(Error::Size)?;
-                if size > item.bytes {
-                    return Ok(false);
-                }
-                hash.update(&buffer[..n]);
-                out.write_all(&buffer[..n]).map_err(err)?;
-            }
-            if size != item.bytes || hex::encode(hash.finalize()) != item.sha256 {
-                return Ok(false);
+            match exact_blocking(&mut file, &mut out, item.bytes, &self.cancel) {
+                Ok(copied) if copied.sha256 == item.sha256 => {}
+                Ok(_) | Err(FileError::TooLong | FileError::Changed) => return Ok(false),
+                Err(error) => return Err(file_err(error)),
             }
             out.sync_all().map_err(err)?;
         }

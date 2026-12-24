@@ -3,9 +3,9 @@ use crate::{
     tests::{config, exporter},
     ExportRuntime,
 };
-use sha2::{Digest, Sha256};
 use sirius_asset_admission::{budget::Budget, stages::Stage};
 use sirius_asset_catalog::AssetReceipt;
+use sirius_asset_files::digest::sha256;
 use sirius_asset_testkit::acb::synthetic_acb;
 
 #[test]
@@ -22,8 +22,8 @@ fn resource_byte_budget_cancels_before_decode_and_releases_for_recovery() {
         relative_path: "test.acb".into(),
         provider: Provider::Cri,
         bytes: bytes.len() as u64,
-        downloaded_sha256: hex::encode(Sha256::digest(&bytes)),
-        stored_sha256: hex::encode(Sha256::digest(&bytes)),
+        downloaded_sha256: sha256(&bytes),
+        stored_sha256: sha256(&bytes),
         decrypted: false,
     };
     config.max_in_flight_bundle_bytes = 10;
@@ -65,7 +65,7 @@ fn resources_are_recorded_in_the_order_in_which_they_finish_and_run_side_by_side
     let acb = synthetic_acb(0);
     let asset = |name: &str, provider, bytes: &[u8]| {
         fs::write(input.join("assets").join(name), bytes).unwrap();
-        let sha256 = hex::encode(Sha256::digest(bytes));
+        let sha256 = sha256(bytes);
         AssetReceipt {
             relative_path: name.into(),
             provider,

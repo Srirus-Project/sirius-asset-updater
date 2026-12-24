@@ -1,8 +1,8 @@
 //! Verifies a written output file and records it; JSON writers for output files.
 use super::{err, Exporter};
 use serde::Serialize;
-use sha2::{Digest, Sha256};
 use sirius_asset_core::Error;
+use sirius_asset_files::digest::sha256;
 use sirius_asset_journal::report::{OutputRecord, ResourceReport};
 use sonic_rs::JsonContainerTrait;
 use std::{fs, io::Cursor, path::Path};
@@ -81,7 +81,7 @@ impl Exporter {
                 .replace('\\', "/"),
             kind: kind.into(),
             bytes: bytes.len() as u64,
-            sha256: hex::encode(Sha256::digest(&bytes)),
+            sha256: sha256(&bytes),
             object: None,
         });
         Ok(())

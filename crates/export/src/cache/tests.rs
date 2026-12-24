@@ -9,7 +9,7 @@ use sirius_asset_journal::{
     raw_bundles::Mode,
 };
 use sirius_asset_testkit::acb::synthetic_acb;
-use std::{collections::BTreeMap, fs, time::SystemTime};
+use std::{collections::BTreeMap, fs, sync::atomic::Ordering, time::SystemTime};
 
 fn fixture(root: &Path) -> (Cache, PathBuf, ResourceReport) {
     let directory = root.join("cache");
@@ -36,7 +36,7 @@ fn fixture(root: &Path) -> (Cache, PathBuf, ResourceReport) {
         outputs: vec![OutputRecord {
             path: "item.bin".into(),
             bytes: 7,
-            sha256: hex::encode(Sha256::digest(b"fixture")),
+            sha256: sha256(b"fixture"),
             kind: "test".into(),
             object: None,
         }],
@@ -159,6 +159,43 @@ fn concurrent_cache_inserts_obey_one_shared_budget() {
                 .unwrap_or(0)
     );
 }
+#[test]
+fn only_names_of_entries_and_leftovers_are_counted_and_evicted() {
+    let root = tempfile::tempdir().unwrap();
+    let (mut cache, output, report) = fixture(root.path());
+    cache
+        .store(&"a".repeat(64), &output.join("00000"), &report)
+        .unwrap();
+    let managed = ["B".repeat(64), "0".repeat(64)];
+    let foreign = ["c".repeat(63), "c".repeat(65), "g".repeat(64)];
+    for name in managed.iter().chain(&foreign) {
+        fs::create_dir(cache.root.join(name)).unwrap();
+        fs::write(cache.root.join(name).join("file"), b"12345").unwrap();
+    }
+    cache.scan_and_prune().unwrap();
+    let names: Vec<_> = cache
+        .budget
+        .lock()
+        .unwrap()
+        .entries
+        .keys()
+        .cloned()
+        .collect();
+    assert_eq!(names, ["0".repeat(64), "B".repeat(64), "a".repeat(64)]);
+    // Directories without a description count as the oldest ones, in the order of their names.
+    for (limit, left) in [(2, &names[1..]), (1, &names[2..])] {
+        cache.max_entries = Some(limit);
+        cache.scan_and_prune().unwrap();
+        let entries = cache.budget.lock().unwrap();
+        assert!(entries.entries.keys().eq(left));
+    }
+    for name in &managed {
+        assert!(!cache.root.join(name).exists());
+    }
+    for name in &foreign {
+        assert!(cache.root.join(name).join("file").exists());
+    }
+}
 #[cfg(unix)]
 #[test]
 fn cache_pruning_never_follows_symlinks() {
@@ -232,8 +269,8 @@ fn incremental_export_reuses_verified_audio_repairs_corruption_and_keeps_old_out
         relative_path: "test.acb".into(),
         provider: Provider::Cri,
         bytes: bytes.len() as u64,
-        downloaded_sha256: hex::encode(Sha256::digest(&bytes)),
-        stored_sha256: hex::encode(Sha256::digest(&bytes)),
+        downloaded_sha256: sha256(&bytes),
+        stored_sha256: sha256(&bytes),
         decrypted: false,
     };
     let snapshot = cache_snapshot();
@@ -279,17 +316,13 @@ fn incremental_export_reuses_verified_audio_repairs_corruption_and_keeps_old_out
         fs::read(cfg.output.join("00000/00000.wav")).unwrap(),
         original
     );
-    export
-        .cancel
-        .store(true, std::sync::atomic::Ordering::Relaxed);
+    export.cancel.store(true, Ordering::Relaxed);
     assert!(matches!(
         cache.process(&id, &cfg.output, 3, || panic!()),
         Err(Error::Cancelled)
     ));
     assert!(!cfg.output.join("00003").exists());
-    export
-        .cancel
-        .store(false, std::sync::atomic::Ordering::Relaxed);
+    export.cancel.store(false, Ordering::Relaxed);
     drop(cache);
     let cache = open().unwrap().unwrap();
     assert!(
@@ -465,9 +498,8 @@ fn an_identity_is_the_digest_of_the_scope_the_resource_and_its_dependencies() {
     fs::write(&cfg.ffmpeg, b"tool").unwrap();
     fs::create_dir(&cfg.input).unwrap();
     fs::create_dir(&cfg.output).unwrap();
-    let digest = |text: &[u8]| hex::encode(Sha256::digest(text));
-    let program = digest(&fs::read(std::env::current_exe().unwrap()).unwrap());
-    let ffmpeg = digest(b"tool");
+    let program = sha256(&fs::read(std::env::current_exe().unwrap()).unwrap());
+    let ffmpeg = sha256(b"tool");
     let scope = [
         r#"[1,"jp","test",["iOS","https://example.invalid"],"1","1","#,
         r#"[{"providers":[],"unity_class_ids":[],"embedded_audio":true},"#,
@@ -475,7 +507,7 @@ fn an_identity_is_the_digest_of_the_scope_the_resource_and_its_dependencies() {
         r#"{"format":"png"},["wav","mkv","cli","cli"],"#,
         &format!(r#"305419896,null,"libraries-2","{program}","{ffmpeg}"]"#),
     ];
-    let scope = digest(scope.concat().as_bytes());
+    let scope = sha256(scope.concat().as_bytes());
     let cache = Cache::open(
         &cfg,
         &Arc::default(),
@@ -515,7 +547,7 @@ fn an_identity_is_the_digest_of_the_scope_the_resource_and_its_dependencies() {
         ("voice.acb", r#""cri","voice-hash",false,{}"#),
     ] {
         let text = format!(r#"["{scope}","{path}",{text}]"#);
-        assert_eq!(identities[path], digest(text.as_bytes()), "{path}");
+        assert_eq!(identities[path], sha256(text.as_bytes()), "{path}");
     }
     // A dependency without a digest would make the entry valid for any content of it.
     dependencies.insert("voice.acb".into(), ["missing.bundle".into()].into());

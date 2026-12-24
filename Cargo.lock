@@ -2735,10 +2735,8 @@ name = "sirius-asset-export"
 version = "0.0.0"
 dependencies = [
  "chrono",
- "hex",
  "png",
  "serde",
- "sha2",
  "sirius-asset-admission",
  "sirius-asset-catalog",
  "sirius-asset-core",

@@ -1,14 +1,8 @@
 //! Size and entry limits: inventory, least recently used eviction and leftovers.
-use super::{digest, Cache};
+use super::Cache;
 use crate::err;
-use sirius_asset_core::Error;
-use std::{
-    collections::BTreeMap,
-    fs,
-    path::Path,
-    sync::atomic::{AtomicBool, Ordering},
-    time::SystemTime,
-};
+use sirius_asset_core::{cancel, Error};
+use std::{collections::BTreeMap, fs, path::Path, sync::atomic::AtomicBool, time::SystemTime};
 
 #[derive(Default)]
 pub(super) struct Budget {
@@ -20,12 +14,12 @@ impl Cache {
         let mut budget = self.budget.lock().map_err(|_| Error::Verification)?;
         *budget = Budget::default();
         for entry in fs::read_dir(&self.root).map_err(err)? {
-            self.check_cancel()?;
+            cancel::check(&self.cancel)?;
             let entry = entry.map_err(err)?;
             let name = entry.file_name().to_string_lossy().into_owned();
             if name.starts_with(".pending-export-") {
                 remove_managed(&entry.path())?;
-            } else if digest(&name) {
+            } else if is_entry(&name) {
                 let bytes = tree_size(&entry.path(), &self.cancel)?;
                 let accessed = fs::symlink_metadata(entry.path().join("entry.json"))
                     .and_then(|m| m.modified())
@@ -56,7 +50,7 @@ impl Cache {
             {
                 return Ok(());
             }
-            self.check_cancel()?;
+            cancel::check(&self.cancel)?;
             let Some(id) = budget
                 .entries
                 .iter()
@@ -72,6 +66,11 @@ impl Cache {
         }
     }
 }
+/// Whether a file name in the cache directory is the one of an entry, which counts and can be evicted. Everything
+/// else there is left alone. Digits in uppercase count too, although entries are written in lowercase.
+fn is_entry(name: &str) -> bool {
+    name.len() == 64 && name.bytes().all(|b| b.is_ascii_hexdigit())
+}
 fn remove_managed(path: &Path) -> Result<(), Error> {
     let meta = fs::symlink_metadata(path).map_err(err)?;
     if meta.is_dir() {
@@ -80,13 +79,11 @@ fn remove_managed(path: &Path) -> Result<(), Error> {
         fs::remove_file(path).map_err(err)
     }
 }
-pub(super) fn tree_size(root: &Path, cancel: &AtomicBool) -> Result<u64, Error> {
+pub(super) fn tree_size(root: &Path, stop: &AtomicBool) -> Result<u64, Error> {
     let mut pending = vec![root.to_owned()];
     let mut bytes = 0u64;
     while let Some(path) = pending.pop() {
-        if cancel.load(Ordering::Relaxed) {
-            return Err(Error::Cancelled);
-        }
+        cancel::check(stop)?;
         let meta = fs::symlink_metadata(&path).map_err(err)?;
         if meta.is_dir() {
             for entry in fs::read_dir(path).map_err(err)? {

@@ -1,18 +1,16 @@
 //! Scope of the cached entries: everything besides the resource itself that can change a decoded output.
 use super::{fingerprint, Budget, Cache};
-use crate::{err, ExportConfig};
-use sha2::{Digest, Sha256};
+use crate::{err, file_err, ExportConfig};
 use sirius_asset_catalog::Snapshot;
 use sirius_asset_core::Error;
-use sirius_asset_files::lock::Guard;
+use sirius_asset_files::{
+    digest::{file_blocking, Expect},
+    lock::Guard,
+};
 use std::{
     fs,
-    io::Read,
     path::{Path, PathBuf},
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
-    },
+    sync::{atomic::AtomicBool, Arc, Mutex},
 };
 
 impl Cache {
@@ -50,6 +48,10 @@ impl Cache {
             .as_ref()
             .map(|name| std::env::var(name).map_err(|_| Error::Secret))
             .transpose()?;
+        let digest = |path: &Path| {
+            let digested = file_blocking(path, Expect::Any, cancel).map_err(file_err)?;
+            Ok::<_, Error>(digested.sha256)
+        };
         // Only this digest reaches entry names/metadata. Never persist secret values.
         let scope = fingerprint(&(
             1u8,
@@ -74,8 +76,8 @@ impl Cache {
             key,
             split,
             &config.cache_revision,
-            file_hash(&binary, cancel)?,
-            ffmpeg.as_ref().map(|p| file_hash(p, cancel)).transpose()?,
+            digest(&binary)?,
+            ffmpeg.as_deref().map(digest).transpose()?,
         ))?;
         let cache = Self {
             root,
@@ -127,20 +129,4 @@ fn is_executable_file(path: &Path) -> bool {
     {
         true
     }
-}
-fn file_hash(path: &Path, cancel: &AtomicBool) -> Result<String, Error> {
-    let mut file = fs::File::open(path).map_err(err)?;
-    let mut hash = Sha256::new();
-    let mut buffer = [0u8; 65536];
-    loop {
-        if cancel.load(Ordering::Relaxed) {
-            return Err(Error::Cancelled);
-        }
-        let n = file.read(&mut buffer).map_err(err)?;
-        if n == 0 {
-            break;
-        }
-        hash.update(&buffer[..n]);
-    }
-    Ok(hex::encode(hash.finalize()))
 }

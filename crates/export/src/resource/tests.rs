@@ -1,9 +1,9 @@
 //! Cases that cover more than one resource kind.
 use crate::tests::{exporter, real_ffmpeg};
-use sha2::{Digest, Sha256};
 use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::provider::Provider;
 use sirius_asset_cri::hca::is_hca;
+use sirius_asset_files::digest::sha256;
 use sirius_asset_journal::options::PngCompression;
 use sirius_asset_journal::report::ResourceReport;
 use sirius_asset_testkit::{
@@ -27,7 +27,7 @@ fn empty_textures_fall_back_to_their_fields_and_non_hca_tracks_pass_through() {
         provider: Provider::EncryptedBundle,
         bytes: source.len() as u64,
         downloaded_sha256: "c".repeat(64),
-        stored_sha256: hex::encode(Sha256::digest(&source)),
+        stored_sha256: sha256(&source),
         decrypted: true,
     };
     let export = exporter(root.path());

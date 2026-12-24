@@ -2,6 +2,7 @@ use super::*;
 use crate::{recorder::write_json, tests::exporter};
 use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::{provider::Provider, region::Region};
+use sirius_asset_files::digest::sha256;
 use sirius_asset_journal::summary::ExportSummary;
 use sirius_asset_journal::verify;
 use sirius_asset_testkit::unity::synthetic_texture;
@@ -24,7 +25,7 @@ async fn raw_bundles_publish_verified_source_bytes_alone_or_with_decoded_images(
             provider: Provider::EncryptedBundle,
             bytes: source.len() as u64,
             downloaded_sha256: "c".repeat(64),
-            stored_sha256: hex::encode(Sha256::digest(&source)),
+            stored_sha256: sha256(&source),
             decrypted: true,
         };
         let mut export = exporter(root.path());
@@ -107,8 +108,8 @@ fn raw_bundles_fail_without_partial_publication_on_corruption_limits_and_cancell
         relative_path: "a.bundle".into(),
         provider: Provider::UnityBundle,
         bytes: source.len() as u64,
-        downloaded_sha256: hex::encode(Sha256::digest(&source)),
-        stored_sha256: hex::encode(Sha256::digest(&source)),
+        downloaded_sha256: sha256(&source),
+        stored_sha256: sha256(&source),
         decrypted: false,
     };
     for failure in ["hash", "limit", "later-image", "cancel"] {
@@ -118,7 +119,7 @@ fn raw_bundles_fail_without_partial_publication_on_corruption_limits_and_cancell
         if failure == "hash" {
             asset.stored_sha256 = "a".repeat(64)
         } else {
-            asset.stored_sha256 = hex::encode(Sha256::digest(&source))
+            asset.stored_sha256 = sha256(&source)
         }
         if failure == "limit" {
             export.config.max_resource_output_bytes = source.len() as u64 - 1

@@ -1,8 +1,8 @@
 use super::*;
 use crate::tests::{exporter, real_ffmpeg};
-use sha2::{Digest, Sha256};
 use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::provider::Provider;
+use sirius_asset_files::digest::sha256;
 use sirius_asset_journal::options::read_kinds::Kind;
 use sirius_asset_testkit::unity::{synthetic_texture, synthetic_texture_array};
 use sirius_asset_unity::image::RowOrder;
@@ -20,8 +20,8 @@ fn texture_arrays_export_every_mip_zero_layer_with_correct_stride_and_scope() {
             relative_path: "array.assets".into(),
             provider: Provider::UnityBundle,
             bytes: file.len() as u64,
-            downloaded_sha256: hex::encode(Sha256::digest(&file)),
-            stored_sha256: hex::encode(Sha256::digest(&file)),
+            downloaded_sha256: sha256(&file),
+            stored_sha256: sha256(&file),
             decrypted: false,
         };
         let dependencies = std::collections::BTreeSet::from(["array.resS".into()]);
@@ -76,7 +76,7 @@ fn texture_arrays_export_every_mip_zero_layer_with_correct_stride_and_scope() {
                 assert_eq!(record.object.as_ref().unwrap().class_id, 187);
                 assert_eq!(record.object.as_ref().unwrap().path_id, 41);
                 let bytes = fs::read(out.join("00000").join(&record.path)).unwrap();
-                assert_eq!(record.sha256, hex::encode(Sha256::digest(&bytes)));
+                assert_eq!(record.sha256, sha256(&bytes));
                 let mut decoder = png::Decoder::new(Cursor::new(bytes)).read_info().unwrap();
                 let mut decoded = vec![0; decoder.output_buffer_size().unwrap()];
                 let info = decoder.next_frame(&mut decoded).unwrap();
@@ -123,8 +123,8 @@ fn texture_arrays_preserve_each_layer_across_image_renditions() {
         relative_path: "array.assets".into(),
         provider: Provider::UnityBundle,
         bytes: file.len() as u64,
-        downloaded_sha256: hex::encode(Sha256::digest(&file)),
-        stored_sha256: hex::encode(Sha256::digest(&file)),
+        downloaded_sha256: sha256(&file),
+        stored_sha256: sha256(&file),
         decrypted: false,
     };
     let mut export = exporter(root.path());
@@ -157,10 +157,7 @@ fn texture_arrays_preserve_each_layer_across_image_renditions() {
             assert_eq!(record.object.as_ref().unwrap().class_id, 187);
             assert_eq!(record.object.as_ref().unwrap().path_id, 41);
             let path = out.join("00000").join(&name);
-            assert_eq!(
-                record.sha256,
-                hex::encode(Sha256::digest(fs::read(&path).unwrap()))
-            );
+            assert_eq!(record.sha256, sha256(&fs::read(&path).unwrap()));
             let raw = root.path().join(format!("{name}.rgba"));
             real_ffmpeg(&[
                 "-i".into(),
@@ -220,7 +217,7 @@ fn actual_texture_rendition_preserves_identity_and_rejects_aggregate_overflow() 
     let object = record.object.as_ref().unwrap();
     assert_eq!((object.path_id, object.class_id), (7, 28));
     let bytes = fs::read(root.path().join(&record.path)).unwrap();
-    assert_eq!(record.sha256, hex::encode(Sha256::digest(&bytes)));
+    assert_eq!(record.sha256, sha256(&bytes));
     let mut decoder = png::Decoder::new(Cursor::new(bytes)).read_info().unwrap();
     let mut decoded = vec![0; decoder.output_buffer_size().unwrap()];
     let info = decoder.next_frame(&mut decoded).unwrap();
@@ -259,8 +256,8 @@ fn all_image_rendition_sets_export_and_decode_with_independent_ffmpeg() {
         relative_path: "texture.assets".into(),
         provider: Provider::UnityBundle,
         bytes: texture.len() as u64,
-        downloaded_sha256: hex::encode(Sha256::digest(&texture)),
-        stored_sha256: hex::encode(Sha256::digest(&texture)),
+        downloaded_sha256: sha256(&texture),
+        stored_sha256: sha256(&texture),
         decrypted: false,
     };
     let mut export = exporter(root.path());
@@ -304,7 +301,7 @@ fn all_image_rendition_sets_export_and_decode_with_independent_ffmpeg() {
             assert_eq!(record.object.as_ref().unwrap().path_id, 7);
             let encoded = fs::read(out.join(&record.path)).unwrap();
             assert_eq!(record.bytes, encoded.len() as u64);
-            assert_eq!(record.sha256, hex::encode(Sha256::digest(encoded)));
+            assert_eq!(record.sha256, sha256(&encoded));
             let raw = root
                 .path()
                 .join(format!("decoded-{mask}-{}.rgba", record.path));

@@ -1,8 +1,8 @@
 use super::*;
 use crate::tests::exporter;
-use sha2::{Digest, Sha256};
 use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::provider::Provider;
+use sirius_asset_files::digest::sha256;
 use sirius_asset_journal::options::read_kinds::Kind;
 use sirius_asset_testkit::unity::{
     synthetic_texture, synthetic_typed_object, synthetic_unity_media,
@@ -29,8 +29,8 @@ fn unity_media_extracts_inline_and_dependency_payloads_with_safe_object_names() 
                 relative_path: "media.assets".into(),
                 provider: Provider::UnityBundle,
                 bytes: file.len() as u64,
-                downloaded_sha256: hex::encode(Sha256::digest(&file)),
-                stored_sha256: hex::encode(Sha256::digest(&file)),
+                downloaded_sha256: sha256(&file),
+                stored_sha256: sha256(&file),
                 decrypted: false,
             };
             let mut export = exporter(root.path());
@@ -87,7 +87,7 @@ fn unity_media_extracts_inline_and_dependency_payloads_with_safe_object_names() 
                 assert_eq!(record.kind, kind);
                 assert_eq!(record.path, format!("0_29.{extension}"));
                 assert_eq!(record.object.as_ref().unwrap().class_id, class);
-                assert_eq!(record.sha256, hex::encode(Sha256::digest(&payload)));
+                assert_eq!(record.sha256, sha256(&payload));
                 assert_eq!(
                     fs::read(out.join("00000").join(&record.path)).unwrap(),
                     payload
