@@ -253,9 +253,11 @@ fn jp_snapshots_keep_their_layout_in_every_schema() {
 
 #[test]
 fn newer_versions_need_the_at_least_policy_and_nothing_else_becomes_optional() {
+    let current = answer(&Snapshot::global("kr", JP_ROOT));
+    // A snapshot must not be newer than the clock.
     let now = Utc::now();
     let snapshot = |client: &str, protocol: &str| {
-        let mut answer = answer(&Snapshot::global("kr", JP_ROOT));
+        let mut answer = current.clone();
         answer.snapshot.client_version = client.into();
         answer.snapshot.protocol_version = protocol.into();
         answer
@@ -303,8 +305,8 @@ fn newer_versions_need_the_at_least_policy_and_nothing_else_becomes_optional() {
 
 #[test]
 fn legacy_snapshots_stay_at_their_protocol_under_every_policy() {
-    let now = Utc::now();
     let mut legacy = answer(&Snapshot::jp(JP_ROOT));
+    let now = Utc::now();
     legacy.snapshot.schema_version = 1;
     legacy.snapshot.region = None;
     let mut expected = jp_expected();
