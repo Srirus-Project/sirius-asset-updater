@@ -14,6 +14,7 @@ mod movie;
 mod raii;
 mod runtime;
 mod single;
+mod stream;
 #[cfg(test)]
 mod tests;
 mod video;
