@@ -1,42 +1,70 @@
-# Update trigger architecture audit
+# Update triggers
 
-Reference: Haruki-Sekai-API `07da6b80e6a59ece89251f4694afe94bea72e131` and
-Haruki-Sekai-Asset-Updater `3d33ed037f0ef5009e361e0535b3b19f8c239947`.
+The asset updater deliberately has no background scheduling. No timer in it looks for new game
+versions or starts a download or an export. Work begins in two ways only:
 
-The original asset service exposes HTTP submit/list/detail/cancel routes in
-`src/service/http.rs`. It does not run an independent recurring catalog update timer.
-The API owns cron scheduling (`src/updater/scheduler.rs`), detects asset changes in its
-master/version update path, and dispatches HTTP requests to configured asset updater servers
-(`src/updater/master.rs`, `call_all_asset_updaters` / `call_asset_updater`). Original polling
-progress uses the job HTTP endpoints; there is no asset-service WebSocket notification route.
-Do not confuse the export resource scheduler with recurring version checks.
+- a command, for example from cron or a systemd timer;
+- an authenticated HTTP request to the [job service](JOB_SERVICE.md).
 
-Sirius restoration should preserve this responsibility split: the API/version owner detects
-catalog changes; authenticated updater profiles execute the requested region's pipeline.
-Do not restore Sekai asset-hash payloads or introduce a second timer that blindly exports the
-same version. Native Sirius label selection remains documented in SELECTION.md.
+The service has background workers, but they only run jobs that were submitted before and deliver
+[completion notifications](JOB_SERVICE.md#completion-notifications). An interrupted job is not
+started again on its own; retrying it is an explicit request.
 
-## Implemented prerequisite
+## Why one owner
 
-The updater's durable job submission supports optional idempotency keys. Concurrent retries,
-queue saturation and restart retain the same acknowledged job identity while its record is
-retained. See JOB_SERVICE.md for the exact boundary, terminal-job behavior and retention limit.
-Successful jobs also persist a credential-free catalog/export/publication outcome atomically with
-completion. API consumers can reconcile actual processed identity and scope without access to the
-updater filesystem. This is infrastructure for reliable dispatch, not a claim that owner-to-updater
-integration is already complete.
+The owner of the game version decides when an update is needed. It observes the version already, so
+it knows the catalog identity, and it can record which target has processed which catalog. A second
+timer inside the updater could only guess: it would export the same version again, or compete with
+the owner for the same region.
 
-## Remaining owner integration
+Reading a snapshot must therefore never start a job. The updater refreshes the snapshot of the API
+proxy during a download, and a proxy that answered such a refresh with a new job would create a
+loop.
 
-- Persist per-region, per-target pending/acknowledged/completed dispatch state and catalog identity.
-- Send only configured profile/region/operation to the updater with a deterministic, non-secret
-  idempotency key. Use explicit destination credentials and bounded transport policy.
-- Poll acknowledged job IDs; reconcile completed receipts with the requested catalog identity.
-  HTTP acceptance is not successful publication. Handle failed/cancelled/pruned jobs explicitly.
-- Prevent dispatch feedback loops when an updater refreshes its API snapshot; prevent a delayed
-  update from being recorded as publication of a catalog it did not process.
-- Reconcile after restart and transient failures without unbounded retry storms; test region
-  isolation, credential scope, lost acknowledgements, retention and publication failures.
-- Connect completion notification/registry publication only after verified exports/storage.
+The original project splits the work in the same way. The paths below belong to the original
+repositories, at Haruki-Sekai-API `07da6b80e6a59ece89251f4694afe94bea72e131` and
+Haruki-Sekai-Asset-Updater `3d33ed037f0ef5009e361e0535b3b19f8c239947`:
 
-These remain 1.2.0 release requirements, alongside full production acceptance.
+- The asset service has HTTP routes to submit, list, show and cancel jobs
+  (`Haruki-Sekai-Asset-Updater@3d33ed03:src/service/http.rs`). It has no recurring timer and no
+  WebSocket notification route.
+- The API owns the cron schedule (`Haruki-Sekai-API@07da6b80:src/updater/scheduler.rs`), detects
+  changes and sends HTTP requests to the configured asset updaters (`call_all_asset_updaters` in
+  `Haruki-Sekai-API@07da6b80:src/updater/master.rs`).
+
+The export scheduler of the original limits resources. It does not check for versions.
+
+## Who does what
+
+| Task | Owner |
+| --- | --- |
+| Detect a new resource version | Sirius API Proxy, or an external scheduler |
+| Record per region and target which catalog was submitted, acknowledged and completed | Sirius API Proxy |
+| Choose the profile, the operation and the idempotency key | Sirius API Proxy, or an external scheduler |
+| Queue, run and record a job; keep its outcome | Asset updater |
+| Compare the outcome with the wanted catalog | Sirius API Proxy, or an external scheduler |
+| Notify receivers of a completed job | Asset updater |
+
+Sirius API Proxy implements its side as an optional background worker for each region, called asset
+dispatch. Its documentation describes the configuration (`docs/ASSET_DISPATCH.md` in that
+repository). With another scheduler, follow the same rules:
+
+- Submit only a configured region, profile and operation. Send a deterministic `Idempotency-Key`
+  without secrets, so that a repeated request finds the same job.
+- An accepted request is not a finished update. Poll the job and compare its `outcome` with the
+  environment, platform, resource version and platform hash you wanted. Check
+  `verification.full_catalog`, `export.full_export` and `export.failed` when you need every file.
+- Treat a job that failed, was cancelled or is no longer in the ledger as an explicit case. Do not
+  submit without a limit.
+- Use a dry run to check a profile without starting a job.
+
+## What the updater guarantees to the owner
+
+Concurrent retries, a full queue and a restart keep the same acknowledged job for one idempotency
+key while its record is retained. A successful job stores its outcome (catalog, export and
+publication identity, without credentials) in the same write as its completion. The owner can
+therefore reconcile without access to the updater's files. [JOB_SERVICE.md](JOB_SERVICE.md) has the
+exact limits, the behavior for finished jobs and the retention rules.
+
+Which part of a catalog a job downloads is a matter of its profile; see [catalog
+selection](SELECTION.md).

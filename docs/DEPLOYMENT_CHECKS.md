@@ -31,6 +31,8 @@ partial downloads restart rather than use HTTP Range. Final version rechecks pre
 mixed resource versions. Three bounded retries handle transient observation/download failures;
 authentication failures and validation errors require correcting configuration or upstream state.
 
-The executable exits after each job. Configure an external scheduler and prevent overlapping
-jobs against the same output path. Keep API/internal/CDN tokens and actual game keys out of
-logs, source control, release archives and Docker build contexts.
+The one-shot commands exit when their work is done. [`serve`](JOB_SERVICE.md) keeps running and
+accepts jobs over HTTP. Neither starts work on a schedule: let the API proxy or an external
+scheduler [trigger updates](UPDATE_TRIGGERS.md), and prevent overlapping commands against the same
+output path. Keep API/internal/CDN tokens and actual game keys out of logs, source control, release
+archives and Docker build contexts.
