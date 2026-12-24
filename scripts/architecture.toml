@@ -82,5 +82,4 @@ edges = [
 ]
 owners = [
   "root -> axum",
-  "root -> axum-server",
 ]

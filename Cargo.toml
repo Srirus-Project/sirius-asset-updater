@@ -31,9 +31,6 @@ sirius-asset-export.workspace = true
 sirius-asset-app.workspace = true
 sirius-asset-http.workspace = true
 tracing.workspace = true
-ipnet.workspace = true
-rustls.workspace = true
-axum-server.workspace = true
 axum.workspace = true
 futures-util.workspace = true
 chrono.workspace = true
@@ -43,7 +40,6 @@ sonic-rs.workspace = true
 sha2.workspace = true
 hex.workspace = true
 tokio = { workspace = true, features = ["full"] }
-uuid.workspace = true
 yaml_serde.workspace = true
 
 [profile.release]
@@ -56,8 +52,10 @@ sirius-asset-testkit.workspace = true
 bytes.workspace = true
 regex.workspace = true
 reqwest.workspace = true
+rustls.workspace = true
 tempfile.workspace = true
 tower.workspace = true
+uuid.workspace = true
 
 [target.'cfg(unix)'.dev-dependencies]
 libc.workspace = true

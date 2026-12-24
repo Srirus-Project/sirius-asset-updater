@@ -3,7 +3,7 @@ use super::access_log::{access_log_config, AccessRecord};
 use sirius_asset_testkit::fixtures;
 use std::time::Duration;
 
-pub(super) fn listener_tls_config(root: &std::path::Path) -> crate::server::TlsConfig {
+pub(super) fn listener_tls_config(root: &std::path::Path) -> crate::TlsConfig {
     let cert = root.join("cert.pem");
     let key = root.join("key.pem");
     std::fs::write(&cert, fixtures::LISTENER_CERT).unwrap();
@@ -13,7 +13,7 @@ pub(super) fn listener_tls_config(root: &std::path::Path) -> crate::server::TlsC
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&key, std::fs::Permissions::from_mode(0o600)).unwrap();
     }
-    crate::server::TlsConfig {
+    crate::TlsConfig {
         certificate_file: cert,
         private_key_file: key,
         handshake_timeout_ms: 100,
@@ -107,7 +107,7 @@ async fn https_listener_preserves_auth_http2_peer_address_and_graceful_shutdown(
     let access = crate::access_log::AccessLog::new(access_log_config(log_path.clone())).unwrap();
     let router = access.wrap(router);
     let (stop, signal) = tokio::sync::oneshot::channel();
-    let task = tokio::spawn(crate::server::serve(listener, router, Some(tls), async {
+    let task = tokio::spawn(crate::serve(listener, router, Some(tls), async {
         let _ = signal.await;
     }));
     let certificate = reqwest::Certificate::from_pem(fixtures::LISTENER_CERT).unwrap();
@@ -209,7 +209,7 @@ async fn plain_listener_remains_available_without_tls_configuration() {
     let address = listener.local_addr().unwrap();
     let (stop, signal) = tokio::sync::oneshot::channel();
     let router = axum::Router::new().route("/health", axum::routing::get(|| async { "ok" }));
-    let task = tokio::spawn(crate::server::serve(listener, router, None, async {
+    let task = tokio::spawn(crate::serve(listener, router, None, async {
         let _ = signal.await;
     }));
     let client = reqwest::Client::builder()

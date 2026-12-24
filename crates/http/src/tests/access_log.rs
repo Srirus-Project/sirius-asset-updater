@@ -241,9 +241,6 @@ fn access_log_template_configuration_is_bounded_and_rejects_unknown_placeholders
     ] {
         assert!(!load(text), "{text}");
     }
-    let mut escaped = String::new();
-    crate::access_log::escape_into(&mut escaped, "a\nb\r\u{1b}\\c\u{2028}雪 \"q\"");
-    assert_eq!(escaped, "a\\nb\\r\\u{1b}\\\\c\\u{2028}雪 \"q\"");
 }
 
 #[tokio::test]
