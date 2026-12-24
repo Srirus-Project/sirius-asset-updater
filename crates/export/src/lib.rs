@@ -17,8 +17,6 @@ mod worker;
 
 pub use config::{ExportConfig, MediaRetry};
 pub use runtime::ExportRuntime;
-/// The offline check of what a run wrote.
-pub use sirius_asset_journal::verify;
 
 use runtime::Exporter;
 use sirius_asset_core::Error;

@@ -30,7 +30,7 @@ testkit = []
 # Crates that others may only use in tests, and the extra edges that only tests may have.
 [dev]
 only = ["testkit"]
-client = ["export"]
+client = ["export", "journal"]
 
 # Each engine or framework has one owner. The testkit builds synthetic input and fake servers with some of them.
 [owners]

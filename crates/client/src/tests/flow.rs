@@ -2,7 +2,8 @@
 use super::upstream::Upstream;
 use sirius_asset_catalog::{verify, CatalogLayout, Receipt};
 use sirius_asset_core::region::Region;
-use sirius_asset_export::{verify as export, ExportConfig};
+use sirius_asset_export::ExportConfig;
+use sirius_asset_journal::verify as journal;
 use sirius_asset_testkit::{
     acb, bundle,
     catalog::{catalog_fixture, global_catalog, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
@@ -59,7 +60,7 @@ async fn global_bundle_names_with_path_punctuation_download_verify_and_export() 
     let summary = config.run().await.unwrap();
     assert!(summary.complete);
     assert_eq!(summary.catalog_files, 2);
-    export::verify(&output, Region::Hk).await.unwrap();
+    journal::verify(&output, Region::Hk).await.unwrap();
 }
 
 #[tokio::test]
@@ -117,8 +118,8 @@ async fn global_download_verify_and_export_are_anonymous_on_the_global_layout() 
         let summary = config.run().await.unwrap();
         assert!(summary.complete);
         assert_eq!(summary.catalog_files, 3);
-        export::verify(&output, region).await.unwrap();
-        assert!(export::verify(&output, Region::Jp).await.is_err());
+        journal::verify(&output, region).await.unwrap();
+        assert!(journal::verify(&output, Region::Jp).await.is_err());
         // A tampered bundle base (or a JP-style reinterpretation) fails verification.
         for tamper in 0..3 {
             let mut value: Receipt = sonic_rs::from_str(&text).unwrap();
@@ -208,8 +209,8 @@ async fn synthetic_media_download_verify_and_export_with_every_compiled_backend(
         let media = ["image_png", "hca_wav", "hca_flac", "usm_mkv"].map(count);
         assert_eq!(media, [1, 2, 2, 1], "{backend}: {kinds:?}");
         let output = root.path().join(backend);
-        export::verify(&output, Region::Jp).await.unwrap();
-        assert!(export::verify(&output, Region::En).await.is_err());
+        journal::verify(&output, Region::Jp).await.unwrap();
+        assert!(journal::verify(&output, Region::En).await.is_err());
     }
 }
 

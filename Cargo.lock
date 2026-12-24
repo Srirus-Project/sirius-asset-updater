@@ -2681,6 +2681,7 @@ dependencies = [
  "sirius-asset-core",
  "sirius-asset-export",
  "sirius-asset-files",
+ "sirius-asset-journal",
  "sirius-asset-logging",
  "sirius-asset-testkit",
  "sonic-rs",

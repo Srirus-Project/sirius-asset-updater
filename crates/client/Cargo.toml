@@ -29,6 +29,7 @@ uuid.workspace = true
 
 [dev-dependencies]
 sirius-asset-export.workspace = true
+sirius-asset-journal.workspace = true
 sirius-asset-testkit.workspace = true
 tokio = { workspace = true, features = ["net", "process", "rt-multi-thread"] }
 yaml_serde.workspace = true
