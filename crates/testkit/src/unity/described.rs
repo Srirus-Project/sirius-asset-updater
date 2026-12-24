@@ -1,6 +1,9 @@
 //! Several objects in one serialized file, each with the type tree of its fields, as asset bundles
 //! have them. Script fields of a MonoBehaviour can only be read that way.
-use super::{serialized_file, Fields, Object, UNITY_2022};
+use super::{
+    references::{add_registry, reference_types, write_registry, Referenced},
+    serialized_file_with_types, Fields, Object, UNITY_2022,
+};
 
 /// The value of a field. The nodes of its type tree follow from it.
 pub enum Value<'a> {
@@ -16,6 +19,9 @@ pub enum Value<'a> {
     /// At least one value; the first one gives the type of all.
     List(Vec<Value<'a>>),
     Struct(Vec<(&'a str, Value<'a>)>),
+    /// The managed references of an object, which Unity calls `references`. Only a field of the object
+    /// itself can have this value.
+    References(Vec<Referenced<'a>>),
 }
 
 pub struct Described<'a> {
@@ -110,11 +116,20 @@ pub fn synthetic_described_objects(objects: &[Described]) -> Vec<u8> {
             tree.node(0, "Object", "Base", false);
             for (name, value) in &object.fields {
                 tree.value(1, name, value);
-                write(&mut body, value);
+                write_value(&mut body, value);
             }
             (tree.encode(), body.0)
         })
         .collect();
+    let entries =
+        objects
+            .iter()
+            .flat_map(|object| &object.fields)
+            .flat_map(|(_, value)| match value {
+                Value::References(entries) => entries.as_slice(),
+                _ => &[],
+            });
+    let types = reference_types(entries);
     let objects: Vec<_> = objects
         .iter()
         .zip(&encoded)
@@ -125,7 +140,7 @@ pub fn synthetic_described_objects(objects: &[Described]) -> Vec<u8> {
             body,
         })
         .collect();
-    serialized_file(UNITY_2022, &objects, &[])
+    serialized_file_with_types(UNITY_2022, &objects, &[], &types)
 }
 
 /// The nodes of one object in depth-first order, and their names.
@@ -157,7 +172,7 @@ impl TypeTree {
         self.count += 1;
     }
 
-    fn value(&mut self, level: u8, name: &str, value: &Value) {
+    pub(super) fn value(&mut self, level: u8, name: &str, value: &Value) {
         match value {
             Value::Int(_) => self.node(level, "int", name, false),
             Value::Long(_) => self.node(level, "SInt64", name, false),
@@ -187,10 +202,11 @@ impl TypeTree {
                     self.value(level + 1, name, value);
                 }
             }
+            Value::References(_) => add_registry(self, level, name),
         }
     }
 
-    fn vector(&mut self, level: u8, name: &str, element: &dyn Fn(&mut Self, u8)) {
+    pub(super) fn vector(&mut self, level: u8, name: &str, element: &dyn Fn(&mut Self, u8)) {
         self.node(level, "vector", name, false);
         self.array(level + 1, element);
     }
@@ -201,16 +217,21 @@ impl TypeTree {
         element(self, level + 1);
     }
 
-    /// Nodes, names and an empty list of dependencies.
-    pub(super) fn encode(&self) -> Vec<u8> {
+    /// Nodes and names.
+    pub(super) fn nodes(&self) -> Vec<u8> {
         let mut encoded = Fields::default();
         encoded.ints(&[self.count, self.strings.len() as i32]);
-        encoded.bytes(&self.nodes.0).bytes(&self.strings).ints(&[0]);
+        encoded.bytes(&self.nodes.0).bytes(&self.strings);
         encoded.0
+    }
+
+    /// Nodes, names and an empty list of dependencies.
+    pub(super) fn encode(&self) -> Vec<u8> {
+        [&self.nodes()[..], &[0; 4]].concat()
     }
 }
 
-fn write(body: &mut Fields, value: &Value) {
+pub(super) fn write_value(body: &mut Fields, value: &Value) {
     match value {
         Value::Int(value) => {
             body.ints(&[*value]);
@@ -226,8 +247,13 @@ fn write(body: &mut Fields, value: &Value) {
         }
         Value::List(values) => {
             body.ints(&[values.len() as i32]);
-            values.iter().for_each(|value| write(body, value));
+            values.iter().for_each(|value| write_value(body, value));
         }
-        Value::Struct(fields) => fields.iter().for_each(|(_, value)| write(body, value)),
+        Value::Struct(fields) => {
+            fields
+                .iter()
+                .for_each(|(_, value)| write_value(body, value));
+        }
+        Value::References(entries) => write_registry(body, entries),
     }
 }

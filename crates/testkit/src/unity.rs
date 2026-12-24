@@ -3,6 +3,7 @@
 //! cross-checked with the public parser of unity-rs-core; names, pixels and payloads are synthetic.
 pub mod archive;
 pub mod described;
+pub mod references;
 pub mod sprite;
 
 const UNITY_2018: &str = "2018.4.0f1";
@@ -63,6 +64,17 @@ struct Object<'a> {
 /// A serialized file of version 22 for the Android player. Every object has its own type. References
 /// with the file ID 1 lead to the first of the `other_files`.
 fn serialized_file(unity: &str, objects: &[Object], other_files: &[&str]) -> Vec<u8> {
+    let no_types = 0_i32.to_le_bytes();
+    serialized_file_with_types(unity, objects, other_files, &no_types)
+}
+
+/// `reference_types` are the encoded types of managed references, see [`references`].
+fn serialized_file_with_types(
+    unity: &str,
+    objects: &[Object],
+    other_files: &[&str],
+    reference_types: &[u8],
+) -> Vec<u8> {
     const HEADER: usize = 48;
     let mut metadata = Fields::default();
     metadata.bytes(unity.as_bytes()).zeros(1);
@@ -95,7 +107,7 @@ fn serialized_file(unity: &str, objects: &[Object], other_files: &[&str]) -> Vec
         metadata.zeros(1 + 16 + 4); // no asset path, GUID and type
         metadata.bytes(path.as_bytes()).zeros(1);
     }
-    metadata.ints(&[0]).zeros(1); // no reference types and user text
+    metadata.bytes(reference_types).zeros(1); // no user text
     let metadata = metadata.0;
 
     let offset = (HEADER + metadata.len()).next_multiple_of(16);

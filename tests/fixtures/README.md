@@ -84,6 +84,11 @@ opaque bytes, a Font whose file is a signature and a marker, and a Cubism model 
 header that counts no parts and parameters. Names, texts and references are invented; the order of the
 fields follows unity-rs-core 0.5.2 readers.
 
+`crates/testkit/src/unity/references.rs` gives such an object managed references: the registry behind its
+fields and, in the metadata of the file, the types of the entries. The tests put sound banks of the testkit
+into them. The nodes of the registry were compared with a type tree of Unity 6000.3; the namespace and the
+assembly are invented, the class names are those of the public CRI plug-in.
+
 `crates/testkit/src/unity/archive.rs` packs such files into UnityFS archives of format 7 with one block.
 For the compressed blocks it holds the file of `synthetic_typed_object()` as liblz4 and liblzma compressed
 it. `crates/testkit/src/unity/sprite.rs` cuts a Sprite out of the texture above, in one archive, or in two

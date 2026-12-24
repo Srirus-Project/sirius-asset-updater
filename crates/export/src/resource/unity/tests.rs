@@ -1,3 +1,5 @@
+mod embedded_audio;
+
 use super::*;
 use crate::tests::exporter;
 use sirius_asset_catalog::AssetReceipt;
