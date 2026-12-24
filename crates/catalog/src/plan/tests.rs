@@ -3,7 +3,7 @@ use crate::Catalog;
 use sirius_asset_core::{provider::Provider, Error};
 use sirius_asset_files::path::is_bundle_path;
 use sirius_asset_testkit::catalog::{
-    catalog_fixture, global_catalog, CRI_PROVIDER, CRYPT_PROVIDER,
+    catalog_fixture, describe, encode, global_catalog, Content, CRI_PROVIDER, CRYPT_PROVIDER,
 };
 
 #[test]
@@ -159,5 +159,55 @@ fn global_placeholder_maps_only_dummy_net_and_rejects_other_absolute_hosts() {
             ),
             "{id}"
         );
+    }
+}
+
+#[test]
+fn planned_files_have_a_content_only_if_all_their_rows_agree_and_match_the_name() {
+    let content = Content::of(b"file");
+    let other = |change: fn(&mut Content)| {
+        let mut content = content;
+        change(&mut content);
+        content
+    };
+    let path = content.name("folder/a", ".bundle");
+    let id = format!("{{Fwk.Resource.RemoteAssetDir}}/{path}");
+    let checksum = other(|content| content.crc ^= 1);
+    let empty = other(|content| content.bytes = 0);
+    let foreign = other(|content| content.hash[0] ^= 1);
+    for (contents, known) in [
+        (vec![Some(content)], true),
+        (vec![Some(content), Some(content)], true),
+        // A checksum of zero is no reason to doubt the row: CRI files have none.
+        (vec![Some(other(|content| content.crc = 0))], true),
+        (vec![None], false),
+        (vec![Some(empty)], false),
+        (vec![Some(foreign)], false),
+        (vec![Some(content), None], false),
+        (vec![None, Some(content)], false),
+        (vec![Some(content), Some(checksum)], false),
+        // The third row does not decide between the first two.
+        (vec![Some(content), Some(checksum), Some(content)], false),
+        (vec![Some(foreign), Some(content)], false),
+    ] {
+        let entries = vec![(id.as_str(), CRYPT_PROVIDER); contents.len()];
+        let (mut bytes, rows) = encode(&entries, false);
+        let described: Vec<_> = rows
+            .iter()
+            .zip(&contents)
+            .filter_map(|(row, content)| Some((row, (*content)?)))
+            .collect();
+        describe(&mut bytes, &described);
+        let plan = Catalog::parse(&bytes)
+            .unwrap()
+            .plan("https://static.example/asset/r1/iOS/h1")
+            .unwrap();
+        let [asset] = &plan.assets[..] else {
+            panic!("one file expected");
+        };
+        assert_eq!(asset.locations.len(), contents.len());
+        assert_eq!(asset.content.is_some(), known, "{contents:?}");
+        // Plans are printed; what identifies a file is not part of that document.
+        assert!(!sonic_rs::to_string(&plan).unwrap().contains("content"));
     }
 }

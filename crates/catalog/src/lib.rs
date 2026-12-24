@@ -1,5 +1,6 @@
 //! What the game published: snapshots, catalogs, selections, download plans, receipts and their offline
 //! verification.
+mod content;
 mod parser;
 mod plan;
 mod receipt;
@@ -7,6 +8,7 @@ mod selection;
 mod snapshot;
 pub mod verify;
 
+pub use content::Content;
 pub use parser::{Catalog, Location};
 pub use plan::{Asset, Plan};
 pub use receipt::{AssetReceipt, Receipt, UpdateReceipt};

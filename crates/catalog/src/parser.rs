@@ -1,6 +1,7 @@
 //! Bounded Addressables binary v2 location and dependency reader.
+use crate::Content;
 use serde::Serialize;
-use sirius_asset_core::Error;
+use sirius_asset_core::{provider::Provider, Error};
 use std::collections::{BTreeMap, BTreeSet};
 const NONE: u32 = u32::MAX;
 const MASK: u32 = 0x3fff_ffff;
@@ -8,6 +9,8 @@ const DYNAMIC: u32 = 0x4000_0000;
 const UNICODE: u32 = 0x8000_0000;
 const MAX_LOCATIONS: usize = 100_000;
 const MAX_LINKS: usize = 1_000_000;
+const REQUEST_OPTIONS: &str =
+    "UnityEngine.ResourceManagement.ResourceProviders.AssetBundleRequestOptions";
 #[derive(Clone, Debug, Serialize)]
 pub struct Location {
     pub id: u32,
@@ -15,6 +18,22 @@ pub struct Location {
     pub internal_id: String,
     pub provider_id: String,
     pub dependencies: Vec<u32>,
+    // Not part of the stored graph, like the keys of the catalog.
+    #[serde(skip)]
+    pub content: Option<Content>,
+}
+impl Location {
+    /// The class of a location that is a file. Everything else is loaded out of such files.
+    pub(crate) fn file_provider(&self) -> Option<Provider> {
+        match self.provider_id.as_str() {
+            "Fwk.Crypt.AssetBundleCryptProvider" => Some(Provider::EncryptedBundle),
+            "UnityEngine.ResourceManagement.ResourceProviders.AssetBundleProvider" => {
+                Some(Provider::UnityBundle)
+            }
+            "CriWare.Assets.CriResourceProvider" => Some(Provider::Cri),
+            _ => None,
+        }
+    }
 }
 #[derive(Debug, Serialize)]
 pub struct Catalog {
@@ -26,6 +45,8 @@ pub struct Catalog {
 struct Reader<'a> {
     bytes: &'a [u8],
     string_budget: usize,
+    /// Type descriptors seen so far, and whether they are [`REQUEST_OPTIONS`]. Rows share them.
+    types: BTreeMap<u32, bool>,
 }
 impl Reader<'_> {
     fn bytes(&self, offset: usize, len: usize) -> Result<&[u8], Error> {
@@ -113,6 +134,42 @@ impl Reader<'_> {
             .map(|b| u32::from_le_bytes(*b))
             .collect())
     }
+    /// The full name of the type of a serialized object, which is [type descriptor, data]. A type
+    /// descriptor is [assembly, full name].
+    fn type_name(&mut self, descriptor: u32) -> Result<String, Error> {
+        self.string(self.u32(descriptor as usize + 4)?, ".")
+    }
+    /// The content that the data object of a file names. A row may also have no object, or one of
+    /// another type.
+    fn content(&mut self, object: u32) -> Result<Option<Content>, Error> {
+        if object == NONE {
+            return Ok(None);
+        }
+        let descriptor = self.u32(object as usize)?;
+        let known = match self.types.get(&descriptor) {
+            Some(known) => *known,
+            None => {
+                let known = self.type_name(descriptor)? == REQUEST_OPTIONS;
+                self.types.insert(descriptor, known);
+                known
+            }
+        };
+        if !known {
+            return Ok(None);
+        }
+        // [hash, bundle name, CRC, size, settings that many rows share]
+        let data = self.u32(object as usize + 4)? as usize;
+        let hash = self.u32(data)?;
+        let (crc, bytes) = (self.u32(data + 8)?, self.u32(data + 12)?.into());
+        if hash == NONE {
+            return Ok(None);
+        }
+        let hash = self
+            .bytes(hash as usize, 16)?
+            .try_into()
+            .map_err(|_| Error::Catalog)?;
+        Ok(Some(Content { hash, crc, bytes }))
+    }
 }
 impl Catalog {
     pub fn parse(bytes: &[u8]) -> Result<Self, Error> {
@@ -122,6 +179,7 @@ impl Catalog {
         let mut r = Reader {
             bytes,
             string_budget: 64 * 1024 * 1024,
+            types: BTreeMap::new(),
         };
         if r.u32(0)? != 0x0de38942 || r.u32(4)? != 2 {
             return Err(Error::Catalog);
@@ -139,10 +197,8 @@ impl Catalog {
                 return Err(Error::Catalog);
             }
             if object != NONE {
-                // Serialized object: [type descriptor, data]. Type: [assembly, full name].
-                let ty = r.u32(object as usize)?;
-                let type_name = r.string(r.u32(ty as usize + 4)?, ".")?;
-                if type_name == "System.String" {
+                let descriptor = r.u32(object as usize)?;
+                if r.type_name(descriptor)? == "System.String" {
                     let data = r.u32(object as usize + 4)?;
                     let name = r.string(r.u32(data as usize)?, "/")?;
                     if name.is_empty() {
@@ -172,13 +228,17 @@ impl Catalog {
                 return Err(Error::Catalog);
             }
             pending.extend(dependencies.iter().copied());
-            let location = Location {
+            let mut location = Location {
                 id,
                 primary_key: r.string(r.u32(offset)?, "/")?,
                 internal_id: r.string(r.u32(offset + 4)?, "/")?,
                 provider_id: r.string(r.u32(offset + 8)?, ".")?,
                 dependencies,
+                content: None,
             };
+            if location.file_provider().is_some() {
+                location.content = r.content(r.u32(offset + 20)?)?;
+            }
             locations.insert(id, location);
         }
         if locations.is_empty() {

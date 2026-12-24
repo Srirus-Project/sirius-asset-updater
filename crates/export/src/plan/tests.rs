@@ -14,6 +14,7 @@ fn location(id: u32, provider: &str, path: &str, dependencies: &[u32]) -> Locati
         internal_id: format!("{{Fwk.Resource.RemoteAssetDir}}/{path}"),
         provider_id: provider.into(),
         dependencies: dependencies.into(),
+        content: None,
     }
 }
 

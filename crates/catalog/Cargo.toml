@@ -12,13 +12,13 @@ publish.workspace = true
 sirius-asset-core.workspace = true
 sirius-asset-files.workspace = true
 chrono.workspace = true
+hex.workspace = true
 serde.workspace = true
 sonic-rs.workspace = true
 tokio = { workspace = true, features = ["fs", "io-util"] }
 
 [dev-dependencies]
 sirius-asset-testkit.workspace = true
-hex.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "rt"] }

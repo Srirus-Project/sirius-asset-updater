@@ -1,15 +1,22 @@
 //! The remote files behind a catalog, by provider and with safe paths.
-use crate::Catalog;
+use crate::{Catalog, Content};
 use serde::Serialize;
 use sirius_asset_core::{provider::Provider, Error};
 use sirius_asset_files::path::is_bundle_path;
 use std::collections::BTreeMap;
+
+/// Loads an asset out of the bundles its location depends on.
+const ASSET_PROVIDER: &str =
+    "UnityEngine.ResourceManagement.ResourceProviders.BundledAssetProvider";
 
 #[derive(Debug, Serialize)]
 pub struct Asset {
     pub relative_path: String,
     pub provider: Provider,
     pub locations: Vec<u32>,
+    /// What the catalog says about the file, if that identifies its content.
+    #[serde(skip)]
+    pub content: Option<Content>,
 }
 #[derive(Debug, Serialize)]
 pub struct Plan {
@@ -31,17 +38,12 @@ impl Catalog {
         let prefix = format!("{remote_dir}/");
         let placeholder = placeholder.map(|p| format!("{p}/"));
         for location in &self.locations {
-            let provider = match location.provider_id.as_str() {
-                "Fwk.Crypt.AssetBundleCryptProvider" => Provider::EncryptedBundle,
-                "UnityEngine.ResourceManagement.ResourceProviders.AssetBundleProvider" => {
-                    Provider::UnityBundle
+            let Some(provider) = location.file_provider() else {
+                if location.provider_id != ASSET_PROVIDER {
+                    return Err(Error::Provider);
                 }
-                "CriWare.Assets.CriResourceProvider" => Provider::Cri,
-                "UnityEngine.ResourceManagement.ResourceProviders.BundledAssetProvider" => {
-                    logical_locations += 1;
-                    continue;
-                }
-                _ => return Err(Error::Provider),
+                logical_locations += 1;
+                continue;
             };
             let id = &location.internal_id;
             let path = if let Some(relative) = id.strip_prefix("{Fwk.Resource.RemoteAssetDir}/") {
@@ -67,9 +69,14 @@ impl Catalog {
             if !is_bundle_path(path) {
                 return Err(Error::AssetPath);
             }
+            let content = location.content.filter(|content| content.identifies(path));
             if let Some(existing) = assets.get_mut(path) {
                 if existing.provider != provider {
                     return Err(Error::Provider);
+                }
+                // Rows that do not agree about a file identify nothing.
+                if existing.content != content {
+                    existing.content = None;
                 }
                 existing.locations.push(location.id);
             } else {
@@ -79,6 +86,7 @@ impl Catalog {
                         relative_path: path.to_owned(),
                         provider,
                         locations: vec![location.id],
+                        content,
                     },
                 );
             }
