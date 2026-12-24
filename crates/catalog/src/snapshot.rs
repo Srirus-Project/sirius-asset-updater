@@ -11,7 +11,7 @@ use sirius_asset_core::{region::Region, Error};
 pub const CATALOG_LOCALES: &[&str] = &["en", "zh-Hant", "zh-Hans", "ko"];
 /// The only absolute remote-bundle host a Global catalog may name. The client replaces it with
 /// its CDN root; any other absolute URL is rejected.
-pub const GLOBAL_REMOTE_PLACEHOLDER: &str = "https://dummy.net";
+pub(crate) const GLOBAL_REMOTE_PLACEHOLDER: &str = "https://dummy.net";
 /// CDN authorization for one configured root.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]

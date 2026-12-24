@@ -5,10 +5,11 @@ use crate::{
     export::{
         err,
         unity::{dependency_files, merge_playable, Bundle, Object, PlayableObject},
-        ExportConfig, ResourceReport,
+        ExportConfig,
     },
     Error,
 };
+use sirius_asset_journal::report::ResourceReport;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,

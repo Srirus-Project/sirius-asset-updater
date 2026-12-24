@@ -3,9 +3,9 @@ use super::Run;
 use crate::{
     jobs::Progress,
     storage::{self, Publication, ReleaseInfo, UploadProgress},
-    verify::Verification,
     Error,
 };
+use sirius_asset_catalog::verify::Verification;
 use std::{path::Path, time::Duration};
 use tokio::sync::watch;
 

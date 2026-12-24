@@ -8,15 +8,13 @@ use axum::{
 };
 use ipnet::IpNet;
 use serde::{Deserialize, Serialize};
-use sirius_asset_logging::{Guard, Sink, DEFAULT_QUEUE_CAPACITY};
+use sirius_asset_logging::{Format, Guard, Output, Sink, DEFAULT_QUEUE_CAPACITY};
 use std::{
     io::{self, Write},
     net::{IpAddr, SocketAddr},
     sync::Arc,
     time::{Duration, Instant},
 };
-
-pub use sirius_asset_logging::{Format, Output, Rotation};
 
 fn proxy_header() -> String {
     "x-forwarded-for".into()

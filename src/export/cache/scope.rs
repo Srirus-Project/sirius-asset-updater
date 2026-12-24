@@ -2,10 +2,10 @@
 use super::{fingerprint, Budget, Cache};
 use crate::{
     export::{err, media::Strategy, ExportConfig},
-    receipt::AssetReceipt,
-    Error, Snapshot,
+    Error,
 };
 use sha2::{Digest, Sha256};
+use sirius_asset_catalog::{AssetReceipt, Snapshot};
 use std::{
     collections::BTreeMap,
     fs,

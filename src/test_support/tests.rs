@@ -1,6 +1,7 @@
 //! The testkit writes the formats of the product by itself. These tests compare the two, and run
 //! the clients of the product against the fake servers.
-use crate::{region::Region, verify, CatalogClient, Config, Receipt};
+use crate::{region::Region, CatalogClient, Config};
+use sirius_asset_catalog::{verify, Receipt};
 use sirius_asset_testkit::{
     bundle,
     catalog::{CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},

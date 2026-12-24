@@ -30,7 +30,7 @@ fn secrets_ready_requires_the_split_acb_secret_a_job_would_read() {
 
 #[test]
 fn media_retry_config_defaults_to_single_attempt_and_is_bounded() {
-    use crate::export_options::MediaRetry;
+    use crate::export::MediaRetry;
     let base = "input: in\noutput: out\ncri_key_env: KEY\nffmpeg: ffmpeg\n";
     let cfg: ExportConfig = yaml_serde::from_str(base).unwrap();
     assert_eq!(cfg.media_retry, MediaRetry::default());
@@ -80,7 +80,7 @@ fn media_retry_config_defaults_to_single_attempt_and_is_bounded() {
 
 #[test]
 fn media_backend_and_concurrency_are_checked_before_a_run() {
-    use crate::media_backend::Backend;
+    use sirius_asset_journal::options::media_backend::Backend;
     assert!(yaml_serde::from_str::<Backend>("unknown").is_err());
     assert_eq!(Backend::default(), Backend::Cli);
     let root = tempfile::tempdir().unwrap();
@@ -103,7 +103,7 @@ fn media_backend_and_concurrency_are_checked_before_a_run() {
 
 #[test]
 fn export_selection_and_format_configuration_fail_closed() {
-    use crate::export_options::{ImageExport, Selection};
+    use sirius_asset_journal::options::{ImageExport, Selection};
     let default = Selection::default();
     assert!(default.full());
     let selected: Selection = yaml_serde::from_str(

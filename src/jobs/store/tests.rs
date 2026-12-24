@@ -1,3 +1,5 @@
+use sirius_asset_catalog::verify::Verification;
+
 mod outbox;
 
 use super::*;
@@ -19,7 +21,7 @@ fn request(region: Region) -> Request {
 }
 fn completion_outcome() -> Outcome {
     Outcome {
-        verification: crate::verify::Verification {
+        verification: Verification {
             full_catalog: false,
             catalog_remote_files: 0,
             catalog_verified: true,
@@ -161,7 +163,7 @@ fn outcome_is_atomic_with_completion_and_absent_on_cancel_failure_and_retry() {
     let d = tempfile::tempdir().unwrap();
     let mut store = JobStore::open(d.path(), limits()).unwrap();
     let outcome = Outcome {
-        verification: crate::verify::Verification {
+        verification: Verification {
             full_catalog: false,
             catalog_remote_files: 0,
             catalog_verified: true,

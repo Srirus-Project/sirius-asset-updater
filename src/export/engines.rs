@@ -1,10 +1,10 @@
 //! What the engines get to see of an export: its limits and options, but never the configuration itself.
 use super::{
-    admission::Admission,
     media::{Media, Retry, Strategy},
-    ExportConfig,
+    ExportConfig, MediaRetry,
 };
-use crate::{export_options::MediaRetry, media_backend::Backend};
+use sirius_asset_admission::context::Admission;
+use sirius_asset_journal::options::media_backend::Backend;
 use std::time::Duration;
 
 impl ExportConfig {

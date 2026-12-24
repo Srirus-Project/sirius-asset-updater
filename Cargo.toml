@@ -42,7 +42,6 @@ reqsign-core.workspace = true
 base64.workspace = true
 libc.workspace = true
 tracing.workspace = true
-tracing-subscriber.workspace = true
 opendal.workspace = true
 opendal-http-transport-reqwest.workspace = true
 ipnet.workspace = true
@@ -77,6 +76,7 @@ sirius-asset-admission = { workspace = true, features = ["testing"] }
 sirius-asset-testkit.workspace = true
 reqwest.workspace = true
 tower.workspace = true
+tracing-subscriber.workspace = true
 
 [workspace]
 members = ["crates/*"]

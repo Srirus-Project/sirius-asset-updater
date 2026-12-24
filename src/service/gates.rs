@@ -1,7 +1,7 @@
 //! Limits that all running jobs of the service keep together, on top of those in the documents of
 //! each job.
 use super::config::EngineConfig;
-use crate::{media_gate::Gate, resource_budget::Budget};
+use sirius_asset_admission::{budget::Budget, gate::Gate};
 use std::sync::Arc;
 use tokio::sync::Semaphore;
 

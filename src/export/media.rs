@@ -11,7 +11,7 @@ mod retry;
 mod tests;
 mod wav;
 
-use super::admission::Admission;
+use sirius_asset_admission::context::Admission;
 use std::{path::Path, sync::atomic::AtomicUsize, time::Duration};
 
 pub(super) use backend::Strategy;

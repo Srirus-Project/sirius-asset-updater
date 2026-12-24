@@ -1,6 +1,6 @@
 //! The download directory. It is filled under a private name and becomes visible, complete with its
 //! receipt, through one rename.
-use crate::receipt::Receipt;
+use sirius_asset_catalog::Receipt;
 use sirius_asset_core::Error;
 use sirius_asset_files::staged;
 use std::path::{Path, PathBuf};

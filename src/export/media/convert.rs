@@ -4,7 +4,8 @@ use super::{
     backend::{Encoding, Strategy},
     pcm_identity, FfmpegError, Media,
 };
-use crate::{stage_limits::Stage, Error};
+use crate::Error;
+use sirius_asset_admission::stages::Stage;
 use sirius_asset_core::log;
 use std::{
     fs,

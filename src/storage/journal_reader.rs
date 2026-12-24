@@ -1,9 +1,7 @@
 //! Reads what the layout planner needs from an export directory: the journal and the cue files.
-use crate::{
-    export::ResourceReport,
-    stable_layout::{plan_resources, Options, Plan},
-    Error,
-};
+use crate::Error;
+use sirius_asset_journal::report::ResourceReport;
+use sirius_asset_layout::{plan_resources, Options, Plan};
 use sonic_rs::{JsonContainerTrait, JsonValueTrait};
 use std::{io::BufRead, path::Path};
 

@@ -1,9 +1,11 @@
 //! Verified copy of the stored source bundle.
 use crate::{
-    export::{err, ExportConfig, OutputRecord, ResourceReport},
+    export::{err, ExportConfig},
     Error,
 };
 use sha2::{Digest, Sha256};
+use sirius_asset_catalog::AssetReceipt;
+use sirius_asset_journal::report::{OutputRecord, ResourceReport};
 use std::{fs, io::Write, path::Path};
 
 impl ExportConfig {
@@ -11,8 +13,8 @@ impl ExportConfig {
         &self,
         source: &Path,
         root: &Path,
-        asset: &crate::receipt::AssetReceipt,
-        raw: &crate::raw_bundles::Config,
+        asset: &AssetReceipt,
+        raw: &sirius_asset_journal::raw_bundles::Config,
         report: &mut ResourceReport,
     ) -> Result<(), Error> {
         use std::io::Read;
@@ -52,7 +54,7 @@ impl ExportConfig {
         }
         report.outputs.push(OutputRecord {
             path: relative,
-            kind: crate::raw_bundles::KIND.into(),
+            kind: sirius_asset_journal::raw_bundles::KIND.into(),
             bytes,
             sha256,
             object: None,

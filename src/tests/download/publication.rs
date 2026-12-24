@@ -1,16 +1,13 @@
 //! Snapshot, catalog and receipt: what is published, and what never is.
 use super::upstream::{enable_assets, serve};
-use crate::{
-    region,
-    test_support::{
-        catalog::{catalog, labeled_catalog, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
-        publication,
-    },
-    tests::config,
-    verify, Error, Receipt, SnapshotResponse,
-};
+use crate::{region, tests::config, Error};
 use axum::http::StatusCode;
 use sha2::{Digest, Sha256};
+use sirius_asset_catalog::{verify, Receipt, SnapshotResponse};
+use sirius_asset_testkit::{
+    catalog::{catalog, labeled_catalog, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
+    publication,
+};
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -47,7 +44,7 @@ fn contents(directory: &Path) -> (BTreeMap<PathBuf, Vec<u8>>, sonic_rs::Value) {
     (files, sonic_rs::from_str(&text).unwrap())
 }
 
-/// Other layers start from `test_support::publication` instead of this client, so the two must
+/// Other layers start from the `publication` of the testkit instead of this client, so the two must
 /// agree on every file and every receipt field.
 #[tokio::test]
 async fn generated_publications_equal_the_ones_this_client_writes() {
@@ -198,7 +195,9 @@ async fn catalog_only_publication_is_structurally_valid_and_offline_verifiable()
         let (client, _, server) = serve(cfg, StatusCode::OK, bytes, Duration::ZERO).await;
         let result = client.fetch().await;
         if good {
-            let report = crate::verify::verify(&result.unwrap()).await.unwrap();
+            let report = sirius_asset_catalog::verify::verify(&result.unwrap())
+                .await
+                .unwrap();
             assert_eq!(report.asset_files_verified, 0);
             assert_eq!(report.planned_remote_files, 1);
         } else {

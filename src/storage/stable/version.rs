@@ -1,12 +1,12 @@
 //! `_sirius/version.json`: the publication that last completed.
 use super::publish::Context;
 use crate::{
-    export_verify,
     region::Region,
     storage::{config::ReleaseInfo, target::StableCounts},
     Error,
 };
 use serde::Serialize;
+use sirius_asset_journal::verify;
 
 pub(super) const PATH: &str = "_sirius/version.json";
 
@@ -31,7 +31,7 @@ struct StableVersion<'a> {
     #[serde(skip_serializing_if = "is_zero")]
     carried_forward: usize,
     completed_at: String,
-    verification: &'a export_verify::Report,
+    verification: &'a verify::Report,
 }
 fn is_zero(n: &usize) -> bool {
     *n == 0

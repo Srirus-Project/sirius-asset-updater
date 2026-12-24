@@ -28,7 +28,7 @@ use std::path::PathBuf;
 #[serde(deny_unknown_fields)]
 pub struct Command {
     #[serde(default)]
-    pub logging: Option<crate::application_log::Config>,
+    pub logging: Option<sirius_asset_logging::Config>,
     pub input: PathBuf,
     pub region: Region,
     pub storage: Config,

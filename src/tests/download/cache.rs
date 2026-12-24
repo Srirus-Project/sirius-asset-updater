@@ -1,19 +1,16 @@
 //! The download cache: identity, reuse, repair and its writer lock.
 use super::upstream::{enable_assets, serve};
-use crate::{
-    cache,
-    test_support::{
-        catalog::{catalog_fixture, CRI_PROVIDER, CRYPT_PROVIDER},
-        fixtures,
-    },
-    tests::config,
-    Error, Receipt, SnapshotResponse,
-};
+use crate::{cache, tests::config, Error};
 use axum::http::StatusCode;
 use chrono::Utc;
 use sha2::{Digest, Sha256};
+use sirius_asset_catalog::{Receipt, SnapshotResponse};
 use sirius_asset_core::provider::Provider;
 use sirius_asset_files::digest;
+use sirius_asset_testkit::{
+    catalog::{catalog_fixture, CRI_PROVIDER, CRYPT_PROVIDER},
+    fixtures,
+};
 use std::time::Duration;
 
 #[tokio::test]

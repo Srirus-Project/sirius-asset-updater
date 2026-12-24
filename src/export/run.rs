@@ -1,7 +1,9 @@
 //! One export run: input checks, resource plan, worker pool, journal and summary.
-use super::{cache, err, recorder::write_json, ExportConfig, ExportSummary, ResourceReport};
-use crate::{Error, Receipt};
+use super::{cache, err, recorder::write_json, ExportConfig};
+use crate::Error;
+use sirius_asset_catalog::{Catalog, Receipt};
 use sirius_asset_core::{cancel::cancelled, log, provider::Provider};
+use sirius_asset_journal::{report::ResourceReport, summary::ExportSummary};
 use std::{
     collections::BTreeMap,
     fs,
@@ -45,7 +47,7 @@ impl ExportConfig {
         };
         let input = fs::canonicalize(&self.input).map_err(err)?;
         let verified = tokio::select! {
-            result = crate::verify::verify(&input) => result?,
+            result = sirius_asset_catalog::verify::verify(&input) => result?,
             _ = cancelled(&mut stop) => return Err(Error::Cancelled),
         };
         if verified.asset_files_verified != verified.planned_remote_files
@@ -90,9 +92,7 @@ impl ExportConfig {
         receipt: Receipt,
         key: u64,
     ) -> Result<ExportSummary, Error> {
-        let catalog = crate::catalog::Catalog::parse(
-            &fs::read(input.join("catalog_main.bin")).map_err(err)?,
-        )?;
+        let catalog = Catalog::parse(&fs::read(input.join("catalog_main.bin")).map_err(err)?)?;
         let (remote, placeholder) = receipt.remote()?;
         let plan = catalog.plan_with(&remote, placeholder.as_deref())?;
         let by_id: BTreeMap<_, _> = plan

@@ -1,9 +1,7 @@
 //! Documents that belong to several layers at once: shipped examples and the legacy region alias.
-use crate::{
-    export, region, service, storage, CdnAuth, CdnAuthorization, Config, Error, Receipt,
-    SnapshotResponse,
-};
+use crate::{export, region, service, storage, CdnAuth, Config, Error};
 use chrono::Utc;
+use sirius_asset_catalog::{CdnAuthorization, Receipt, SnapshotResponse};
 
 #[test]
 fn legacy_tw_inputs_and_snapshots_are_read_as_hk_and_never_emitted() {

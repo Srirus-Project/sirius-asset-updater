@@ -1,11 +1,8 @@
 //! Raw bundle export from a verified download.
-use crate::{
-    region,
-    test_support::{
-        catalog::{CRI_PROVIDER, UNITY_PROVIDER},
-        publication,
-    },
-    Error,
+use crate::{region, Error};
+use sirius_asset_testkit::{
+    catalog::{CRI_PROVIDER, UNITY_PROVIDER},
+    publication,
 };
 
 #[tokio::test]
@@ -41,7 +38,7 @@ async fn raw_bundles_run_from_verified_download_with_filtered_scope_and_incremen
             std::fs::read(output.join("00000/raw/keep.bundle")).unwrap(),
             b"UnityFS\0synthetic-opaque-bundle"
         );
-        crate::export_verify::verify(&output, region::Region::Jp)
+        sirius_asset_journal::verify::verify(&output, region::Region::Jp)
             .await
             .unwrap();
     }

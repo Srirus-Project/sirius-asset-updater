@@ -1,27 +1,28 @@
 use super::*;
 use crate::export::tests::config;
+use sirius_asset_journal::options::media_backend::Backend;
 
 #[test]
 #[ignore = "requires SIRIUS_TEST_FFMPEG for video format and independent decode checks"]
 fn video_formats_preserve_source_and_validate_mp4_frames_and_audio() {
-    check_video_backend(crate::media_backend::Backend::Cli);
+    check_video_backend(Backend::Cli);
 }
 
 #[test]
 #[ignore = "requires SIRIUS_TEST_FFMPEG for actual backend encoding and independent verification"]
 fn auto_video_formats_preserve_source_and_validate_mp4_frames_and_audio() {
-    check_video_backend(crate::media_backend::Backend::Auto);
+    check_video_backend(Backend::Auto);
 }
 
 #[cfg(feature = "media-ffi")]
 #[test]
 #[ignore = "requires SIRIUS_TEST_FFMPEG for actual FFI export integration"]
 fn ffi_video_formats_preserve_source_and_validate_mp4_frames_and_audio() {
-    check_video_backend(crate::media_backend::Backend::Ffi);
+    check_video_backend(Backend::Ffi);
 }
 
-fn check_video_backend(backend: crate::media_backend::Backend) {
-    use crate::export_options::VideoExport;
+fn check_video_backend(backend: Backend) {
+    use sirius_asset_journal::options::VideoExport;
     let directory = tempfile::tempdir().unwrap();
     let mut cfg = config(directory.path());
     cfg.stage_limits.video_encode = Some(1);
@@ -117,7 +118,7 @@ fn check_video_backend(backend: crate::media_backend::Backend) {
         .media_counters
         .fallbacks
         .load(std::sync::atomic::Ordering::Relaxed);
-    if backend == crate::media_backend::Backend::Cli {
+    if backend == Backend::Cli {
         assert_eq!((ffi, fallback), (0, 0));
     } else if cfg!(feature = "media-ffi") {
         assert!(ffi > 0);

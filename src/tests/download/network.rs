@@ -1,14 +1,14 @@
 //! Retry counts, deadlines, the service-wide download gate and the CDN's HTTP policy.
 use super::upstream::{enable_assets, serve};
 use crate::{
-    test_support::{
-        catalog::{catalog, catalog_fixture, CRI_PROVIDER},
-        fixtures,
-    },
     tests::{config, listener::listener_tls_config},
     CatalogClient, Error,
 };
 use axum::{http::StatusCode, routing::get, Router};
+use sirius_asset_testkit::{
+    catalog::{catalog, catalog_fixture, CRI_PROVIDER},
+    fixtures,
+};
 use std::{sync::Arc, time::Duration};
 
 #[tokio::test]

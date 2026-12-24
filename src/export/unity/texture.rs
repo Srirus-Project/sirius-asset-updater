@@ -5,9 +5,9 @@ use crate::{
         err,
         image::{Picture, RowOrder},
     },
-    read_policy::{class_id, Kind},
     Error,
 };
+use sirius_asset_journal::options::read_kinds::{class_id, Kind};
 use unity_rs_core::{
     sprite::SpriteReadLimits,
     texture::TextureReadLimits,

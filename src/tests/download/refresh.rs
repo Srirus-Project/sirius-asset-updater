@@ -1,11 +1,9 @@
 //! Snapshot refresh and probe: token scopes, maintenance and bounded retries.
 use super::upstream::{enable_assets, enable_refresh, serve};
-use crate::{
-    test_support::catalog::{catalog, catalog_fixture, CRI_PROVIDER},
-    tests::config,
-    Error, SnapshotResponse,
-};
+use crate::{tests::config, Error};
 use axum::http::StatusCode;
+use sirius_asset_catalog::SnapshotResponse;
+use sirius_asset_testkit::catalog::{catalog, catalog_fixture, CRI_PROVIDER};
 use std::time::Duration;
 
 #[tokio::test]

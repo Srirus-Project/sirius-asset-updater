@@ -1,7 +1,10 @@
 //! One resource: byte budgets, staging directory, engine dispatch and atomic publication.
-use super::{err, ExportConfig, ResourceReport};
+use super::{err, ExportConfig};
 use crate::Error;
+use sirius_asset_admission::budget::Budget;
+use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::provider::Provider;
+use sirius_asset_journal::report::ResourceReport;
 use std::{fs, path::Path};
 
 impl ExportConfig {
@@ -9,7 +12,7 @@ impl ExportConfig {
         &self,
         input: &Path,
         root: &Path,
-        asset: &crate::receipt::AssetReceipt,
+        asset: &AssetReceipt,
         i: usize,
         key: u64,
         dependencies: Option<&std::collections::BTreeSet<String>>,
@@ -30,9 +33,7 @@ impl ExportConfig {
         let _local = if self.max_in_flight_bundle_bytes > 0 {
             Some(
                 self.local_resource_budget
-                    .get_or_init(|| {
-                        crate::resource_budget::Budget::new(self.max_in_flight_bundle_bytes)
-                    })
+                    .get_or_init(|| Budget::new(self.max_in_flight_bundle_bytes))
                     .acquire(weight, &self.cancel)?,
             )
         } else {

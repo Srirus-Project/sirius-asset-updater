@@ -5,8 +5,9 @@ use crate::{
     network,
     region::{Platform, Region},
     tests::{config, global_config},
-    CdnAuth, CdnAuthorization, Error, CATALOG_LOCALES,
+    CdnAuth, Error,
 };
+use sirius_asset_catalog::{CdnAuthorization, CATALOG_LOCALES};
 use std::{collections::BTreeMap, time::Duration};
 
 #[test]

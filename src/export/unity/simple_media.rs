@@ -1,6 +1,7 @@
 //! Encoded audio and video payloads stored in Unity objects.
 use super::Object;
-use crate::{export::err, read_policy::class_id, Error};
+use crate::{export::err, Error};
+use sirius_asset_journal::options::read_kinds::class_id;
 use unity_rs_core::simple_assets::SimpleAssetReadLimits;
 
 /// Payload, safe file suffix and output kind of an AudioClip, VideoClip or MovieTexture.

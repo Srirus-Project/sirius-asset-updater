@@ -2,9 +2,12 @@
 use super::upstream::{enable_assets, serve_global};
 use crate::{
     region,
-    test_support::catalog::{catalog_fixture, global_catalog, CRI_PROVIDER, CRYPT_PROVIDER},
     tests::{global_config, GLOBAL_BASE_HASH},
-    Error, Receipt,
+    Error,
+};
+use sirius_asset_catalog::Receipt;
+use sirius_asset_testkit::catalog::{
+    catalog_fixture, global_catalog, CRI_PROVIDER, CRYPT_PROVIDER,
 };
 
 const GLOBAL_LOCALE_HASH: &str = "fedcba9876543210fedcba9876543210";
@@ -61,7 +64,7 @@ async fn global_locale_profile_downloads_the_localized_catalog_and_pins_its_hash
         ]
     );
     assert_eq!(
-        crate::verify::verify(&path)
+        sirius_asset_catalog::verify::verify(&path)
             .await
             .unwrap()
             .asset_files_verified,
@@ -71,7 +74,7 @@ async fn global_locale_profile_downloads_the_localized_catalog_and_pins_its_hash
     let mut value = receipt;
     value.catalog_locale = Some("en".into());
     std::fs::write(path.join("receipt.json"), sonic_rs::to_vec(&value).unwrap()).unwrap();
-    assert!(crate::verify::verify(&path).await.is_err());
+    assert!(sirius_asset_catalog::verify::verify(&path).await.is_err());
     task.abort();
 }
 

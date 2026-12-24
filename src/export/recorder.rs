@@ -1,8 +1,9 @@
 //! Verifies a written output file and records it; JSON writers for output files.
-use super::{err, ExportConfig, OutputRecord, ResourceReport};
+use super::{err, ExportConfig};
 use crate::Error;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
+use sirius_asset_journal::report::{OutputRecord, ResourceReport};
 use sonic_rs::JsonContainerTrait;
 use std::{fs, io::Cursor, path::Path};
 

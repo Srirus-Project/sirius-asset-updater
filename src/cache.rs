@@ -196,8 +196,8 @@ pub(crate) fn lock(root: &Path) -> Result<Guard, Error> {
 #[cfg(all(test, unix))]
 mod guard_tests {
     use super::*;
-    use crate::test_support::child;
     use sirius_asset_files::digest;
+    use sirius_asset_testkit::child;
 
     #[test]
     fn download_cache_recovers_after_process_kill() {

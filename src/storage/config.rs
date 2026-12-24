@@ -3,9 +3,10 @@ use super::{
     backend::{validate_backend, Backend, PublicReadPolicy},
     template::region_template,
 };
-use crate::{region::Region, stable_layout::Options, Error};
+use crate::{region::Region, Error};
 use serde::{Deserialize, Serialize};
 use sirius_asset_files::path::is_storage_name;
+use sirius_asset_layout::Options;
 use std::{collections::HashSet, sync::Arc};
 
 #[derive(Clone, Deserialize)]
@@ -72,7 +73,7 @@ pub enum Layout {
         lowercase: bool,
         #[serde(default)]
         prune: bool,
-        /// Partial publication (see `stable_layout::Options::max_failed_resources`).
+        /// Partial publication (see `Options::max_failed_resources`).
         #[serde(default)]
         max_failed_resources: usize,
     },

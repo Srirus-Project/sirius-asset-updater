@@ -1,8 +1,7 @@
 //! Fake Game API and CDN on one loopback listener, in the JP and the Global layout.
 use crate::{
-    test_support::fixtures,
     tests::{global_snapshot, snapshot, GLOBAL_BASE_HASH},
-    AssetConfig, CatalogClient, CdnAuth, CdnAuthorization, Config, DecryptConfig, SnapshotResponse,
+    AssetConfig, CatalogClient, CdnAuth, Config, DecryptConfig,
 };
 use axum::{
     extract::State,
@@ -12,6 +11,8 @@ use axum::{
     Router,
 };
 use chrono::Utc;
+use sirius_asset_catalog::{CdnAuthorization, SnapshotResponse};
+use sirius_asset_testkit::fixtures;
 use std::{
     collections::BTreeMap,
     sync::{Arc, Mutex},

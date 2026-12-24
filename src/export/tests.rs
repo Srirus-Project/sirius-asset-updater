@@ -25,7 +25,7 @@ pub(super) fn config(root: &Path) -> ExportConfig {
         split_acb_xor_env: None,
         concurrency: 1,
         cpu: Default::default(),
-        detected_cpus: crate::cpu_policy::available_cpus(),
+        detected_cpus: sirius_asset_admission::cpu_policy::available_cpus(),
         cpu_gate: Default::default(),
         service_cpu_gate: None,
         stage_limits: Default::default(),
@@ -49,7 +49,7 @@ pub(super) fn single_permit_config(root: &Path) -> ExportConfig {
     let mut cfg = config(root);
     cfg.detected_cpus = 1;
     cfg.cpu.limit_stages = true;
-    cfg.stage_limits = super::admission::tests::single_stages();
+    cfg.stage_limits = sirius_asset_admission::testing::single_stages();
     cfg.media_concurrency = 1;
     cfg.set_service_cpu_gate(Default::default(), Some(1));
     cfg.set_service_media_gate(Default::default(), 1);

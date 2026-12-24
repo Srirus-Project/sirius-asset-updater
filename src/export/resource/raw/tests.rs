@@ -1,6 +1,9 @@
 use super::*;
-use crate::export::{recorder::write_json, tests::config, ExportSummary};
+use crate::export::{recorder::write_json, tests::config};
+use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::provider::Provider;
+use sirius_asset_journal::summary::ExportSummary;
+use sirius_asset_journal::verify;
 use sirius_asset_testkit::unity::synthetic_texture;
 
 #[tokio::test]
@@ -16,7 +19,7 @@ async fn raw_bundles_publish_verified_source_bytes_alone_or_with_decoded_images(
             texture
         };
         fs::write(input.join("assets/nested/a.bundle"), &source).unwrap();
-        let asset = crate::receipt::AssetReceipt {
+        let asset = AssetReceipt {
             relative_path: "nested/a.bundle".into(),
             provider: Provider::EncryptedBundle,
             bytes: source.len() as u64,
@@ -79,7 +82,7 @@ async fn raw_bundles_publish_verified_source_bytes_alone_or_with_decoded_images(
         let mut journal = sonic_rs::to_vec(&report).unwrap();
         journal.push(b'\n');
         fs::write(out.join("resources.jsonl"), journal).unwrap();
-        let verified = crate::export_verify::verify(&out, crate::region::Region::Jp)
+        let verified = verify::verify(&out, crate::region::Region::Jp)
             .await
             .unwrap();
         assert_eq!(verified.full_export, !only);
@@ -102,20 +105,16 @@ async fn raw_bundles_publish_verified_source_bytes_alone_or_with_decoded_images(
         if only {
             summary.full_export = true;
             write_json(&out.join("summary.json"), &summary).unwrap();
-            assert!(
-                crate::export_verify::verify(&out, crate::region::Region::Jp)
-                    .await
-                    .is_err()
-            );
+            assert!(verify::verify(&out, crate::region::Region::Jp)
+                .await
+                .is_err());
             summary.full_export = false;
         }
         summary.raw_bundles = None;
         write_json(&out.join("summary.json"), &summary).unwrap();
-        assert!(
-            crate::export_verify::verify(&out, crate::region::Region::Jp)
-                .await
-                .is_err()
-        );
+        assert!(verify::verify(&out, crate::region::Region::Jp)
+            .await
+            .is_err());
     }
 }
 
@@ -126,7 +125,7 @@ fn raw_bundles_fail_without_partial_publication_on_corruption_limits_and_cancell
     fs::create_dir_all(input.join("assets")).unwrap();
     let (source, _) = synthetic_texture();
     fs::write(input.join("assets/a.bundle"), &source).unwrap();
-    let mut asset = crate::receipt::AssetReceipt {
+    let mut asset = AssetReceipt {
         relative_path: "a.bundle".into(),
         provider: Provider::UnityBundle,
         bytes: source.len() as u64,

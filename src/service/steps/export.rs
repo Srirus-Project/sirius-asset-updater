@@ -1,11 +1,8 @@
 //! Runs the exporter with the limits of the service and judges its summary.
 use super::Run;
-use crate::{
-    export::{ExportConfig, ExportSummary},
-    jobs::Progress,
-    Error,
-};
+use crate::{export::ExportConfig, jobs::Progress, Error};
 use sirius_asset_core::log;
+use sirius_asset_journal::summary::ExportSummary;
 use std::{
     path::{Path, PathBuf},
     time::Duration,

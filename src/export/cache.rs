@@ -3,11 +3,12 @@ mod eviction;
 mod scope;
 mod store;
 
-use super::{err, ResourceReport};
+use super::err;
 use crate::Error;
 use eviction::Budget;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
+use sirius_asset_journal::report::ResourceReport;
 use std::{
     path::{Path, PathBuf},
     sync::{

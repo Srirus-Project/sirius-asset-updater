@@ -1,7 +1,8 @@
 //! Library tests, one module per layer. This file keeps the configuration and snapshot fixtures
-//! that several layers share; synthetic data without crate types is in `test_support`.
-use crate::{region, CatalogLayout, CdnAuth, CdnAuthorization, Config, Snapshot, SnapshotResponse};
+//! that several layers share; synthetic data without crate types comes from the testkit.
+use crate::{region, CdnAuth, Config};
 use chrono::Utc;
+use sirius_asset_catalog::{CatalogLayout, CdnAuthorization, Snapshot, SnapshotResponse};
 use std::{collections::BTreeMap, path::PathBuf};
 
 mod access_log;

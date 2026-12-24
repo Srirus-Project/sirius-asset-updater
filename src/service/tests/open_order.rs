@@ -174,9 +174,9 @@ fn faults() -> Vec<Fault> {
             |s| s.config.completion_notifications[0].region = Region::En,
         ),
         fault(Step::AccessLog, "access log path", CONFIG, |s| {
-            s.config.access_log.as_mut().unwrap().output = crate::access_log::Output::File {
+            s.config.access_log.as_mut().unwrap().output = sirius_asset_logging::Output::File {
                 path: s.root.path().join("blocked/access.log"),
-                rotation: crate::access_log::Rotation::Never,
+                rotation: sirius_asset_logging::Rotation::Never,
                 max_files: 1,
             }
         }),

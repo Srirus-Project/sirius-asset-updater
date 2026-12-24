@@ -1,6 +1,6 @@
 //! One request to the CDN: credentials, the service-wide gate, the deadline and the size limit.
 use super::{status, CatalogClient};
-use crate::snapshot::CdnAuthorization;
+use sirius_asset_catalog::CdnAuthorization;
 use sirius_asset_core::{secret, Error};
 use sirius_asset_files::{
     digest::{Digested, Meter},

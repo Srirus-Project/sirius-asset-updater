@@ -2,10 +2,6 @@
 use super::upstream::{enable_assets, serve};
 use crate::{
     proxy::ProxyConfig,
-    test_support::{
-        catalog::{catalog, catalog_fixture, CRI_PROVIDER},
-        child, fixtures,
-    },
     tests::{config, listener::listener_tls_config},
     Error,
 };
@@ -13,6 +9,10 @@ use axum::{
     http::{HeaderMap, StatusCode},
     routing::get,
     Router,
+};
+use sirius_asset_testkit::{
+    catalog::{catalog, catalog_fixture, CRI_PROVIDER},
+    child, fixtures,
 };
 use std::{
     sync::{Arc, Mutex},

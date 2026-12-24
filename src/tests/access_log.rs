@@ -3,9 +3,9 @@ use std::time::Duration;
 
 pub(super) fn access_log_config(path: std::path::PathBuf) -> crate::access_log::Config {
     crate::access_log::Config {
-        output: crate::access_log::Output::File {
+        output: sirius_asset_logging::Output::File {
             path,
-            rotation: crate::access_log::Rotation::Never,
+            rotation: sirius_asset_logging::Rotation::Never,
             max_files: 7,
         },
         trusted_proxies: vec![
@@ -147,7 +147,7 @@ async fn cancelled_access_request_is_recorded_and_text_files_append() {
     let path = root.path().join("access.log");
     std::fs::write(&path, "previous\n").unwrap();
     let mut config = access_log_config(path.clone());
-    config.format = crate::access_log::Format::Text;
+    config.format = sirius_asset_logging::Format::Text;
     let log = crate::access_log::AccessLog::new(config).unwrap();
     let entered = std::sync::Arc::new(tokio::sync::Semaphore::new(0));
     let signal = entered.clone();
@@ -252,7 +252,7 @@ async fn access_log_template_renders_escaped_lines_without_raw_paths() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("access.log");
     let mut config = access_log_config(path.clone());
-    config.format = crate::access_log::Format::Template;
+    config.format = sirius_asset_logging::Format::Template;
     config.template = Some(
         "[${time}] ${status} - ${method} ${path} ${latency} client=${client_ip} \
          peer=${peer_ip} id=${request_id} ${outcome} ${duration_ms}ms q=${queue_dropped_records}\n"

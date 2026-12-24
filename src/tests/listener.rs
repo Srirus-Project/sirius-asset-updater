@@ -1,6 +1,6 @@
 //! Plain and TLS listeners.
 use super::access_log::{access_log_config, AccessRecord};
-use crate::test_support::fixtures;
+use sirius_asset_testkit::fixtures;
 use std::time::Duration;
 
 pub(super) fn listener_tls_config(root: &std::path::Path) -> crate::server::TlsConfig {

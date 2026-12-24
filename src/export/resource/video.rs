@@ -1,6 +1,7 @@
 //! Video renditions of one muxed movie.
 use super::Failure;
-use crate::export::{err, ExportConfig, ResourceReport};
+use crate::export::{err, ExportConfig};
+use sirius_asset_journal::report::ResourceReport;
 use std::{fs, path::Path};
 
 impl ExportConfig {
@@ -11,7 +12,7 @@ impl ExportConfig {
         root: &Path,
         report: &mut ResourceReport,
     ) -> Result<(), Failure> {
-        use crate::export_options::VideoExport;
+        use sirius_asset_journal::options::VideoExport;
         if matches!(self.video, VideoExport::Mp4 | VideoExport::MkvAndMp4) {
             let mp4 = self.media().encode_mp4(movie, expected_frames)?;
             self.record(root, &mp4, "usm_mp4", report)?;

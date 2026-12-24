@@ -1,12 +1,16 @@
 use crate::{
     export::{
-        admission::tests::{Trace, CPU},
         media::{validate_wav, FfmpegError},
         tests::{config, single_permit_config},
-        ExportConfig, ResourceReport,
+        ExportConfig,
     },
     Error,
 };
+use sirius_asset_admission::{
+    gate::Gate,
+    testing::{Trace, CPU},
+};
+use sirius_asset_journal::report::ResourceReport;
 use sirius_asset_testkit::{
     acb::{bank, synthetic_acb},
     unity::{synthetic_texture, synthetic_texture_array},
@@ -69,7 +73,8 @@ fn texture_holds_the_image_stage_and_takes_cpu_for_every_step() {
 #[cfg(unix)]
 #[test]
 fn image_checks_and_movies_take_media_permits_inside_their_stage() {
-    use crate::export::{admission::tests::ATTEMPT, tests::counting_ffmpeg};
+    use crate::export::tests::counting_ffmpeg;
+    use sirius_asset_admission::testing::ATTEMPT;
     use sirius_asset_testkit::fixtures::{MOVIE, MOVIE_KEY};
     let root = tempfile::tempdir().unwrap();
     let ffmpeg = counting_ffmpeg(root.path(), "echo 8");
@@ -101,7 +106,7 @@ fn image_checks_and_movies_take_media_permits_inside_their_stage() {
 #[test]
 fn shared_cpu_admission_bounds_native_and_media_work_and_releases_local_slots() {
     let root = tempfile::tempdir().unwrap();
-    let shared = std::sync::Arc::new(crate::media_gate::Gate::default());
+    let shared = std::sync::Arc::new(Gate::default());
     let held_cancel = std::sync::atomic::AtomicBool::new(false);
     let held = shared
         .acquire(

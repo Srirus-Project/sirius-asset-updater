@@ -1,7 +1,6 @@
 //! Updates the published tree in a fixed order that leaves `version.json` for last.
 use super::{manifest, version, StablePlan};
 use crate::{
-    export_verify::{self, Object},
     region::Region,
     storage::{
         backend::storage_error, config::Config, destination::Destination, progress::Reporter,
@@ -10,6 +9,7 @@ use crate::{
     Error,
 };
 use futures_util::stream;
+use sirius_asset_journal::verify::{self, Object};
 use std::{path::Path, time::Duration};
 use tokio::sync::watch;
 
@@ -20,7 +20,7 @@ pub(in crate::storage) struct Context<'a> {
     pub(in crate::storage) input: &'a Path,
     pub(in crate::storage) region: Region,
     pub(in crate::storage) id: &'a str,
-    pub(in crate::storage) report: &'a export_verify::Report,
+    pub(in crate::storage) report: &'a verify::Report,
 }
 
 impl Config {

@@ -1,8 +1,6 @@
 //! Failure of a decoding step that a movie may answer with a second attempt.
-use crate::{
-    export::{cri::CriError, media::FfmpegError},
-    Error,
-};
+use crate::{export::media::FfmpegError, Error};
+use sirius_asset_cri::CriError;
 
 /// Keeps FFmpeg failures apart: they show whether a movie was decrypted with the wrong mask.
 #[derive(Debug)]

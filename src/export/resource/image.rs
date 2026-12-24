@@ -3,10 +3,11 @@ use crate::{
     export::{
         err,
         image::{encode, Picture},
-        ExportConfig, ResourceReport,
+        ExportConfig,
     },
     Error,
 };
+use sirius_asset_journal::report::ResourceReport;
 use std::{fs, path::Path};
 
 impl ExportConfig {

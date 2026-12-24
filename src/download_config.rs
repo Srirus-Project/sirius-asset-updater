@@ -3,7 +3,7 @@ mod assets;
 
 pub use assets::{AssetConfig, DecryptConfig};
 
-use crate::{application_log, network::Network};
+use crate::network::Network;
 use reqwest::Url;
 use serde::Deserialize;
 use sirius_asset_catalog::{CdnAccess, CdnAuthorization, Expected, CATALOG_LOCALES};
@@ -18,7 +18,7 @@ use std::{collections::BTreeMap, path::PathBuf};
 #[serde(deny_unknown_fields)]
 pub struct Config {
     #[serde(default)]
-    pub logging: Option<application_log::Config>,
+    pub logging: Option<sirius_asset_logging::Config>,
     #[serde(default)]
     pub region: Region,
     #[serde(default)]

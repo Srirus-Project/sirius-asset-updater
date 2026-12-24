@@ -1,12 +1,8 @@
 //! The resources of a catalog: batches within the byte budget, the download cache, retries and decryption.
 use super::{cdn::CdnCredentials, CatalogClient};
-use crate::{
-    cache,
-    catalog::{Asset, Catalog, Plan},
-    crypt::BundleKey,
-    download_config::AssetConfig,
-    receipt::{AssetReceipt, UpdateReceipt},
-    snapshot::{CatalogTarget, SnapshotResponse},
+use crate::{cache, crypt::BundleKey, download_config::AssetConfig};
+use sirius_asset_catalog::{
+    Asset, AssetReceipt, Catalog, CatalogTarget, Plan, SnapshotResponse, UpdateReceipt,
 };
 use sirius_asset_core::{log, provider::Provider, secret, Error};
 use sirius_asset_files::{

@@ -1,12 +1,10 @@
 //! Entry files: verified reuse and atomic storage of decoded outputs.
 use super::{digest, fingerprint, Cache};
-use crate::{
-    export::{err, ResourceReport},
-    Error,
-};
+use crate::{export::err, Error};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sirius_asset_files::path::is_cached_output_path;
+use sirius_asset_journal::report::ResourceReport;
 use std::{
     fs,
     io::{Read, Write},

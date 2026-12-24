@@ -1,7 +1,9 @@
 use super::*;
 use crate::export::{image::RowOrder, tests::config};
 use sha2::{Digest, Sha256};
+use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::provider::Provider;
+use sirius_asset_journal::options::read_kinds::Kind;
 use sirius_asset_testkit::unity::{synthetic_texture, synthetic_texture_array};
 use std::io::Cursor;
 
@@ -13,7 +15,7 @@ fn texture_arrays_export_every_mip_zero_layer_with_correct_stride_and_scope() {
         fs::create_dir_all(input.join("assets")).unwrap();
         let (file, layers, payload) = synthetic_texture_array(streamed, false, 4);
         fs::write(input.join("assets/array.assets"), &file).unwrap();
-        let asset = crate::receipt::AssetReceipt {
+        let asset = AssetReceipt {
             relative_path: "array.assets".into(),
             provider: Provider::UnityBundle,
             bytes: file.len() as u64,
@@ -115,7 +117,7 @@ fn texture_arrays_preserve_each_layer_across_image_renditions() {
     let (file, layers, _) = synthetic_texture_array(false, false, 4);
     fs::create_dir(root.path().join("assets")).unwrap();
     fs::write(root.path().join("assets/array.assets"), &file).unwrap();
-    let asset = crate::receipt::AssetReceipt {
+    let asset = AssetReceipt {
         relative_path: "array.assets".into(),
         provider: Provider::UnityBundle,
         bytes: file.len() as u64,
@@ -200,9 +202,7 @@ fn actual_texture_rendition_preserves_identity_and_rejects_aggregate_overflow() 
     let input = root.path().join("texture.assets");
     fs::write(&input, texture).unwrap();
     let mut cfg = config(root.path());
-    cfg.read_kinds
-        .classes
-        .insert(28, crate::read_policy::Kind::Image);
+    cfg.read_kinds.classes.insert(28, Kind::Image);
     cfg.detected_cpus = 1;
     cfg.cpu.limit_stages = true;
     cfg.stage_limits.image = Some(1);
@@ -252,7 +252,7 @@ fn all_image_rendition_sets_export_and_decode_with_independent_ffmpeg() {
     fs::write(&input, &texture).unwrap();
     fs::create_dir(root.path().join("assets")).unwrap();
     fs::write(root.path().join("assets/texture.assets"), &texture).unwrap();
-    let asset = crate::receipt::AssetReceipt {
+    let asset = AssetReceipt {
         relative_path: "texture.assets".into(),
         provider: Provider::UnityBundle,
         bytes: texture.len() as u64,

@@ -1,6 +1,7 @@
 //! Audio renditions of one decoded WAV file.
 use super::Failure;
-use crate::export::{err, ExportConfig, ResourceReport};
+use crate::export::{err, ExportConfig};
+use sirius_asset_journal::report::ResourceReport;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -14,7 +15,7 @@ impl ExportConfig {
         codec: &str,
         report: &mut ResourceReport,
     ) -> Result<PathBuf, Failure> {
-        use crate::export_options::AudioExport;
+        use sirius_asset_journal::options::AudioExport;
         let flac = self.audio.contains(AudioExport::Flac);
         // At least one lossless preservation representation always remains.
         let keep_wav = self.audio.contains(AudioExport::Wav) || !flac;

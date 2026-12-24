@@ -2,6 +2,7 @@
 use crate::region::Region;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use sirius_asset_catalog::verify::Verification;
 
 #[derive(Debug, thiserror::Error)]
 pub enum JobError {
@@ -62,7 +63,7 @@ pub struct Progress {
 /// Present only after the complete configured pipeline succeeds.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Outcome {
-    pub verification: crate::verify::Verification,
+    pub verification: Verification,
     pub export: Option<ExportOutcome>,
     pub publication_id: Option<String>,
 }

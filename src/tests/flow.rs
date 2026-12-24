@@ -3,11 +3,9 @@ use super::{
     download::upstream::{enable_assets, serve_global},
     global_config, GLOBAL_BASE_HASH,
 };
-use crate::{
-    region,
-    test_support::catalog::{catalog_fixture, global_catalog, UNITY_PROVIDER},
-    CatalogLayout, Receipt,
-};
+use crate::region;
+use sirius_asset_catalog::{CatalogLayout, Receipt};
+use sirius_asset_testkit::catalog::{catalog_fixture, global_catalog, UNITY_PROVIDER};
 
 #[tokio::test]
 async fn global_bundle_names_with_path_punctuation_download_verify_and_export() {
@@ -42,7 +40,7 @@ async fn global_bundle_names_with_path_punctuation_download_verify_and_export() 
         b"UnityFS\0stamp"
     );
     assert!(cdn.seen.lock().unwrap().iter().any(|(p, _)| p == name));
-    let report = crate::verify::verify(&path).await.unwrap();
+    let report = sirius_asset_catalog::verify::verify(&path).await.unwrap();
     assert!(report.full_catalog);
     assert_eq!(report.asset_files_verified, 2);
     let output = root.path().join("export");
@@ -53,7 +51,7 @@ async fn global_bundle_names_with_path_punctuation_download_verify_and_export() 
     let summary = export.run().await.unwrap();
     assert!(summary.complete);
     assert_eq!(summary.catalog_files, 2);
-    crate::export_verify::verify(&output, region::Region::Hk)
+    sirius_asset_journal::verify::verify(&output, region::Region::Hk)
         .await
         .unwrap();
     task.abort();
@@ -104,7 +102,7 @@ async fn global_download_verify_and_export_are_anonymous_on_the_global_layout() 
         let text = std::fs::read_to_string(path.join("receipt.json")).unwrap();
         assert!(!text.contains("internal-fixture") && !text.contains("dummy.net"));
         // Offline verification uses the stored bundle base, not string stripping.
-        let report = crate::verify::verify(&path).await.unwrap();
+        let report = sirius_asset_catalog::verify::verify(&path).await.unwrap();
         assert_eq!(report.region, region);
         assert_eq!(report.asset_files_verified, 3);
         assert_eq!(report.decrypted_bundles, 1);
@@ -118,10 +116,14 @@ async fn global_download_verify_and_export_are_anonymous_on_the_global_layout() 
         let summary = export.run().await.unwrap();
         assert!(summary.complete);
         assert_eq!(summary.catalog_files, 3);
-        crate::export_verify::verify(&output, region).await.unwrap();
-        assert!(crate::export_verify::verify(&output, region::Region::Jp)
+        sirius_asset_journal::verify::verify(&output, region)
             .await
-            .is_err());
+            .unwrap();
+        assert!(
+            sirius_asset_journal::verify::verify(&output, region::Region::Jp)
+                .await
+                .is_err()
+        );
         // A tampered bundle base (or a JP-style reinterpretation) fails verification.
         for tamper in 0..3 {
             let mut value: Receipt = sonic_rs::from_str(&text).unwrap();
@@ -131,10 +133,13 @@ async fn global_download_verify_and_export_are_anonymous_on_the_global_layout() 
                 _ => value.catalog_layout = None,
             }
             std::fs::write(path.join("receipt.json"), sonic_rs::to_vec(&value).unwrap()).unwrap();
-            assert!(crate::verify::verify(&path).await.is_err(), "{tamper}");
+            assert!(
+                sirius_asset_catalog::verify::verify(&path).await.is_err(),
+                "{tamper}"
+            );
         }
         std::fs::write(path.join("receipt.json"), &text).unwrap();
-        assert!(crate::verify::verify(&path).await.is_ok());
+        assert!(sirius_asset_catalog::verify::verify(&path).await.is_ok());
         task.abort();
     }
 }

@@ -1,16 +1,12 @@
 //! Resource downloads: decryption, limits, retries, concurrency, cancellation and progress.
 use super::upstream::{enable_assets, serve};
-use crate::{
-    crypt::BundleKey,
-    jobs,
-    test_support::{
-        catalog::{catalog, catalog_fixture, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
-        fixtures,
-    },
-    tests::config,
-    verify, Error, Receipt, SnapshotResponse,
-};
+use crate::{crypt::BundleKey, jobs, tests::config, Error};
 use axum::http::StatusCode;
+use sirius_asset_catalog::{verify, Receipt, SnapshotResponse};
+use sirius_asset_testkit::{
+    catalog::{catalog, catalog_fixture, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
+    fixtures,
+};
 use std::{sync::Arc, time::Duration};
 
 #[test]

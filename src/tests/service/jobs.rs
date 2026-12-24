@@ -1,10 +1,8 @@
 //! Job API: authentication, idempotency, the queue limit and a real verification job.
-use crate::{
-    region,
-    test_support::{catalog::catalog, publication},
-};
+use crate::region;
 use axum::http::StatusCode;
 use sha2::{Digest, Sha256};
+use sirius_asset_testkit::{catalog::catalog, publication};
 use std::{collections::BTreeMap, time::Duration};
 
 #[tokio::test]

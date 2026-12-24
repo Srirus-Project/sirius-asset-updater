@@ -1,12 +1,14 @@
 //! Cases that cover more than one resource kind.
 use crate::export::{
-    cri::is_hca,
     image::{encode, Picture, RowOrder},
     tests::config,
-    ResourceReport,
 };
 use sha2::{Digest, Sha256};
+use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::provider::Provider;
+use sirius_asset_cri::hca::is_hca;
+use sirius_asset_journal::options::PngCompression;
+use sirius_asset_journal::report::ResourceReport;
 use sirius_asset_testkit::{
     acb::{bank, synthetic_acb},
     unity::synthetic_empty_texture,
@@ -22,7 +24,7 @@ fn empty_textures_fall_back_to_their_fields_and_non_hca_tracks_pass_through() {
     fs::create_dir_all(input.join("assets")).unwrap();
     let source = synthetic_empty_texture();
     fs::write(input.join("assets/a.bundle"), &source).unwrap();
-    let asset = crate::receipt::AssetReceipt {
+    let asset = AssetReceipt {
         relative_path: "a.bundle".into(),
         provider: Provider::EncryptedBundle,
         bytes: source.len() as u64,
@@ -72,7 +74,7 @@ fn empty_textures_fall_back_to_their_fields_and_non_hca_tracks_pass_through() {
 #[test]
 #[ignore = "requires SIRIUS_TEST_FFMPEG for independent image/audio roundtrip verification"]
 fn configurable_images_preserve_rgba_orientation_and_flac_preserves_pcm() {
-    use crate::export_options::{AudioExport, ImageExport};
+    use sirius_asset_journal::options::{AudioExport, ImageExport};
     let root = tempfile::tempdir().unwrap();
     let mut cfg = config(root.path());
     cfg.ffmpeg = std::env::var("SIRIUS_TEST_FFMPEG").unwrap().into();
@@ -80,10 +82,10 @@ fn configurable_images_preserve_rgba_orientation_and_flac_preserves_pcm() {
     for (i, format) in [
         ImageExport::default(),
         ImageExport::Png {
-            compression: crate::export_options::PngCompression::Default,
+            compression: PngCompression::Default,
         },
         ImageExport::Png {
-            compression: crate::export_options::PngCompression::Best,
+            compression: PngCompression::Best,
         },
         ImageExport::Webp {},
         ImageExport::Bmp {},

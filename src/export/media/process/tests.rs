@@ -1,5 +1,6 @@
 use super::*;
 use crate::{export::media::tests::Setup, Error};
+use sirius_asset_admission::gate::Gate;
 use std::fs;
 
 #[test]
@@ -19,7 +20,7 @@ fn service_media_gate_bounds_independent_exports_and_releases_cancelled_waiters(
     )
     .unwrap();
     fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
-    let shared = Arc::new(crate::media_gate::Gate::default());
+    let shared = Arc::new(Gate::default());
     let configs: Vec<_> = (0..2)
         .map(|_| {
             let mut cfg = Setup::new(script.clone());

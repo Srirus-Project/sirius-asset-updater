@@ -1,9 +1,7 @@
 //! Completion notices: delivery, retry and restart.
-use crate::{
-    region,
-    test_support::{catalog::catalog, publication},
-};
+use crate::region;
 use axum::http::StatusCode;
+use sirius_asset_testkit::{catalog::catalog, publication};
 use std::time::Duration;
 
 #[tokio::test]

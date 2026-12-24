@@ -1,14 +1,14 @@
 //! What a `Media` borrows, owned by a test, and the permits and errors of its commands.
 use super::{Counters, Media, Retry, Strategy};
-use crate::export::admission::tests::Limits;
+use sirius_asset_admission::testing::Limits;
 use std::{path::PathBuf, time::Duration};
 #[cfg(unix)]
 use {
     super::{backend::Encoding, FfmpegError},
-    crate::{
-        export::admission::tests::{Trace, ATTEMPT},
-        stage_limits::Stage,
-        Error,
+    crate::Error,
+    sirius_asset_admission::{
+        stages::Stage,
+        testing::{Trace, ATTEMPT},
     },
     std::{sync::atomic::Ordering, time::Instant},
 };

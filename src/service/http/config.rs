@@ -14,7 +14,7 @@ pub struct ServiceConfig {
     #[serde(default)]
     pub completion_notifications: Vec<completion::Config>,
     #[serde(default)]
-    pub logging: Option<crate::application_log::Config>,
+    pub logging: Option<sirius_asset_logging::Config>,
     pub listen: SocketAddr,
     #[serde(default)]
     pub tls: Option<crate::server::TlsConfig>,

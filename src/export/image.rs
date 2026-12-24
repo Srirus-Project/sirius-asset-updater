@@ -1,8 +1,6 @@
 //! Encodes one RGBA picture into a configured format.
-use crate::{
-    export_options::{ImageExport, PngCompression},
-    Error,
-};
+use crate::Error;
+use sirius_asset_journal::options::{ImageExport, PngCompression};
 use unity_rs_core::{
     image_export::{self as native, ImageEncodeOptions, ImageFormat, ImageRowOrder},
     texture::RgbaImage,

@@ -1,7 +1,9 @@
 use super::*;
 use crate::export::tests::config;
 use sha2::{Digest, Sha256};
+use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::provider::Provider;
+use sirius_asset_journal::options::read_kinds::Kind;
 use sirius_asset_testkit::unity::{
     synthetic_texture, synthetic_typed_object, synthetic_unity_media,
 };
@@ -23,7 +25,7 @@ fn unity_media_extracts_inline_and_dependency_payloads_with_safe_object_names() 
             fs::create_dir_all(input.join("assets")).unwrap();
             let (file, payload) = synthetic_unity_media(class, external, false, false);
             fs::write(input.join("assets/media.assets"), &file).unwrap();
-            let asset = crate::receipt::AssetReceipt {
+            let asset = AssetReceipt {
                 relative_path: "media.assets".into(),
                 provider: Provider::UnityBundle,
                 bytes: file.len() as u64,
@@ -43,7 +45,7 @@ fn unity_media_extracts_inline_and_dependency_payloads_with_safe_object_names() 
                 assert!(report.outputs.is_empty());
                 assert_eq!(fs::read_dir(&missing).unwrap().count(), 0);
                 // Raw object mode does not require its referenced media stream.
-                cfg.read_kinds.default = crate::read_policy::Kind::ObjectRaw;
+                cfg.read_kinds.default = Kind::ObjectRaw;
                 let raw = root.path().join("raw");
                 fs::create_dir(&raw).unwrap();
                 let report = cfg

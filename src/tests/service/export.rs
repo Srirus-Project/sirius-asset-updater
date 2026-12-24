@@ -1,10 +1,8 @@
 //! Export jobs through cache, verification and publication.
-use crate::{
-    region,
-    test_support::{catalog::CRI_PROVIDER, publication},
-};
+use crate::region;
 use axum::http::StatusCode;
 use sirius_asset_testkit::acb::synthetic_acb;
+use sirius_asset_testkit::{catalog::CRI_PROVIDER, publication};
 use std::{collections::BTreeMap, time::Duration};
 
 #[tokio::test]
@@ -159,7 +157,7 @@ async fn check_job_service_media_backend(ffi: bool) {
             .join("jobs/jp")
             .join(&job.id)
             .join("exports");
-        let summary: crate::export::ExportSummary =
+        let summary: sirius_asset_journal::summary::ExportSummary =
             sonic_rs::from_slice(&std::fs::read(output.join("summary.json")).unwrap()).unwrap();
         assert!(summary.complete && summary.full_catalog && summary.full_export);
         assert_eq!(summary.cache_hits, expected_hits);

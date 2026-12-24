@@ -2,12 +2,10 @@
 use super::{cdn::CdnCredentials, CatalogClient};
 use crate::{
     cache,
-    catalog::Catalog,
     publication::{check_output, Publication},
-    receipt::Receipt,
-    snapshot::{CatalogTarget, SnapshotResponse},
 };
 use chrono::Utc;
+use sirius_asset_catalog::{Catalog, CatalogTarget, Receipt, SnapshotResponse};
 use sirius_asset_core::{log, Error};
 use std::path::{Path, PathBuf};
 

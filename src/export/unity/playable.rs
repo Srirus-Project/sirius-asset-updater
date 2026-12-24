@@ -1,11 +1,9 @@
 //! Merges the MonoBehaviours of a `.playable` container into one timeline JSON.
 use super::Object;
-use crate::{
-    export::{err, ObjectIdentity},
-    read_policy::class_id,
-    Error,
-};
+use crate::{export::err, Error};
 use serde::Serialize;
+use sirius_asset_journal::options::read_kinds::class_id;
+use sirius_asset_journal::report::ObjectIdentity;
 
 pub(in crate::export) struct PlayableObject {
     name: String,

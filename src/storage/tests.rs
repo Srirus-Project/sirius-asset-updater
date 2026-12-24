@@ -38,14 +38,14 @@ fn config(provider: Provider) -> Config {
     }
 }
 fn fixture() -> tempfile::TempDir {
-    crate::export_verify::tests::fixture()
+    sirius_asset_testkit::export_tree::fixture()
 }
 fn large_source() -> tempfile::TempDir {
     let root = fixture();
     let data = vec![0x5a; 9 * 1024 * 1024];
     std::fs::write(root.path().join("00000/payload.bin"), &data).unwrap();
     let path = root.path().join("resources.jsonl");
-    let mut report: crate::export::ResourceReport =
+    let mut report: sirius_asset_journal::report::ResourceReport =
         sonic_rs::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     report.outputs[0].bytes = data.len() as u64;
     report.outputs[0].sha256 = hex::encode(Sha256::digest(&data));
@@ -53,7 +53,7 @@ fn large_source() -> tempfile::TempDir {
     bytes.push(b'\n');
     std::fs::write(path, bytes).unwrap();
     let path = root.path().join("summary.json");
-    let mut summary: crate::export::ExportSummary =
+    let mut summary: sirius_asset_journal::summary::ExportSummary =
         sonic_rs::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     summary.output_bytes = data.len() as u64;
     std::fs::write(path, sonic_rs::to_vec(&summary).unwrap()).unwrap();
@@ -62,7 +62,7 @@ fn large_source() -> tempfile::TempDir {
 fn fixture_region(region: Region) -> tempfile::TempDir {
     let source = fixture();
     let file = source.path().join("summary.json");
-    let mut summary: crate::export::ExportSummary =
+    let mut summary: sirius_asset_journal::summary::ExportSummary =
         sonic_rs::from_slice(&std::fs::read(&file).unwrap()).unwrap();
     summary.region = region;
     summary.platform = region.default_platform().name().into();

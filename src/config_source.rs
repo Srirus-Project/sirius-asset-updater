@@ -7,12 +7,10 @@
 //! S3 access reuses the storage validation, credential-file, STS and transport code, so the same
 //! verified-TLS, no-proxy, no-redirect policy applies. Errors are static and never contain the
 //! URI, endpoint, key, credential names or credential values.
-use crate::{
-    config_env::{self, Document},
-    storage, Error,
-};
+use crate::{storage, Error};
 use opendal::{services, Operator};
 use serde::Deserialize;
+use sirius_asset_config::Document;
 use std::{
     path::{Component, PathBuf},
     time::Duration,
@@ -120,7 +118,7 @@ pub(crate) fn locate(vars: &[(String, String)]) -> Result<Location, Error> {
     }
     let (scheme, key) = parse_uri(uri)?;
     let mut root = yaml_serde::Value::Mapping(yaml_serde::Mapping::new());
-    config_env::apply(&mut root, Document::ConfigSource, vars)?;
+    sirius_asset_config::apply(&mut root, Document::ConfigSource, vars)?;
     let source: Source = yaml_serde::from_value(root).map_err(|_| Error::Config)?;
     if !(1..=300).contains(&source.timeout_seconds) {
         return Err(Error::Config);
@@ -246,7 +244,7 @@ fn source_error(error: opendal::Error) -> Error {
 /// Read the download configuration text from the location this process's environment selects.
 /// Local files keep their existing semantics; remote objects are bounded and time-limited.
 pub async fn read_download_config() -> Result<String, Error> {
-    read_with(&config_env::process_vars()).await
+    read_with(&sirius_asset_config::process_vars()).await
 }
 pub(crate) async fn read_with(vars: &[(String, String)]) -> Result<String, Error> {
     match locate(vars)? {
@@ -255,12 +253,12 @@ pub(crate) async fn read_with(vars: &[(String, String)]) -> Result<String, Error
     }
 }
 /// Read and decode the download configuration, applying `SIRIUS_ASSET__` overrides after the
-/// fetch exactly as for a local file (the binary does the same via `config_env::from_str`).
+/// fetch exactly as for a local file (the binary does the same via `sirius_asset_config::from_str`).
 #[cfg(test)]
 pub(crate) async fn load_with<T: serde::de::DeserializeOwned>(
     vars: &[(String, String)],
 ) -> Result<T, Error> {
-    config_env::from_str_with(&read_with(vars).await?, Document::Download, vars)
+    sirius_asset_config::from_str_with(&read_with(vars).await?, Document::Download, vars)
 }
 
 #[cfg(test)]

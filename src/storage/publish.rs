@@ -7,12 +7,9 @@ use super::{
     stable::{self, StablePlan},
     target::Publication,
 };
-use crate::{
-    export_verify::{self, VerifiedExport},
-    region::Region,
-    Error,
-};
+use crate::{region::Region, Error};
 use sirius_asset_core::cancel::cancelled;
+use sirius_asset_journal::verify::{self, VerifiedExport};
 use std::path::Path;
 use tokio::sync::watch;
 
@@ -47,7 +44,7 @@ impl Config {
         let resolved = self.resolved(region)?;
         resolved.validate_resolved()?;
         let verified = tokio::select! {
-            result = export_verify::prepare_partial(input, region, resolved.max_failed_resources()) => result?,
+            result = verify::prepare_partial(input, region, resolved.max_failed_resources()) => result?,
             _ = cancelled(&mut stop) => return Err(Error::Cancelled),
         };
         let input = tokio::fs::canonicalize(input)
@@ -154,11 +151,11 @@ fn object_count(plans: &[Option<StablePlan>], verified: &VerifiedExport) -> Resu
 async fn remove_published(
     input: &Path,
     region: Region,
-    published: &export_verify::Report,
+    published: &verify::Report,
     stop: &mut watch::Receiver<bool>,
 ) -> Result<(), Error> {
     let checked = tokio::select! {
-        result = export_verify::verify(input, region) => result?,
+        result = verify::verify(input, region) => result?,
         _ = cancelled(stop) => return Err(Error::Cancelled),
     };
     if checked.summary_sha256 != published.summary_sha256

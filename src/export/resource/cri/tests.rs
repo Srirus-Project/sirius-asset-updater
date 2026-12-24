@@ -1,9 +1,14 @@
 use super::*;
-use crate::export::{
-    config::max_output, media::validate_wav, recorder::write_json, tests::config, ExportSummary,
-};
+use crate::export::{config::max_output, media::validate_wav, recorder::write_json, tests::config};
 use sha2::{Digest, Sha256};
+use sirius_asset_admission::stages::Stage;
+use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::provider::Provider;
+use sirius_asset_journal::summary::ExportSummary;
+use sirius_asset_journal::{
+    options::{ContainerMode, CriExport},
+    verify,
+};
 use sirius_asset_testkit::{acb::synthetic_acb, adx::synthetic_adx};
 use std::collections::BTreeMap;
 
@@ -18,7 +23,7 @@ async fn cri_container_preservation_keeps_exact_bytes_and_rejects_decoded_comple
         fs::create_dir_all(input.join("assets")).unwrap();
         let name = format!("source.{extension}");
         fs::write(input.join("assets").join(&name), &bytes).unwrap();
-        let asset = crate::receipt::AssetReceipt {
+        let asset = AssetReceipt {
             relative_path: name,
             provider: Provider::Cri,
             bytes: bytes.len() as u64,
@@ -67,24 +72,20 @@ async fn cri_container_preservation_keeps_exact_bytes_and_rejects_decoded_comple
         let mut journal = sonic_rs::to_vec(&report).unwrap();
         journal.push(b'\n');
         fs::write(output.join("resources.jsonl"), journal).unwrap();
-        crate::export_verify::verify(&output, crate::region::Region::Jp)
+        verify::verify(&output, crate::region::Region::Jp)
             .await
             .unwrap();
         summary.full_export = true;
         write_json(&output.join("summary.json"), &summary).unwrap();
-        assert!(
-            crate::export_verify::verify(&output, crate::region::Region::Jp)
-                .await
-                .is_err()
-        );
+        assert!(verify::verify(&output, crate::region::Region::Jp)
+            .await
+            .is_err());
         summary.full_export = false;
         summary.cri = Default::default();
         write_json(&output.join("summary.json"), &summary).unwrap();
-        assert!(
-            crate::export_verify::verify(&output, crate::region::Region::Jp)
-                .await
-                .is_err()
-        );
+        assert!(verify::verify(&output, crate::region::Region::Jp)
+            .await
+            .is_err());
         cfg.max_resource_output_bytes = bytes.len() as u64 - 1;
         let limited = root.path().join("limited");
         fs::create_dir(&limited).unwrap();
@@ -103,8 +104,8 @@ async fn cri_container_preservation_keeps_exact_bytes_and_rejects_decoded_comple
         assert!(!failed.errors.is_empty());
         assert_eq!(fs::read_dir(cancelled).unwrap().count(), 0);
     }
-    assert!(yaml_serde::from_str::<crate::export_options::CriExport>("acb: ignored").is_err());
-    assert!(yaml_serde::from_str::<crate::export_options::CriExport>("hca: preserve").is_err());
+    assert!(yaml_serde::from_str::<CriExport>("acb: ignored").is_err());
+    assert!(yaml_serde::from_str::<CriExport>("hca: preserve").is_err());
 }
 
 #[test]
@@ -113,7 +114,7 @@ fn preserved_embedded_acb_uses_its_parent_directory_and_shares_the_output_budget
     let nested = root.path().join("object.acb");
     fs::create_dir(&nested).unwrap();
     let mut cfg = config(root.path());
-    cfg.cri.acb = crate::export_options::ContainerMode::Preserve;
+    cfg.cri.acb = ContainerMode::Preserve;
     cfg.ffmpeg = root.path().join("not-an-encoder");
     let bytes = synthetic_acb(0x12345678);
     let mut report = ResourceReport::default();
@@ -132,12 +133,9 @@ fn preserved_embedded_acb_uses_its_parent_directory_and_shares_the_output_budget
 
 #[test]
 fn acb_and_hca_stage_waits_cancel_before_output_and_release_nested_permits() {
-    for (stage, automatic) in [
-        crate::stage_limits::Stage::Acb,
-        crate::stage_limits::Stage::Hca,
-    ]
-    .into_iter()
-    .flat_map(|stage| [(stage, false), (stage, true)])
+    for (stage, automatic) in [Stage::Acb, Stage::Hca]
+        .into_iter()
+        .flat_map(|stage| [(stage, false), (stage, true)])
     {
         let root = tempfile::tempdir().unwrap();
         let mut cfg = config(root.path());

@@ -6,11 +6,8 @@ use super::{
     unsupported::Unsupported,
     Object,
 };
-use crate::{
-    export::err,
-    read_policy::{class_id, Kind},
-    Error,
-};
+use crate::{export::err, Error};
+use sirius_asset_journal::options::read_kinds::{class_id, Kind};
 
 /// Payload, file extension and output kind of every class without its own media path.
 pub(in crate::export) fn decode_object(

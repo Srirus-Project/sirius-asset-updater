@@ -1,32 +1,47 @@
 //! Export configuration document, its validation and the service gates attached to it.
+mod media_retry;
+
+pub use media_retry::MediaRetry;
+
 use crate::Error;
 use serde::Deserialize;
-use std::path::PathBuf;
+use sirius_asset_admission::{budget::Budget, cpu_policy, gate::Gate, stages};
+use sirius_asset_journal::{
+    options::{
+        media_backend::Backend, read_kinds, AudioFormats, CriExport, ImageFormats, Selection,
+        VideoExport,
+    },
+    raw_bundles,
+};
+use std::{
+    path::PathBuf,
+    sync::{Arc, OnceLock},
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExportConfig {
     #[serde(default)]
-    pub logging: Option<crate::application_log::Config>,
+    pub logging: Option<sirius_asset_logging::Config>,
     pub input: PathBuf,
     #[serde(default)]
     pub paths: Vec<String>,
     #[serde(default)]
-    pub selection: crate::export_options::Selection,
+    pub selection: Selection,
     #[serde(default)]
-    pub read_kinds: crate::read_policy::Policy,
+    pub read_kinds: read_kinds::Policy,
     #[serde(default)]
-    pub cri: crate::export_options::CriExport,
+    pub cri: CriExport,
     #[serde(default)]
-    pub raw_bundles: Option<crate::raw_bundles::Config>,
+    pub raw_bundles: Option<raw_bundles::Config>,
     #[serde(default)]
-    pub image: crate::export_options::ImageFormats,
+    pub image: ImageFormats,
     #[serde(default)]
-    pub audio: crate::export_options::AudioFormats,
+    pub audio: AudioFormats,
     #[serde(default)]
-    pub video: crate::export_options::VideoExport,
+    pub video: VideoExport,
     #[serde(default)]
-    pub media_backend: crate::media_backend::Backend,
+    pub media_backend: Backend,
     pub output: PathBuf,
     #[serde(default)]
     pub retain_outputs: bool,
@@ -45,37 +60,37 @@ pub struct ExportConfig {
     #[serde(default = "default_workers")]
     pub concurrency: usize,
     #[serde(default)]
-    pub cpu: crate::cpu_policy::Config,
-    #[serde(skip, default = "crate::cpu_policy::available_cpus")]
+    pub cpu: cpu_policy::Config,
+    #[serde(skip, default = "cpu_policy::available_cpus")]
     pub(super) detected_cpus: usize,
     #[serde(skip)]
-    pub(super) cpu_gate: crate::media_gate::Gate,
+    pub(super) cpu_gate: Gate,
     #[serde(skip)]
-    pub(super) service_cpu_gate: Option<(std::sync::Arc<crate::media_gate::Gate>, usize)>,
+    pub(super) service_cpu_gate: Option<(Arc<Gate>, usize)>,
     #[serde(default)]
-    pub stage_limits: crate::stage_limits::Config,
+    pub stage_limits: stages::Config,
     #[serde(skip)]
-    pub(super) stage_gates: crate::stage_limits::Gates,
+    pub(super) stage_gates: stages::Gates,
     #[serde(default)]
     pub max_in_flight_bundle_bytes: u64,
     #[serde(skip)]
-    pub(super) local_resource_budget: std::sync::OnceLock<crate::resource_budget::Budget>,
+    pub(super) local_resource_budget: OnceLock<Budget>,
     #[serde(skip)]
-    pub(super) service_resource_budget: Option<std::sync::Arc<crate::resource_budget::Budget>>,
+    pub(super) service_resource_budget: Option<Arc<Budget>>,
     #[serde(default = "default_media_concurrency")]
     pub media_concurrency: usize,
     #[serde(skip)]
-    pub(super) media_gate: std::sync::Arc<crate::media_gate::Gate>,
+    pub(super) media_gate: Arc<Gate>,
     #[serde(skip)]
-    pub(super) service_media_gate: Option<(std::sync::Arc<crate::media_gate::Gate>, usize)>,
+    pub(super) service_media_gate: Option<(Arc<Gate>, usize)>,
     #[serde(default = "media_timeout")]
     pub media_timeout_seconds: u64,
     #[serde(default)]
-    pub media_retry: crate::export_options::MediaRetry,
+    pub media_retry: MediaRetry,
     #[serde(skip)]
     pub(super) media_counters: super::media::Counters,
     #[serde(skip)]
-    pub(super) cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    pub(super) cancel: Arc<std::sync::atomic::AtomicBool>,
     #[serde(default)]
     pub ffmpeg: PathBuf,
     #[serde(default = "max_output")]
@@ -115,7 +130,7 @@ impl ExportConfig {
     pub(super) fn raw_only(&self) -> bool {
         self.raw_bundles
             .as_ref()
-            .is_some_and(crate::raw_bundles::Config::only)
+            .is_some_and(raw_bundles::Config::only)
     }
     pub fn validate(&self) -> Result<(), Error> {
         if let Some(log) = &self.logging {
@@ -160,24 +175,13 @@ impl ExportConfig {
         }
         Ok(())
     }
-    pub(crate) fn set_service_cpu_gate(
-        &mut self,
-        gate: std::sync::Arc<crate::media_gate::Gate>,
-        limit: Option<usize>,
-    ) {
+    pub(crate) fn set_service_cpu_gate(&mut self, gate: Arc<Gate>, limit: Option<usize>) {
         self.service_cpu_gate = limit.map(|limit| (gate, limit));
     }
-    pub(crate) fn set_service_resource_budget(
-        &mut self,
-        budget: Option<std::sync::Arc<crate::resource_budget::Budget>>,
-    ) {
+    pub(crate) fn set_service_resource_budget(&mut self, budget: Option<Arc<Budget>>) {
         self.service_resource_budget = budget;
     }
-    pub(crate) fn set_service_media_gate(
-        &mut self,
-        gate: std::sync::Arc<crate::media_gate::Gate>,
-        limit: usize,
-    ) {
+    pub(crate) fn set_service_media_gate(&mut self, gate: Arc<Gate>, limit: usize) {
         self.service_media_gate = Some((gate, limit));
     }
 }

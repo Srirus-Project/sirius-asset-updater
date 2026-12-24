@@ -1,12 +1,9 @@
 //! Offline verification of the job's input and of the export made from it.
 use super::Run;
-use crate::{
-    export_verify::{self, VerificationProgress},
-    jobs::Progress,
-    verify::{verify, Verification},
-    Error,
-};
+use crate::{jobs::Progress, Error};
+use sirius_asset_catalog::verify::{verify, Verification};
 use sirius_asset_core::cancel::cancelled;
+use sirius_asset_journal::verify::{verify_with_progress, Report, VerificationProgress};
 use std::{path::Path, time::Duration};
 use tokio::sync::watch;
 
@@ -29,16 +26,11 @@ impl Run<'_> {
         output: &Path,
         files: usize,
         max_failed: usize,
-    ) -> Result<export_verify::Report, Error> {
+    ) -> Result<Report, Error> {
         self.progress.phase("verify_export").await?;
         let mut stop = self.stop.clone();
         let (progress_tx, progress_rx) = watch::channel(VerificationProgress::default());
-        let work = export_verify::verify_with_progress(
-            output,
-            self.profile.region,
-            max_failed,
-            progress_tx,
-        );
+        let work = verify_with_progress(output, self.profile.region, max_failed, progress_tx);
         tokio::pin!(work);
         let report = loop {
             tokio::select! {
@@ -72,7 +64,7 @@ pub(super) fn input_progress(verified: &Verification) -> Progress {
         bytes: verified.asset_bytes_verified,
     }
 }
-pub(super) fn export_progress(report: &export_verify::Report) -> Progress {
+pub(super) fn export_progress(report: &Report) -> Progress {
     Progress {
         phase: "verify_export".into(),
         completed: report.files_verified as u64,

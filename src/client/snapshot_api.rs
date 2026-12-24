@@ -1,7 +1,7 @@
 //! The Game API: refreshing the published version and reading its snapshot. Neither token reaches a CDN.
 use super::{bounded_body, status, CatalogClient};
-use crate::snapshot::SnapshotResponse;
 use serde::Deserialize;
+use sirius_asset_catalog::SnapshotResponse;
 use sirius_asset_core::{log, secret, Error};
 use std::time::Duration;
 

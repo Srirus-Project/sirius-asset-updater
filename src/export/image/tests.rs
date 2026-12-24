@@ -1,5 +1,5 @@
 use super::*;
-use crate::export_options::ImageFormats;
+use sirius_asset_journal::options::ImageFormats;
 
 #[test]
 fn compression_changes_encoding_preserves_rgba_and_legacy_config() {

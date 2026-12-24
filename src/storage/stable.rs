@@ -6,10 +6,8 @@ mod version;
 pub(super) use publish::Context;
 
 use super::journal_reader;
-use crate::{
-    stable_layout::{Options, Plan},
-    Error,
-};
+use crate::Error;
+use sirius_asset_layout::{Options, Plan};
 use std::{collections::HashMap, path::Path};
 
 /// The keys planned for one provider and the options they were planned with.
