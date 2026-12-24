@@ -375,8 +375,9 @@ completion_notifications:
 The region must have a service profile. Endpoints require HTTPS, or HTTP with a literal loopback
 IP for local services/tests. URL credentials, query strings and fragments are rejected. Requests
 use a dedicated Bearer token, verified TLS, no redirects, no ambient proxy and no transparent HTTP
-retries. Tokens must differ from the service token, configured download API/CDN credentials and
-other completion-target tokens. Do not reuse storage or other service credentials. Tokens are
+retries. A token must differ from the service token, from other completion-target tokens and from the
+value of every variable that a download, export or storage document of a profile names. Do not reuse
+credentials from a credentials file either; they are not compared. Tokens are
 loaded on startup; rotate them with a restart. No endpoint or token is included in delivery status.
 
 Each POST body is `{schema_version:1,job_id,request,outcome,completed_at}`; `request` and `outcome`

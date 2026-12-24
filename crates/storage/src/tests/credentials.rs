@@ -1,9 +1,11 @@
 use super::*;
 use sirius_asset_testkit::{
+    documents,
     env::Variable,
     s3::{self, S3},
     sts::{self, Sts},
 };
+use std::collections::BTreeSet;
 
 /// The role of the fixture, which this server hands out.
 pub(super) fn role(sts: &Sts) -> AssumeRole {
@@ -168,4 +170,33 @@ async fn storage_publishes_to_the_fake_s3_with_the_role_of_the_fake_sts() {
     );
     let payload = s3.object(&format!("/bucket/{prefix}/00000/payload.bin"));
     assert_eq!(payload.unwrap(), "synthetic export");
+}
+
+#[test]
+fn every_variable_of_a_provider_is_among_the_secrets() {
+    let document = r#"{"providers": [
+        {"name": "local", "backend": {"type": "local", "directory": "unused"}},
+        {"name": "remote", "backend": {
+            "type": "s3", "endpoint": "https://s3.example", "bucket": "b", "region": "r",
+            "access_key_id_env": "ID", "secret_access_key_env": "SECRET", "session_token_env": "TOKEN",
+            "assume_role": {
+                "role_arn": "arn:aws:iam::123456789012:role/fixture", "region": "r",
+                "session_name": "fixture", "external_id_env": "EXTERNAL"
+            },
+            "write_options": {"customer_key_base64_env": "CUSTOMER", "kms_key_id_env": "KMS"}
+        }}
+    ]}"#;
+    let (fields, names): (BTreeSet<_>, BTreeSet<_>) =
+        documents::variables(document).into_iter().unzip();
+    let config: Config = sonic_rs::from_str(document).unwrap();
+    let found: BTreeSet<_> = config.secret_env_names().map(String::from).collect();
+    assert_eq!(found, names);
+    let sources = [
+        include_str!("../config.rs"),
+        include_str!("../backend.rs"),
+        include_str!("../backend/credentials.rs"),
+        include_str!("../backend/sts.rs"),
+        include_str!("../backend/write_options.rs"),
+    ];
+    assert_eq!(documents::variable_fields(&sources), fields);
 }

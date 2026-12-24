@@ -132,6 +132,32 @@ impl Backend {
         }
         Ok(())
     }
+    pub(super) fn secret_env_names(&self) -> Vec<&str> {
+        let Backend::S3 {
+            assume_role,
+            write_options,
+            access_key_id_env,
+            secret_access_key_env,
+            session_token_env,
+            ..
+        } = self
+        else {
+            return Vec::new();
+        };
+        let external_id = assume_role
+            .as_ref()
+            .and_then(|role| role.external_id_env.as_ref());
+        // Both are empty if a file has the credentials.
+        let keys = [access_key_id_env, secret_access_key_env];
+        keys.into_iter()
+            .filter(|name| !name.is_empty())
+            .chain(session_token_env)
+            .chain(external_id)
+            .chain(&write_options.customer_key_base64_env)
+            .chain(&write_options.kms_key_id_env)
+            .map(String::as_str)
+            .collect()
+    }
     /// Open the store. `source` is the export to publish: a local destination must not overlap it.
     /// `public` selects the public-read ACL instead of the configured default.
     pub(super) fn operator(&self, source: &Path, public: bool) -> Result<Operator, Error> {

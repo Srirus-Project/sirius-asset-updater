@@ -5,7 +5,7 @@ use crate::{
     completion::{self, Notifier},
     config::EngineConfig,
     dry_run::{self, DryRunPlan, Unplanned},
-    profiles,
+    profile_check, profiles,
     state::State,
 };
 use sirius_asset_core::{identity::AppIdentity, Error};
@@ -86,7 +86,7 @@ impl Engine {
     /// `identity` is what the jobs call the program towards the Game API and the CDN.
     pub fn prepare(config: EngineConfig, identity: AppIdentity) -> Result<Prepared, Error> {
         config.validate()?;
-        let secrets = profiles::validate(&config.profiles)?;
+        let secrets = profile_check::validate(&config.profiles)?;
         Ok(Prepared {
             config,
             identity,

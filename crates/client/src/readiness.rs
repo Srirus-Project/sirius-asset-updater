@@ -1,7 +1,6 @@
 //! Offline check of the download configuration and of the secrets it refers to.
 use crate::{config::Config, crypt::BundleKey};
 use serde::Serialize;
-use sirius_asset_catalog::CdnAuthorization;
 use sirius_asset_core::{secret::present, Error};
 use std::collections::BTreeSet;
 
@@ -29,31 +28,9 @@ impl Config {
             assets_enabled: self.assets.is_some(),
             decryption_enabled: self.assets.as_ref().is_some_and(|c| c.decrypt.is_some()),
         };
-        let mut names = vec![&self.internal_token_env];
-        if let Some(name) = &self.refresh_token_env {
-            names.push(name);
-        }
-        // Anonymous (`none`) roots have no CDN secrets to check.
-        for auth in self.cdn_roots.values() {
-            if auth.authorization == CdnAuthorization::Basic {
-                names.extend([&auth.username_env, &auth.credential_env]);
-            }
-        }
-        if let Some(decrypt) = self.assets.as_ref().and_then(|c| c.decrypt.as_ref()) {
-            names.extend([&decrypt.key_hex_env, &decrypt.nonce_seed_hex_env]);
-        }
-        for proxy in self
-            .network
-            .api_proxy
-            .iter()
-            .chain(self.network.cdn_proxy.iter())
-        {
-            names.push(&proxy.url_env);
-            names.extend(proxy.authorization_env.iter());
-        }
-        for name in names {
+        for name in self.secret_env_names() {
             if present(name).is_err() {
-                report.missing_env.insert(name.clone());
+                report.missing_env.insert(name.to_owned());
             }
         }
         for name in [&self.internal_token_env]

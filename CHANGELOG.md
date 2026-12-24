@@ -219,6 +219,9 @@ Content that changes without a new option, in every layout:
   CRI key was taken out, and not for the check of the program at the start of an export. They get `PATH`, the
   home and temporary directories, the locale, and the settings of the library loader and the allocator; see
   `docs/EXPORT.md`. A wrapper script around FFmpeg that reads another variable has to set it itself.
+- The service does not start if the token of a completion receiver is the value of any variable in the documents of
+  its profiles. Before, only the tokens and CDN credentials of the download were compared, but not the keys of
+  the bundles and of CRI, the credentials of storage and those of a proxy.
 - The locked rustls-webpki (0.103.17), rustls (0.23.49), h2 (0.4.21) and ctutils (0.4.8) are updated. The
   certificate check no longer accepts chains through distrusted intermediates whose private keys are
   public (RUSTSEC-2026-0382); on Linux all outgoing HTTPS connections rely on it. h2 now limits empty DATA

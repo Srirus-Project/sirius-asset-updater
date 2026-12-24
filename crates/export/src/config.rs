@@ -116,6 +116,11 @@ impl ExportConfig {
         };
         cri && split
     }
+    /// The names of the variables with secrets that an export can read.
+    pub fn secret_env_names(&self) -> impl Iterator<Item = &str> {
+        let key = Some(&*self.cri_key_env).filter(|name| !name.is_empty());
+        key.into_iter().chain(self.split_acb_xor_env.as_deref())
+    }
     pub(crate) fn raw_only(&self) -> bool {
         self.raw_bundles
             .as_ref()

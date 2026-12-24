@@ -12,7 +12,10 @@ use sirius_asset_core::{
     Error,
 };
 use sirius_asset_files::path::is_release_name;
-use std::{collections::BTreeMap, path::PathBuf};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::PathBuf,
+};
 
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -91,6 +94,27 @@ impl Config {
         self.protocol_version
             .as_deref()
             .unwrap_or(self.region.protocol_version())
+    }
+    /// The names of all variables that a download reads: tokens, credentials, the key of the bundles and
+    /// proxies.
+    pub fn secret_env_names(&self) -> BTreeSet<&str> {
+        let mut names = BTreeSet::from([self.internal_token_env.as_str()]);
+        names.extend(self.refresh_token_env.as_deref());
+        // Anonymous (`none`) roots have no secrets.
+        for auth in self.cdn_roots.values() {
+            if auth.authorization == CdnAuthorization::Basic {
+                names.extend([&*auth.username_env, &*auth.credential_env]);
+            }
+        }
+        if let Some(decrypt) = self.assets.as_ref().and_then(|c| c.decrypt.as_ref()) {
+            names.extend([&*decrypt.key_hex_env, &*decrypt.nonce_seed_hex_env]);
+        }
+        let proxies = [&self.network.api_proxy, &self.network.cdn_proxy];
+        for proxy in proxies.into_iter().flatten() {
+            names.insert(&proxy.url_env);
+            names.extend(proxy.authorization_env.as_deref());
+        }
+        names
     }
     /// What a snapshot must agree with before anything is downloaded.
     pub(crate) fn expected(&self) -> Expected<'_> {

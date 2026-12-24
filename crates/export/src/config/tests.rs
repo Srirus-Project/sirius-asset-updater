@@ -2,6 +2,8 @@ use super::*;
 use crate::tests::config;
 use sirius_asset_core::provider::Provider;
 use sirius_asset_media::{Retry, Strategy};
+use sirius_asset_testkit::documents;
+use std::collections::BTreeSet;
 
 #[test]
 fn secrets_ready_requires_the_split_acb_secret_a_job_would_read() {
@@ -24,6 +26,20 @@ fn secrets_ready_requires_the_split_acb_secret_a_job_would_read() {
     std::env::remove_var(&cri);
     assert!(!cfg.secrets_ready());
     std::env::remove_var(&split);
+}
+
+#[test]
+fn every_variable_of_an_export_is_among_its_secrets() {
+    let document = r#"{"input": "in", "output": "out", "ffmpeg": "ffmpeg", "cri_key_env": "KEY",
+        "split_acb_xor_env": "BYTE"}"#;
+    let (fields, names): (Vec<_>, Vec<_>) = documents::variables(document).into_iter().unzip();
+    let config: ExportConfig = sonic_rs::from_str(document).unwrap();
+    assert_eq!(config.secret_env_names().collect::<Vec<_>>(), names);
+    let sources = [include_str!("../config.rs")];
+    assert_eq!(
+        documents::variable_fields(&sources),
+        BTreeSet::from_iter(fields)
+    );
 }
 
 #[test]

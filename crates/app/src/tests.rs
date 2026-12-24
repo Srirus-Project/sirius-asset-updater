@@ -4,6 +4,7 @@ mod failures;
 mod lifecycle;
 mod log_target;
 mod pipeline;
+mod secrets;
 mod stable_targets;
 mod versions;
 

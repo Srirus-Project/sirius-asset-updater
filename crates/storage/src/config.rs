@@ -102,6 +102,13 @@ impl Config {
         }
         Ok(())
     }
+    /// The names of all variables that the providers read. Credentials can also be in a file, which is not
+    /// among them.
+    pub fn secret_env_names(&self) -> impl Iterator<Item = &str> {
+        self.providers
+            .iter()
+            .flat_map(|provider| provider.backend.secret_env_names())
+    }
     /// Failed resources an export may contain and still be published: every provider must use
     /// a stable layout that allows them (an immutable publication tree cannot be partial).
     pub fn max_failed_resources(&self) -> usize {

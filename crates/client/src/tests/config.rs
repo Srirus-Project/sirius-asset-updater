@@ -1,13 +1,16 @@
 //! Download configuration: roots, secrets and network limits, all without a request.
 use super::{config, global_config, upstream};
-use crate::{config::is_cdn_root, network, CatalogClient, CdnAuth};
+use crate::{config::is_cdn_root, network, CatalogClient, CdnAuth, Config};
 use sirius_asset_catalog::{CdnAuthorization, CATALOG_LOCALES};
 use sirius_asset_core::{
     region::{Platform, Region},
     Error,
 };
-use sirius_asset_testkit::env::Variable;
-use std::{collections::BTreeMap, time::Duration};
+use sirius_asset_testkit::{documents, env::Variable};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    time::Duration,
+};
 
 #[test]
 fn config_rejects_remote_plaintext_and_cdn_plaintext() {
@@ -28,6 +31,42 @@ fn config_rejects_remote_plaintext_and_cdn_plaintext() {
     // The public constructor always validates, so nothing outside of the crate can use such a CDN.
     let refused = CatalogClient::new(cfg, upstream::IDENTITY);
     assert!(matches!(refused, Err(Error::Config)));
+}
+
+/// The check before a download and the check of the completion tokens both rely on the list.
+#[test]
+fn every_variable_of_a_download_is_among_its_secrets() {
+    let document = r#"{
+        "game_api_root": "https://api.example",
+        "internal_token_env": "INTERNAL",
+        "refresh_token_env": "REFRESH",
+        "environment": "release",
+        "client_version": "1.0.3",
+        "output": "unused",
+        "cdn_roots": {"https://a.example": {"username_env": "USER", "credential_env": "PASSWORD"}},
+        "network": {
+            "api_proxy": {"url_env": "API_PROXY", "authorization_env": "API_PROXY_LOGIN"},
+            "cdn_proxy": {"url_env": "CDN_PROXY"}
+        },
+        "assets": {"decrypt": {"key_hex_env": "KEY", "nonce_seed_hex_env": "SEED"}}
+    }"#;
+    let (fields, names): (BTreeSet<_>, BTreeSet<_>) =
+        documents::variables(document).into_iter().unzip();
+    let mut config: Config = sonic_rs::from_str(document).unwrap();
+    config.validate().unwrap();
+    let names: BTreeSet<_> = names.iter().map(String::as_str).collect();
+    assert_eq!(config.secret_env_names(), names);
+    let sources = [
+        include_str!("../config.rs"),
+        include_str!("../config/assets.rs"),
+        include_str!("../network.rs"),
+        include_str!("../proxy.rs"),
+    ];
+    assert_eq!(documents::variable_fields(&sources), fields);
+    // An anonymous root has none.
+    let root = config.cdn_roots.values_mut().next().unwrap();
+    root.authorization = CdnAuthorization::None;
+    assert_eq!(config.secret_env_names().len(), names.len() - 2);
 }
 
 #[test]

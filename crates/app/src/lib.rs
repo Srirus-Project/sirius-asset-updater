@@ -9,6 +9,7 @@ mod documents;
 mod dry_run;
 mod engine;
 mod gates;
+mod profile_check;
 mod profiles;
 mod progress;
 mod scheduler;
