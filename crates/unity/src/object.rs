@@ -1,20 +1,12 @@
 //! Decodes one Unity object into the bytes of its default representation.
 use crate::{
     limits::shader_limits, mono_behaviour::decode_mono_behaviour, typetree::empty_mesh,
-    unsupported::Unsupported, EmbeddedAudio, Object, UnityError,
+    unsupported::Unsupported, Decoded, Object, UnityError,
 };
-use sirius_asset_journal::options::read_kinds::{class_id, Kind};
-
-/// The default representation of an object.
-pub struct Decoded {
-    pub bytes: Vec<u8>,
-    /// Extension of the output file.
-    pub extension: &'static str,
-    /// Kind of the output record.
-    pub kind: &'static str,
-    /// Sound banks in the fields of a MonoBehaviour, which `bytes` has as numbers or references.
-    pub audio: Option<EmbeddedAudio>,
-}
+use sirius_asset_journal::{
+    options::read_kinds::{class_id, Kind},
+    outputs::kind,
+};
 
 /// Decodes every class without its own media path.
 pub fn decode_object(
@@ -70,7 +62,7 @@ pub fn decode_object(
                 "font_bytes",
             )
         }
-        _ => (object.read_type_tree_json(limit)?, "json", "typetree_json"),
+        _ => (object.read_type_tree_json(limit)?, "json", kind::TYPETREE),
     };
     Ok(Decoded {
         bytes,

@@ -1,4 +1,5 @@
 //! Image renditions and their encoder settings.
+use crate::outputs::kind;
 use serde::{Deserialize, Serialize};
 use sirius_asset_core::Error;
 
@@ -58,7 +59,7 @@ impl ImageExport {
     /// Kind of the output records.
     pub fn kind(&self) -> &'static str {
         match self {
-            Self::Png { .. } => "image_png",
+            Self::Png { .. } => kind::IMAGE_PNG,
             Self::Webp { .. } => "image_webp",
             Self::Bmp {} => "image_bmp",
             Self::Tga {} => "image_tga",

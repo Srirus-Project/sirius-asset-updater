@@ -4,6 +4,7 @@
 //! Files in, bytes out. Which objects are read and as what, permits, output files and records belong to the
 //! caller.
 mod bundle;
+mod decoded;
 mod embedded_audio;
 mod error;
 pub mod image;
@@ -21,10 +22,11 @@ mod typetree;
 mod unsupported;
 
 pub use bundle::{dependency_files, Bundle, Files, Object};
+pub use decoded::Decoded;
 pub use embedded_audio::{EmbeddedAudio, SplitAcb};
 pub use error::UnityError;
 pub use live2d::Motions;
-pub use object::{decode_object, Decoded};
+pub use object::decode_object;
 pub use playable::{merge_playable, playable_container, PlayableObject};
 pub use simple_media::read_media;
 pub use texture::{decode_texture, read_texture_array, Texture, TextureArray};

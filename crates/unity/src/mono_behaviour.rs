@@ -6,6 +6,7 @@ use crate::{
     typetree::JsonBuffer,
     Decoded, Object, UnityError,
 };
+use sirius_asset_journal::outputs::kind;
 use unity_rs_core::type_tree::TypeValue;
 
 pub(crate) fn decode_mono_behaviour(object: Object<'_>, limit: u64) -> Result<Decoded, UnityError> {
@@ -21,7 +22,7 @@ pub(crate) fn decode_mono_behaviour(object: Object<'_>, limit: u64) -> Result<De
     Ok(Decoded {
         bytes: write_json(&fields, limit)?,
         extension: "json",
-        kind: "typetree_json",
+        kind: kind::TYPETREE,
         audio: EmbeddedAudio::take(fields),
     })
 }

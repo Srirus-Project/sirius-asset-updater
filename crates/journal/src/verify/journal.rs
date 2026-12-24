@@ -7,6 +7,7 @@ use super::{
 };
 use crate::{
     options::{ContainerMode, UnusedRules},
+    outputs::kind,
     raw_bundles::{self, Filter},
     report::ResourceReport,
     summary::ExportSummary,
@@ -231,8 +232,8 @@ fn declared_paths(
     raw_bundles::check_resource(raw, resource)?;
     let mut paths = HashSet::new();
     for item in &resource.outputs {
-        if (item.kind == "cri_acb_container" && summary.cri.acb != ContainerMode::Preserve)
-            || (item.kind == "cri_usm_container" && summary.cri.usm != ContainerMode::Preserve)
+        if (item.kind == kind::ACB_CONTAINER && summary.cri.acb != ContainerMode::Preserve)
+            || (item.kind == kind::USM_CONTAINER && summary.cri.usm != ContainerMode::Preserve)
         {
             return Err(Error::Verification);
         }

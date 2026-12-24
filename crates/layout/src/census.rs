@@ -5,7 +5,10 @@ use crate::{
     container::{container_key, container_of, strip_container},
     names::{fix_file_name, split_ext},
 };
-use sirius_asset_journal::report::{ObjectIdentity, ResourceReport};
+use sirius_asset_journal::{
+    options::read_kinds::class_id,
+    report::{ObjectIdentity, ResourceReport},
+};
 
 /// The objects of the successful resources. Several outputs of one object count once.
 #[derive(Default)]
@@ -58,7 +61,7 @@ impl<'a> Census<'a> {
             let mut parts = strip_container(container, strip_prefixes);
             let Some(file) = parts.pop() else { continue };
             let container = container_key(&parts, &file);
-            if object.class_id == 28 {
+            if object.class_id == class_id::TEXTURE_2D {
                 self.add_texture(container, object, split_ext(&file).0);
             } else {
                 *counts.entry((container, object.class_id)).or_default() += 1;

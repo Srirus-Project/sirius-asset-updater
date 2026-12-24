@@ -10,6 +10,7 @@ use crate::{
 };
 use sirius_asset_core::Error;
 use sirius_asset_journal::{
+    outputs::kind,
     raw_bundles,
     report::{ObjectIdentity, OutputRecord, ResourceReport},
 };
@@ -34,7 +35,7 @@ pub fn plan_resources(
         }
         for output in &resource.outputs {
             let mut keys = output_keys(&mut objects, resource, output, cue_names);
-            if output.kind == "cue_metadata" {
+            if output.kind == kind::CUE_METADATA {
                 keys.truncate(1);
             }
             for parts in keys {

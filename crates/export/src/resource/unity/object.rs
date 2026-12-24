@@ -3,11 +3,14 @@ use super::Shared;
 use crate::{err, Exporter};
 use sirius_asset_admission::stages::Stage;
 use sirius_asset_core::Error;
-use sirius_asset_journal::options::{
-    read_kinds::{class_id, Kind},
-    ImageFormats,
+use sirius_asset_journal::{
+    options::{
+        read_kinds::{class_id, Kind},
+        ImageFormats,
+    },
+    outputs::{kind, layer_stem},
+    report::ResourceReport,
 };
-use sirius_asset_journal::report::ResourceReport;
 use sirius_asset_unity::{
     decode_object, decode_texture, playable_container, read_media, read_texture_array, Decoded,
     EmbeddedAudio, Object, Texture,
@@ -72,7 +75,7 @@ impl Exporter {
             self.hold_playable(shared, container, object, &bytes, report)?;
         } else {
             let name = format!("{}.json", object.stem());
-            self.write_object(output, &name, &bytes, "typetree_json", report)?;
+            self.write_object(output, &name, &bytes, kind::TYPETREE, report)?;
         }
         if object.has_typeless_data()? {
             let bytes = {
@@ -124,7 +127,7 @@ impl Exporter {
                 let _cpu = self.admission().cpu()?;
                 array.decode(layer)?
             };
-            let stem = format!("{}_layer_{layer:04}", object.stem());
+            let stem = layer_stem(&object.stem(), layer);
             self.image_outputs(&picture, self.image_formats(object), output, &stem, report)?;
         }
         Ok(())
@@ -153,7 +156,7 @@ impl Exporter {
             audio,
         } = decode_object(object, read_kind, limit)?;
         let audio = audio.filter(|_| self.config.selection.embedded_audio);
-        match playable_container(object).filter(|_| kind == "typetree_json") {
+        match playable_container(object).filter(|_| kind == kind::TYPETREE) {
             Some(container) => self.hold_playable(shared, container, object, &bytes, report)?,
             None => {
                 let name = format!("{}.{extension}", object.stem());

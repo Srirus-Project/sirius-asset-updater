@@ -4,7 +4,7 @@ mod object;
 
 use crate::{err, Exporter};
 use sirius_asset_core::Error;
-use sirius_asset_journal::report::ResourceReport;
+use sirius_asset_journal::{outputs::kind, report::ResourceReport};
 use sirius_asset_unity::{
     dependency_files, merge_playable, Bundle, Motions, Object, PlayableObject,
 };
@@ -85,7 +85,7 @@ impl Exporter {
             self.admission().check_cancelled()?;
             let (identity, merged) = merge_playable(container, objects)?;
             let name = format!("playable_{number:04}.json");
-            self.write_object(output, &name, &merged, "playable_json", report)?;
+            self.write_object(output, &name, &merged, kind::PLAYABLE, report)?;
             if let Some(record) = report.outputs.last_mut() {
                 record.object = Some(identity);
             }

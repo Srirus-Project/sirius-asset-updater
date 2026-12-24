@@ -7,8 +7,11 @@ use sirius_asset_cri::{
     acb::{waveform_extension, Acb},
     hca::{is_hca, Hca},
 };
-use sirius_asset_journal::options::ContainerMode;
-use sirius_asset_journal::report::ResourceReport;
+use sirius_asset_journal::{
+    options::ContainerMode,
+    outputs::{cue_file, kind, waveform_index},
+    report::ResourceReport,
+};
 use std::{fs, path::Path};
 
 impl Exporter {
@@ -21,7 +24,7 @@ impl Exporter {
         root: &Path,
     ) -> Result<(), Error> {
         if self.config.cri.acb == ContainerMode::Preserve {
-            return self.preserve_cri(bytes, output, root, "acb", report);
+            return self.preserve_cri(bytes, output, root, "acb", kind::ACB_CONTAINER, report);
         }
         let _stage = self.admission().stage(Stage::Acb)?;
         let mut acb = {
@@ -39,6 +42,7 @@ impl Exporter {
         let mut waves = Waves::default();
         for (i, waveform) in acb.waveforms().into_iter().enumerate() {
             self.admission().check_cancelled()?;
+            let index = waveform_index(i);
             let hca_stage = self.admission().stage(Stage::Hca)?;
             let cpu = self.admission().cpu()?;
             let data = acb.read(waveform)?;
@@ -49,7 +53,7 @@ impl Exporter {
                 shape = Some(hca.shape());
                 let bytes = hca.pcm_bytes().ok_or(Error::Size)?;
                 self.check_size(report, bytes.saturating_add(44))?;
-                let target = output.join(format!("{i:05}.wav"));
+                let target = output.join(format!("{index}.wav"));
                 hca.write_wav(&mut fs::File::create(&target).map_err(err)?)?;
                 drop(cpu);
                 drop(hca_stage);
@@ -60,7 +64,7 @@ impl Exporter {
                 drop(cpu);
                 drop(hca_stage);
                 self.check_size(report, data.len() as u64)?;
-                let target = output.join(format!("{i:05}.{}", waveform_extension(&data)));
+                let target = output.join(format!("{index}.{}", waveform_extension(&data)));
                 fs::write(&target, &data).map_err(err)?;
                 self.record(root, &target, "acb_raw_waveform", report)?;
             }
@@ -69,9 +73,9 @@ impl Exporter {
                 .cues(waveform)
                 .map(|cue| (cue.name, cue.id, cue.waveform))
                 .collect();
-            let target = output.join(format!("{i:05}.cues.json"));
+            let target = output.join(cue_file(&index));
             write_json(&target, &cues)?;
-            self.record(root, &target, "cue_metadata", report)?;
+            self.record(root, &target, kind::CUE_METADATA, report)?;
         }
         self.sequence_files(bytes, &acb, &waves, output, root, report)
     }

@@ -17,6 +17,7 @@ pub mod class_id {
     pub const TEXTURE_2D_ARRAY: i32 = 187;
     pub const SPRITE: i32 = 213;
     pub const VIDEO_CLIP: i32 = 329;
+    pub const SPRITE_ATLAS: i32 = 687_078_895;
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]

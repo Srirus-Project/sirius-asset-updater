@@ -1,5 +1,6 @@
 //! Raw bundles: verified, decrypted Unity bundles that an export publishes unchanged. This module alone decides
 //! which bundles those are, where a copy goes and what a resource may record about it.
+pub use crate::report::Reason;
 use crate::report::{OutputRecord, ResourceReport};
 use serde::{Deserialize, Serialize};
 use sirius_asset_core::{
@@ -63,17 +64,6 @@ impl Config {
         }
         Ok(format!("{}/{}", self.output_prefix, path))
     }
-}
-
-/// Why an export copies a bundle. Its record says so if the export includes dependencies, because the
-/// patterns do not explain all copies then.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Reason {
-    /// The patterns select it.
-    Selected,
-    /// They do not, but another copied bundle needs it.
-    Dependency,
 }
 
 /// A checked [`Config`] with its patterns compiled. An export and a verification each make it once, before

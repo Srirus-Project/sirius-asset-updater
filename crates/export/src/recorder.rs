@@ -3,7 +3,10 @@ use super::{err, Exporter};
 use serde::Serialize;
 use sirius_asset_core::Error;
 use sirius_asset_files::digest::sha256;
-use sirius_asset_journal::report::{OutputRecord, ResourceReport};
+use sirius_asset_journal::{
+    outputs::kind,
+    report::{OutputRecord, ResourceReport},
+};
 use sonic_rs::JsonContainerTrait;
 use std::{fs, io::Cursor, path::Path};
 
@@ -64,13 +67,13 @@ impl Exporter {
         if kind.contains("json") {
             let _: sonic_rs::Value = sonic_rs::from_slice(&bytes).map_err(err)?;
         }
-        if kind == "image_png" {
+        if kind == kind::IMAGE_PNG {
             let decoder = png::Decoder::new(Cursor::new(&bytes));
             let mut reader = decoder.read_info().map_err(err)?;
             let mut buffer = vec![0; reader.output_buffer_size().ok_or(Error::Size)?];
             reader.next_frame(&mut buffer).map_err(err)?;
         }
-        if kind.starts_with("image_") && kind != "image_png" {
+        if kind::is_image(kind) && kind != kind::IMAGE_PNG {
             self.media().check_file(path)?;
         }
         report.outputs.push(OutputRecord {

@@ -1,5 +1,4 @@
 //! Records of `resources.jsonl`: one report per resource and one record per output file.
-use crate::raw_bundles::Reason;
 use serde::{Deserialize, Serialize};
 use sirius_asset_files::digest::is_sha256;
 
@@ -67,4 +66,15 @@ impl ResourceReport {
     pub fn output_bytes(&self) -> u64 {
         self.outputs.iter().map(|output| output.bytes).sum()
     }
+}
+
+/// Why an export copies a bundle. Its record says so if the export includes dependencies, because the
+/// patterns do not explain all copies then.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Reason {
+    /// The patterns select it.
+    Selected,
+    /// They do not, but another copied bundle needs it.
+    Dependency,
 }

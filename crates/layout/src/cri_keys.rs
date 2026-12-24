@@ -1,6 +1,9 @@
 //! Keys of CRI resources and the cue names of their tracks.
 use crate::names::{file_name, fix_file_name, join_ext, split_ext, without_hash};
-use sirius_asset_journal::report::{OutputRecord, ResourceReport};
+use sirius_asset_journal::{
+    outputs::{cue_file, kind, ALPHA},
+    report::{OutputRecord, ResourceReport},
+};
 
 /// Reads the cue names, in file order, from the cue file or the sequence file at a path inside the export
 /// (`00007/00000.cues.json`, `00007/cue-00003.sequence.json`). A file that cannot be used has no names.
@@ -34,9 +37,13 @@ pub(super) fn cri_key(
     let (mut parts, stem) = cri_location(&resource.source);
     let file = file_name(&output.path);
     let (base, ext) = split_ext(file);
+    let in_alpha = output
+        .path
+        .split_once('/')
+        .is_some_and(|(directory, _)| directory == ALPHA);
     // A USM with an alpha channel exports `color/` and `alpha/` streams: name the alpha ones
     // `<stem>.alpha.<ext>` instead of letting them collide with the colour ones.
-    let name_stem = if output.path.starts_with("alpha/") {
+    let name_stem = if in_alpha {
         format!("{stem}.alpha")
     } else {
         stem.clone()
@@ -80,16 +87,16 @@ pub(super) fn acb_names(
         Some((dir, file)) => (Some(dir), file),
         None => (None, output.path.as_str()),
     };
-    let (cues, unnamed) = if output.kind == "cue_sequence_json" {
+    let (cues, unnamed) = if output.kind == kind::CUE_SEQUENCE {
         (output.path.clone(), file.split('.').next()?)
     } else {
         let index = track_index(file)?;
         let cues = match dir {
-            Some(dir) => format!("{dir}/{index}.cues.json"),
-            None => format!("{index}.cues.json"),
+            Some(dir) => format!("{dir}/{}", cue_file(index)),
+            None => cue_file(index),
         };
         let mut outputs = resource.outputs.iter();
-        if !outputs.any(|o| o.kind == "cue_metadata" && o.path == cues) {
+        if !outputs.any(|o| o.kind == kind::CUE_METADATA && o.path == cues) {
             return None;
         }
         (cues, index)

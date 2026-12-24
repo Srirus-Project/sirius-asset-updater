@@ -9,7 +9,8 @@ use crate::{
     names::{file_name, fix_file_name, join_ext, loose, motion_name, split_ext, with_extension},
 };
 use sirius_asset_journal::{
-    options::live2d::MOTION3_KIND,
+    options::{live2d::MOTION3_KIND, read_kinds::class_id},
+    outputs::{kind, layer_of},
     report::{ObjectIdentity, OutputRecord, ResourceReport},
 };
 
@@ -82,13 +83,9 @@ impl<'a> ObjectKeys<'a> {
         }
         // Texture2DArray layers (`<stem>_layer_NNNN.<ext>`): `<name>/layer_NNNN.<ext>`, as in the
         // original, instead of one key per array that every layer would collide on.
-        if object.class_id == 187 {
+        if object.class_id == class_id::TEXTURE_2D_ARRAY {
             let (file_stem, ext) = split_ext(file_name(&output.path));
-            if let Some(layer) = file_stem
-                .rsplit_once("_layer_")
-                .map(|x| x.1)
-                .filter(|l| l.len() == 4 && l.bytes().all(|b| b.is_ascii_digit()))
-            {
+            if let Some(layer) = layer_of(file_stem) {
                 if let Some(last) = parts.pop() {
                     parts.push(split_ext(&last).0.to_string());
                 }
@@ -149,7 +146,7 @@ impl<'a> ObjectKeys<'a> {
         match object.class_id {
             // A merged timeline replaces its container: `x.playable` -> `x.json`
             // (`payload/naming.rs:12-31`).
-            _ if output.kind == "playable_json" => flat(&ext),
+            _ if output.kind == kind::PLAYABLE => flat(&ext),
             // TextAsset: the raw bytes of the container file. `x.acb.bytes` -> `x.acb`,
             // `x.bytes` -> `x`, other container extensions are kept (`paths` rewrite in
             // `payload/naming.rs:33-59`, without turning `foo.txt` into `foo`).
@@ -157,13 +154,14 @@ impl<'a> ObjectKeys<'a> {
             // and one that another asset refers to are named like MonoBehaviours instead of
             // claiming the container path. The single one of a text file is that file, whatever
             // its name says.
-            49 if name.is_some_and(|name| !named_like_container(name))
-                && !container_is("bytes")
-                && (!is_single || REFERRING_CONTAINERS.iter().any(|ext| container_is(ext))) =>
+            class_id::TEXT_ASSET
+                if name.is_some_and(|name| !named_like_container(name))
+                    && !container_is("bytes")
+                    && (!is_single || REFERRING_CONTAINERS.iter().any(|ext| container_is(ext))) =>
             {
                 nested(self, "text_asset")
             }
-            49 => {
+            class_id::TEXT_ASSET => {
                 if container_is("bytes") {
                     let mut p = parts.clone();
                     p.push(container_stem);
@@ -180,24 +178,28 @@ impl<'a> ObjectKeys<'a> {
             // the single one of an `.asset`: the file is loaded by its path, so nobody notices a
             // wrong name in it. With several, the name tells the main object from the others; in a
             // `.prefab` they are components of game objects.
-            114 if name.is_some_and(named_like_container)
-                || (is_single && container_is("asset")) =>
+            class_id::MONO_BEHAVIOUR
+                if name.is_some_and(named_like_container)
+                    || (is_single && container_is("asset")) =>
             {
                 flat(&ext)
             }
             // Texture2D: the single texture named like its container stays flat, every other
             // texture of the container is named (`paths.rs:526-573`).
-            28 if self.census.is_texture_file(&scope) => flat(&ext),
-            28 => nested(self, "texture2d"),
+            class_id::TEXTURE_2D if self.census.is_texture_file(&scope) => flat(&ext),
+            class_id::TEXTURE_2D => nested(self, "texture2d"),
             // Fonts sit next to the container under their own name (`paths.rs:270-281`).
-            128 => {
+            class_id::FONT => {
                 let stem = self.object_stem(object, &scope, &class);
                 let mut p = parts.clone();
                 p.push(join_ext(&stem, &ext));
                 p
             }
             // Leaf assets keep the container path.
-            83 | 329 | 152 | 687078895 => flat(&ext),
+            class_id::AUDIO_CLIP
+            | class_id::VIDEO_CLIP
+            | class_id::MOVIE_TEXTURE
+            | class_id::SPRITE_ATLAS => flat(&ext),
             _ => match class_name(object.class_id) {
                 Some(_) => nested(self, &semantic_dir(&class)),
                 None => flat(&ext),

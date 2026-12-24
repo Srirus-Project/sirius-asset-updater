@@ -1,6 +1,6 @@
 //! Rules that give the pictures of some containers other formats, for example WebP for thumbnails.
 use super::ImageFormats;
-use crate::report::OutputRecord;
+use crate::{outputs::kind, report::OutputRecord};
 use serde::{Deserialize, Serialize};
 use sirius_asset_core::{
     pattern::{Limits, Patterns},
@@ -82,7 +82,7 @@ impl UnusedRules {
         }
     }
     pub fn record(&mut self, output: &OutputRecord) {
-        if !output.kind.starts_with("image_") {
+        if !kind::is_image(&output.kind) {
             return;
         }
         let object = output.object.as_ref();

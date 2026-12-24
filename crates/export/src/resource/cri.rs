@@ -6,8 +6,11 @@ mod usm;
 use crate::{err, Exporter};
 use sirius_asset_core::Error;
 use sirius_asset_cri::{container::Container, usm::split_alpha_usm};
-use sirius_asset_journal::options::ContainerMode;
-use sirius_asset_journal::report::ResourceReport;
+use sirius_asset_journal::{
+    options::ContainerMode,
+    outputs::{self, kind},
+    report::ResourceReport,
+};
 use std::{fs, path::Path};
 
 impl Exporter {
@@ -17,13 +20,14 @@ impl Exporter {
         output: &Path,
         root: &Path,
         extension: &str,
+        kind: &str,
         report: &mut ResourceReport,
     ) -> Result<(), Error> {
         self.admission().check_cancelled()?;
         self.check_size(report, bytes.len() as u64)?;
         let path = output.join(format!("container.{extension}"));
         fs::write(&path, bytes).map_err(err)?;
-        self.record(root, &path, &format!("cri_{extension}_container"), report)
+        self.record(root, &path, kind, report)
     }
     pub(crate) fn cri(
         &self,
@@ -37,14 +41,14 @@ impl Exporter {
             return self.acb(&bytes, output, key, report, output);
         }
         if self.config.cri.usm == ContainerMode::Preserve {
-            return self.preserve_cri(&bytes, output, output, "usm", report);
+            return self.preserve_cri(&bytes, output, output, "usm", kind::USM_CONTAINER, report);
         }
         let split = {
             let _cpu = self.admission().cpu()?;
             split_alpha_usm(&bytes)?
         };
         if let Some((color, alpha)) = split {
-            for (name, data) in [("color", color), ("alpha", alpha)] {
+            for (name, data) in [(outputs::COLOR, color), (outputs::ALPHA, alpha)] {
                 let directory = output.join(name);
                 fs::create_dir(&directory).map_err(err)?;
                 self.usm(data, &directory, key, report, output)?;

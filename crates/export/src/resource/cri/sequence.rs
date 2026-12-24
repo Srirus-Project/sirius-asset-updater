@@ -9,7 +9,10 @@ use sirius_asset_cri::{
     sequence::{Block, BlockCue, Sequence, Wave},
 };
 use sirius_asset_files::digest::sha256;
-use sirius_asset_journal::report::{OutputRecord, ResourceReport};
+use sirius_asset_journal::{
+    outputs::{kind, sequence_file},
+    report::{OutputRecord, ResourceReport},
+};
 use std::{
     collections::{BTreeMap, HashMap},
     path::Path,
@@ -166,10 +169,9 @@ impl Exporter {
                     "Structure of a cue is not supported; its sequence file has the reason"
                 );
             }
-            // The key planner takes files of the form 00000.* for waveforms.
-            let target = output.join(format!("cue-{:05}.sequence.json", cue.row));
+            let target = output.join(sequence_file(cue.row));
             write_json(&target, &file)?;
-            self.record(root, &target, "cue_sequence_json", report)?;
+            self.record(root, &target, kind::CUE_SEQUENCE, report)?;
         }
         Ok(())
     }
