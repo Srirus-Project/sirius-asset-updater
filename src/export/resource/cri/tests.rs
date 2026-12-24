@@ -2,15 +2,11 @@ use super::*;
 use crate::{
     assets::Provider,
     export::{
-        config::max_output,
-        cri::tests::adx_fixture,
-        media::validate_wav,
-        recorder::write_json,
-        tests::{config, synthetic_acb},
-        ExportSummary,
+        config::max_output, media::validate_wav, recorder::write_json, tests::config, ExportSummary,
     },
 };
 use sha2::{Digest, Sha256};
+use sirius_asset_testkit::{acb::synthetic_acb, adx::synthetic_adx};
 use std::collections::BTreeMap;
 
 #[tokio::test]
@@ -254,7 +250,7 @@ fn real_ffmpeg_decodes_short_final_adx_packet_without_losing_samples() {
     ))
     .unwrap();
     let path = root.path().join("audio.wav");
-    config.adx(&adx_fixture(), &path).unwrap();
+    config.adx(&synthetic_adx(), &path).unwrap();
     validate_wav(&fs::read(path).unwrap()).unwrap();
 }
 
@@ -262,7 +258,8 @@ fn real_ffmpeg_decodes_short_final_adx_packet_without_losing_samples() {
 #[cfg(unix)]
 #[test]
 fn movie_is_tried_without_its_mask_only_after_a_decoding_failure() {
-    use crate::export::tests::{counting_ffmpeg, MOVIE, MOVIE_KEY};
+    use crate::export::tests::counting_ffmpeg;
+    use sirius_asset_testkit::fixtures::{MOVIE, MOVIE_KEY};
     let root = tempfile::tempdir().unwrap();
     let attempts = root.path().join("attempts");
     let export = |cfg: &ExportConfig, name: &str| {

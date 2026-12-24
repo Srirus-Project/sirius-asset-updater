@@ -2,13 +2,14 @@ use crate::{
     export::{
         admission::tests::{Trace, CPU},
         media::{validate_wav, FfmpegError},
-        tests::{
-            acb_with, config, single_permit_config, synthetic_acb,
-            unity::{synthetic_texture, synthetic_texture_array},
-        },
+        tests::{config, single_permit_config},
         ExportConfig, ResourceReport,
     },
     Error,
+};
+use sirius_asset_testkit::{
+    acb::{bank, synthetic_acb},
+    unity::{synthetic_texture, synthetic_texture_array},
 };
 use std::{fs, path::Path};
 
@@ -28,7 +29,7 @@ fn acb_takes_its_stage_then_cpu_and_every_waveform_takes_both_again() {
     // A decoded waveform and one that is stored as it is.
     for waveforms in [
         synthetic_acb(0),
-        acb_with("stored", [&[0x80, 0, 0, 32][..], &[0x11; 60]].concat()),
+        bank("stored", [&[0x80, 0, 0, 32][..], &[0x11; 60]].concat()),
     ] {
         let cfg = single_permit_config(root.path());
         let trace = Trace::of(cfg.admission());
@@ -68,10 +69,8 @@ fn texture_holds_the_image_stage_and_takes_cpu_for_every_step() {
 #[cfg(unix)]
 #[test]
 fn image_checks_and_movies_take_media_permits_inside_their_stage() {
-    use crate::export::{
-        admission::tests::ATTEMPT,
-        tests::{counting_ffmpeg, MOVIE, MOVIE_KEY},
-    };
+    use crate::export::{admission::tests::ATTEMPT, tests::counting_ffmpeg};
+    use sirius_asset_testkit::fixtures::{MOVIE, MOVIE_KEY};
     let root = tempfile::tempdir().unwrap();
     let ffmpeg = counting_ffmpeg(root.path(), "echo 8");
     let mut cfg = single_permit_config(root.path());

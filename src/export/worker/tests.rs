@@ -1,6 +1,7 @@
 use super::*;
-use crate::export::tests::{config, synthetic_acb};
+use crate::export::tests::config;
 use sha2::{Digest, Sha256};
+use sirius_asset_testkit::acb::synthetic_acb;
 
 #[test]
 fn resource_byte_budget_cancels_before_decode_and_releases_for_recovery() {

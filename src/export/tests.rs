@@ -1,9 +1,6 @@
-//! Fixtures shared by the export tests.
+//! Configurations and programs shared by the export tests.
 use super::ExportConfig;
-use std::{io::Cursor, path::Path};
-
-/// Synthetic Unity serialized files.
-pub(super) mod unity;
+use std::path::Path;
 
 pub(super) fn config(root: &Path) -> ExportConfig {
     ExportConfig {
@@ -75,31 +72,4 @@ pub(super) fn counting_ffmpeg(directory: &Path, frames: &str) -> std::path::Path
     .unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
     path
-}
-/// Eight 16x16 MPEG-2 frames and an HCA tone, see `tests/fixtures/golden/README.md`.
-pub(super) const MOVIE: &[u8] = include_bytes!(
-    "../../tests/fixtures/golden/download/assets/cri_assets_cri/movie/opening_00000000000000000000000000000002"
-);
-pub(super) const MOVIE_KEY: u64 = 305419896;
-
-// Synthesized 440 Hz PCM, encoded by cridecoder. No game bytes or real keys.
-pub(crate) fn synthetic_acb(key: u64) -> Vec<u8> {
-    let samples: Vec<f32> = (0..4096)
-        .map(|i| ((i as f32) * 440.0 * std::f32::consts::TAU / 48000.0).sin() * 0.25)
-        .collect();
-    let mut encoder = cridecoder::HcaEncoder::new(
-        cridecoder::HcaEncoderConfig::new(48000, 1).with_encryption(key),
-    )
-    .unwrap();
-    let mut hca = Cursor::new(Vec::new());
-    encoder.encode(&samples, &mut hca).unwrap();
-    acb_with("../../unsafe-cue", hca.into_inner())
-}
-/// An ACB with one cue and its waveform.
-pub(super) fn acb_with(cue: &str, waveform: Vec<u8>) -> Vec<u8> {
-    let mut builder = cridecoder::AcbBuilder::new();
-    builder.add_track(cridecoder::TrackInput::new(cue, 0, waveform));
-    let mut acb = Cursor::new(Vec::new());
-    builder.build(&mut acb, None).unwrap();
-    acb.into_inner()
 }

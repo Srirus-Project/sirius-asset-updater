@@ -4,11 +4,15 @@ use crate::{
     export::{
         cri::is_hca,
         image::{encode, Picture, RowOrder},
-        tests::{acb_with, config, synthetic_acb, unity::synthetic_empty_texture},
+        tests::config,
         ResourceReport,
     },
 };
 use sha2::{Digest, Sha256};
+use sirius_asset_testkit::{
+    acb::{bank, synthetic_acb},
+    unity::synthetic_empty_texture,
+};
 use std::fs;
 
 #[test]
@@ -44,7 +48,7 @@ fn empty_textures_fall_back_to_their_fields_and_non_hca_tracks_pass_through() {
     // An ADX waveform inside an ACB is published as stored, with its cue metadata.
     let mut adx = vec![0x80, 0x00, 0x00, 0x20];
     adx.extend([0x11; 60]);
-    let acb = acb_with("se_click", adx.clone());
+    let acb = bank("se_click", adx.clone());
     let dir = root.path().join("acb");
     fs::create_dir(&dir).unwrap();
     let mut report = ResourceReport::default();

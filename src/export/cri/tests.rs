@@ -2,7 +2,11 @@ use super::{
     acb::Cue, adx_layout, adx_mask::legacy_audio_mask, demux, is_hca, legacy_adx_stream,
     split_alpha_usm, waveform_extension, Acb, Codec, Container, CriError, Hca,
 };
-use crate::export::tests::{acb_with, synthetic_acb, MOVIE, MOVIE_KEY};
+use sirius_asset_testkit::{
+    acb::{bank, synthetic_acb},
+    adx::synthetic_adx,
+    fixtures::{MOVIE, MOVIE_KEY},
+};
 
 #[test]
 fn containers_are_recognized_by_their_signature() {
@@ -40,7 +44,7 @@ fn acb_gives_its_waveforms_and_the_cues_that_play_them() {
     // Whole blocks: more than the samples that are left after the padding.
     assert!(hca.pcm_bytes().unwrap() >= 4096 * 2);
 
-    let mut stored = Acb::parse(&acb_with("cue", b"opaque".to_vec())).unwrap();
+    let mut stored = Acb::parse(&bank("cue", b"opaque".to_vec())).unwrap();
     let waveform = stored.waveforms()[0];
     let bytes = stored.read(waveform).unwrap();
     assert_eq!(bytes, b"opaque");
@@ -109,24 +113,9 @@ fn alpha_adapter_rejects_unhandled_multiple_channels() {
     bytes[12] = 1;
     assert!(split_alpha_usm(&bytes).is_err());
 }
-pub(in crate::export) fn adx_fixture() -> Vec<u8> {
-    // Format 3 / 18-byte blocks / 4-bit PCM residuals; four silence blocks.
-    let mut b = vec![0; 36 + 4 * 18];
-    b[0] = 0x80;
-    b[2..4].copy_from_slice(&32u16.to_be_bytes());
-    b[4..8].copy_from_slice(&[3, 18, 4, 1]);
-    b[8..12].copy_from_slice(&48000u32.to_be_bytes());
-    b[12..16].copy_from_slice(&128u32.to_be_bytes());
-    b[16..18].copy_from_slice(&500u16.to_be_bytes());
-    b[18] = 4;
-    b[30..36].copy_from_slice(b"(c)CRI");
-    b.extend_from_slice(&[0x80, 1, 0, 14]);
-    b.extend_from_slice(&[0; 14]);
-    b
-}
 #[test]
 fn adx_counts_complete_blocks_and_rejects_premature_eof() {
-    let b = adx_fixture();
+    let b = synthetic_adx();
     assert_eq!(adx_layout(&b).unwrap(), (1, 48000, 128, 108));
     assert!(adx_layout(&b[..107]).is_err());
     let mut bad = b.clone();

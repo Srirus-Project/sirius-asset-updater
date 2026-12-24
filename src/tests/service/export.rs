@@ -1,10 +1,10 @@
 //! Export jobs through cache, verification and publication.
 use crate::{
-    export::tests::synthetic_acb,
     region,
     test_support::{catalog::CRI_PROVIDER, publication},
 };
 use axum::http::StatusCode;
+use sirius_asset_testkit::acb::synthetic_acb;
 use std::{collections::BTreeMap, time::Duration};
 
 #[tokio::test]

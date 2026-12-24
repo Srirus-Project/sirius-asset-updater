@@ -1,8 +1,6 @@
 use super::*;
-use crate::export::{
-    media::pcm_identity,
-    tests::{config, synthetic_acb},
-};
+use crate::export::{media::pcm_identity, tests::config};
+use sirius_asset_testkit::acb::synthetic_acb;
 
 #[test]
 #[ignore = "requires SIRIUS_TEST_FFMPEG for simultaneous audio-format verification"]

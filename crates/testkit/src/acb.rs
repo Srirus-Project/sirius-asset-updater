@@ -12,8 +12,13 @@ pub fn synthetic_acb(key: u64) -> Vec<u8> {
     let mut hca = Cursor::new(Vec::new());
     let mut encoder = HcaEncoder::new(config).unwrap();
     encoder.encode(&samples, &mut hca).unwrap();
+    bank("../../unsafe-cue", hca.into_inner())
+}
+
+/// A bank with one cue and its waveform, which is stored as it is.
+pub fn bank(cue: &str, waveform: Vec<u8>) -> Vec<u8> {
     let mut builder = AcbBuilder::new();
-    builder.add_track(TrackInput::new("../../unsafe-cue", 0, hca.into_inner()));
+    builder.add_track(TrackInput::new(cue, 0, waveform));
     let mut acb = Cursor::new(Vec::new());
     builder.build(&mut acb, None).unwrap();
     acb.into_inner()

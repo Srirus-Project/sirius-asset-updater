@@ -1,12 +1,9 @@
 use super::*;
 use crate::{
     assets::Provider,
-    export::{
-        recorder::write_json,
-        tests::{config, unity::synthetic_texture},
-        ExportSummary,
-    },
+    export::{recorder::write_json, tests::config, ExportSummary},
 };
+use sirius_asset_testkit::unity::synthetic_texture;
 
 #[tokio::test]
 async fn raw_bundles_publish_verified_source_bytes_alone_or_with_decoded_images() {

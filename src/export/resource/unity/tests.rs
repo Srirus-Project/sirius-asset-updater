@@ -1,12 +1,9 @@
 use super::*;
-use crate::{
-    assets::Provider,
-    export::tests::{
-        config,
-        unity::{synthetic_texture, synthetic_typed_object, synthetic_unity_media},
-    },
-};
+use crate::{assets::Provider, export::tests::config};
 use sha2::{Digest, Sha256};
+use sirius_asset_testkit::unity::{
+    synthetic_texture, synthetic_typed_object, synthetic_unity_media,
+};
 use std::{fs, path::PathBuf};
 
 #[test]

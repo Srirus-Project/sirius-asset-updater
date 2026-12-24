@@ -1,14 +1,10 @@
 use super::{store::Entry, *};
 use crate::{
     assets::Provider,
-    export::{
-        cache,
-        media::validate_wav,
-        tests::{config, synthetic_acb},
-        ExportConfig, OutputRecord,
-    },
+    export::{cache, media::validate_wav, tests::config, ExportConfig, OutputRecord},
 };
 use eviction::tree_size;
+use sirius_asset_testkit::acb::synthetic_acb;
 use std::{collections::BTreeMap, fs, time::SystemTime};
 
 fn fixture(root: &Path) -> (Cache, PathBuf, ResourceReport) {

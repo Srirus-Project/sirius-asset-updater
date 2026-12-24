@@ -1,15 +1,10 @@
 use super::*;
 use crate::{
     assets::Provider,
-    export::{
-        image::RowOrder,
-        tests::{
-            config,
-            unity::{synthetic_texture, synthetic_texture_array},
-        },
-    },
+    export::{image::RowOrder, tests::config},
 };
 use sha2::{Digest, Sha256};
+use sirius_asset_testkit::unity::{synthetic_texture, synthetic_texture_array};
 use std::io::Cursor;
 
 #[test]

@@ -23,13 +23,13 @@ Fixture times lie before 2026 and fixture UUIDs start with `00000000-`, so they 
 ## Inputs
 
 - `download/`: a finished JP download with seven remote files, one embedded bundle and one logical
-  asset. The four files in `assets/bundles/` come from the builders in `src/export.rs`
-  (`synthetic_texture`, `synthetic_typed_object`, `synthetic_texture_array`,
-  `synthetic_unity_media`) and are described in `tests/fixtures/README.md`. `plain/opaque.bundle`
-  has the UnityFS signature and a text marker. The ACB holds two HCA tones (440 and 660 Hz, 2048
-  samples, key 305419896) and one ADX header with filler bytes; one cue name contains `../`. The
-  USM holds eight 16x16 MPEG-2 frames of an FFmpeg test pattern and the 440 Hz tone. Its chunks
-  are smaller than 576 bytes, which CRI never masks.
+  asset. The four files in `assets/bundles/` come from the builders in
+  `crates/testkit/src/unity.rs` (`synthetic_texture`, `synthetic_typed_object`,
+  `synthetic_texture_array`, `synthetic_unity_media`) and are described in
+  `tests/fixtures/README.md`. `plain/opaque.bundle` has the UnityFS signature and a text marker. The
+  ACB holds two HCA tones (440 and 660 Hz, 2048 samples, key 305419896) and one ADX header with
+  filler bytes; one cue name contains `../`. The USM holds eight 16x16 MPEG-2 frames of an FFmpeg
+  test pattern and the 440 Hz tone. Its chunks are smaller than 576 bytes, which CRI never masks.
 - `receipts/`: other receipts for `download/`. `schema1-catalog-only.json` has the format before
   assets were downloaded, `schema2-tw.json` the old name of the hk region, and `bundles-*.json`
   select only the Unity bundles.
