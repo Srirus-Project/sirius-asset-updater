@@ -84,7 +84,7 @@ axum-server = { version = "0.8", default-features = false, features = ["tls-rust
 base64 = "0.22"
 bytes = "1"
 chrono = { version = "0.4", features = ["serde"] }
-cridecoder = "=0.3.6"
+cridecoder = "=0.3.9"
 ctr = "0.9"
 futures-util = { version = "0.3", default-features = false, features = ["std", "async-await"] }
 hex = "0.4"

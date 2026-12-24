@@ -544,9 +544,9 @@ dependencies = [
 
 [[package]]
 name = "cridecoder"
-version = "0.3.6"
+version = "0.3.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "809159adccce063436a8b969931d812de3099f7712e58513be2eac4ebcd8285d"
+checksum = "829862ab2c902e6000135a2199294c30aaff8581fb69fc80b4a0a23a12b1c62b"
 dependencies = [
  "byteorder",
  "encoding_rs",
