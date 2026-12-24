@@ -1,7 +1,7 @@
 //! ACB sound banks with an embedded AWB: their waveforms and the cues that play them.
-use crate::CriError;
+use crate::{block_cues, CriError};
 use cridecoder::acb::{AfsArchive, AfsFileEntry, Track, TrackList, UtfTable, Value};
-use std::io::Cursor;
+use std::{collections::HashSet, io::Cursor};
 
 /// A sound bank whose waveforms are all in the bank itself.
 pub struct Acb {
@@ -25,22 +25,28 @@ impl Acb {
     pub fn parse(bytes: &[u8]) -> Result<Self, CriError> {
         let mut table = UtfTable::new(Cursor::new(bytes)).map_err(CriError::decoder)?;
         let tracks = TrackList::new(&table).map_err(CriError::decoder)?.tracks;
+        let archive = table.rows.first_mut().and_then(|row| row.remove("AwbFile"));
+        let embedded = match archive {
+            Some(Value::Data(bytes)) => Some(AfsArchive::new(Cursor::new(bytes))),
+            _ => None,
+        };
+        let stored: HashSet<i32> = embedded
+            .iter()
+            .flatten()
+            .flat_map(|archive| archive.files.iter().map(|file| file.cue_id))
+            .collect();
+        let tracks = block_cues::resolve(tracks, &table, &stored);
         if tracks.iter().any(|t| t.is_stream) {
             return Err(CriError::Format("ACB requires external AWB"));
         }
-        let Some(Value::Data(embedded)) =
-            table.rows.first_mut().and_then(|row| row.remove("AwbFile"))
-        else {
-            return Err(CriError::Format("ACB has no embedded AWB"));
-        };
-        let waveforms = AfsArchive::new(Cursor::new(embedded)).map_err(CriError::decoder)?;
+        let waveforms = embedded
+            .ok_or(CriError::Format("ACB has no embedded AWB"))?
+            .map_err(CriError::decoder)?;
         if waveforms.files.is_empty() {
             return Err(CriError::Format("ACB contains no waveforms"));
         }
-        for track in &tracks {
-            if !waveforms.files.iter().any(|e| e.cue_id == track.wav_id) {
-                return Err(CriError::Format("cue references absent waveform"));
-            }
+        if tracks.iter().any(|t| !stored.contains(&t.wav_id)) {
+            return Err(CriError::Format("cue references absent waveform"));
         }
         Ok(Self { waveforms, tracks })
     }

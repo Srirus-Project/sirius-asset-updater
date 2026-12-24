@@ -66,6 +66,11 @@ Collisions resolve in catalog order: byte-identical content is written once, dif
 Tracks are named from their `.cues.json` file. A cue file that is larger than 1 MiB or not usable
 gives no names, so its tracks keep their index.
 
+A cue that plays several tracks names the first one `<cue>` and every further one `<cue>-<AWB id>`. A cue
+that plays a sequence of blocks (`ReferenceType` 8) names the tracks of its blocks, in the order of the
+blocks. When the tables of the blocks do not lead to tracks of the same ACB, such a cue keeps the names
+that cridecoder gives; these can belong to the tracks of another cue.
+
 ## What a publication writes
 
 Each publication reads the previous `_sirius/files.jsonl` and then works in this order:

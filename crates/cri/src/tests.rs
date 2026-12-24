@@ -1,6 +1,7 @@
 //! Synthetic banks, streams and movies; `tests/fixtures/README.md` describes those of the testkit.
 mod acb;
 mod adx;
+mod block_cues;
 mod hca;
 mod usm;
 
