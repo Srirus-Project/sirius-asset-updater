@@ -4,27 +4,54 @@ use std::time::Duration;
 
 const NAME: &str = "/bucket/a/b.bin";
 
-/// A client whose requests carry the access key; `query` starts with a question mark if any.
+/// A client that signs its requests; `query` starts with a question mark if any.
 struct Caller<'a> {
     s3: &'a S3,
     client: Client,
     access_key: &'a str,
+    secret_key: &'a str,
 }
 
 impl Caller<'_> {
     fn request(&self, method: Method, query: &str) -> reqwest::RequestBuilder {
         let url = format!("{}{NAME}{query}", self.s3.endpoint());
-        let signature = format!(
-            "AWS4-HMAC-SHA256 Credential={}/20260101/test/s3/aws4_request",
+        self.client.request(method, url)
+    }
+
+    /// Signs the request as it is and waits for the answer.
+    async fn execute(&self, request: reqwest::RequestBuilder) -> reqwest::Response {
+        let host = self.s3.endpoint().strip_prefix("http://").unwrap();
+        let mut request = request
+            .header("host", host)
+            .header("x-amz-content-sha256", "UNSIGNED-PAYLOAD")
+            .header("x-amz-date", "20260101T000000Z")
+            .build()
+            .unwrap();
+        let headers = request.headers().iter();
+        let text = |value: &reqwest::header::HeaderValue| value.to_str().unwrap().to_owned();
+        let received = Request {
+            method: request.method().to_string(),
+            path: request.url().path().into(),
+            query: request.url().query().unwrap_or_default().into(),
+            version: "HTTP/1.1".into(),
+            headers: headers.map(|(k, v)| (k.to_string(), text(v))).collect(),
+            body: Bytes::new(),
+        };
+        let mut names: Vec<_> = request.headers().keys().map(|name| name.as_str()).collect();
+        names.sort_unstable();
+        let (signed, scope) = (names.join(";"), "20260101/test/s3/aws4_request");
+        let signature = signature::sign(&received, &signed, scope, self.secret_key);
+        let authorization = format!(
+            "AWS4-HMAC-SHA256 Credential={}/{scope}, SignedHeaders={signed}, Signature={signature}",
             self.access_key
         );
-        let request = self.client.request(method, url);
-        request.header("authorization", signature)
+        let headers = request.headers_mut();
+        headers.insert("authorization", authorization.parse().unwrap());
+        self.client.execute(request).await.unwrap()
     }
 
     async fn send(&self, method: Method, query: &str, body: &'static str) -> (StatusCode, String) {
-        let request = self.request(method, query).body(body);
-        let response = request.send().await.unwrap();
+        let response = self.execute(self.request(method, query).body(body)).await;
         (response.status(), response.text().await.unwrap())
     }
 }
@@ -36,6 +63,7 @@ fn caller(s3: &S3) -> Caller<'_> {
         s3,
         client: client.build().unwrap(),
         access_key: ACCESS_KEY,
+        secret_key: SECRET_KEY,
     }
 }
 
@@ -46,7 +74,7 @@ async fn objects_can_be_written_read_in_ranges_and_deleted() {
     assert_eq!(caller.send(Method::GET, "", "").await.0, 404);
     assert_eq!(caller.send(Method::PUT, "", "0123456789").await.0, 200);
     assert_eq!(s3.object(NAME).unwrap(), "0123456789");
-    let head = caller.request(Method::HEAD, "").send().await.unwrap();
+    let head = caller.execute(caller.request(Method::HEAD, "")).await;
     assert_eq!(head.headers()["content-length"], "10");
     for (range, status, expected) in [
         ("bytes=2-4", 206, "234"),
@@ -54,12 +82,12 @@ async fn objects_can_be_written_read_in_ranges_and_deleted() {
         ("bytes=7-100", 206, "789"),
     ] {
         let request = caller.request(Method::GET, "").header("range", range);
-        let response = request.send().await.unwrap();
+        let response = caller.execute(request).await;
         assert_eq!(response.status(), status);
         assert_eq!(response.text().await.unwrap(), expected);
     }
     let request = caller.request(Method::GET, "").header("range", "bytes=10-");
-    assert_eq!(request.send().await.unwrap().status(), 416);
+    assert_eq!(caller.execute(request).await.status(), 416);
     assert_eq!(caller.send(Method::DELETE, "", "").await.0, 204);
     assert!(s3.names().is_empty());
     let changes = [format!("PUT {NAME}"), format!("DELETE {NAME}")];
@@ -71,7 +99,7 @@ async fn multipart_upload_joins_its_parts_by_number_and_can_be_aborted() {
     let s3 = S3::start().await;
     let caller = caller(&s3);
     let start = caller.request(Method::POST, "?uploads=");
-    start.header("x-amz-acl", "private").send().await.unwrap();
+    caller.execute(start.header("x-amz-acl", "private")).await;
     for (number, body) in [(2, "second"), (1, "first ")] {
         let query = format!("?partNumber={number}&uploadId={UPLOAD_ID}");
         assert_eq!(caller.send(Method::PUT, &query, body).await.0, 200);
@@ -99,16 +127,23 @@ async fn other_credentials_and_wrong_checksums_are_refused() {
     for (checksum, status) in [("4waSgw==", 200), ("4waSgg==", 400)] {
         let request = caller.request(Method::PUT, "").body("123456789");
         let request = request.header("x-amz-checksum-crc32c", checksum);
-        assert_eq!(request.send().await.unwrap().status(), status);
+        assert_eq!(caller.execute(request).await.status(), status);
     }
-    s3.require("role", Some("token"));
+    s3.require("role", "secret", Some("token"));
     assert_eq!(caller.send(Method::GET, "", "").await.0, 403);
     caller.access_key = "role";
+    let with_token = |caller: &Caller| {
+        let request = caller.request(Method::GET, "");
+        request.header("x-amz-security-token", "token")
+    };
+    let another_secret = caller.execute(with_token(&caller)).await;
+    assert_eq!(another_secret.status(), 403);
+    caller.secret_key = "secret";
     assert_eq!(caller.send(Method::GET, "", "").await.0, 403);
-    let request = caller.request(Method::GET, "");
-    let request = request.header("x-amz-security-token", "token");
-    assert_eq!(request.send().await.unwrap().status(), 200);
-    assert_eq!(s3.rejected(), 2);
+    assert_eq!(caller.execute(with_token(&caller)).await.status(), 200);
+    assert_eq!(s3.rejected(), 3);
+    let unsigned = caller.request(Method::GET, "").send().await.unwrap();
+    assert_eq!(unsigned.status(), 403);
 }
 
 #[tokio::test]
@@ -135,6 +170,52 @@ async fn faults_apply_until_the_next_one() {
     assert_eq!(caller.send(Method::GET, "", "").await.0, 403);
     s3.clear_fault();
     assert_eq!(caller.send(Method::GET, "", "").await.0, 200);
+}
+
+#[tokio::test]
+async fn one_request_of_any_kind_can_be_refused() {
+    let upload = format!("?uploadId={UPLOAD_ID}");
+    let part = format!("?partNumber=1&uploadId={UPLOAD_ID}");
+    for (operation, method, query) in [
+        (Operation::Stat, Method::HEAD, ""),
+        (Operation::Read, Method::GET, ""),
+        (Operation::Write, Method::PUT, ""),
+        (Operation::StartUpload, Method::POST, "?uploads="),
+        (Operation::WritePart, Method::PUT, &part),
+        (Operation::CompleteUpload, Method::POST, &upload),
+        (Operation::AbortUpload, Method::DELETE, &upload),
+        (Operation::Delete, Method::DELETE, ""),
+    ] {
+        let s3 = S3::start().await;
+        let caller = caller(&s3);
+        s3.put(NAME, "old");
+        assert_eq!(caller.send(Method::POST, "?uploads=", "").await.0, 200);
+        s3.set_fault(Fault::FirstRefused {
+            operation,
+            status: 418,
+            code: "Synthetic",
+        });
+        let (status, text) = caller.send(method.clone(), query, "new").await;
+        assert_eq!(status, 418, "{operation:?}");
+        assert!(method == Method::HEAD || text.contains("<Code>Synthetic</Code>"));
+        assert_eq!(s3.object(NAME).unwrap(), "old");
+        let (status, _) = caller.send(method, query, "new").await;
+        assert!(status.is_success(), "{operation:?}");
+        assert_eq!(s3.operations()[1..], [operation; 2]);
+    }
+}
+
+#[tokio::test]
+async fn lengths_can_be_left_out() {
+    let s3 = S3::start().await;
+    let caller = caller(&s3);
+    s3.set_fault(Fault::LengthsUnknown);
+    let head = async || caller.execute(caller.request(Method::HEAD, "")).await;
+    assert_eq!(head().await.status(), 404);
+    s3.put(NAME, "data");
+    let answer = head().await;
+    assert_eq!(answer.status(), 200);
+    assert!(!answer.headers().contains_key("content-length"));
 }
 
 #[tokio::test]

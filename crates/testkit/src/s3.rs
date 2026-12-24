@@ -1,10 +1,16 @@
 //! A fake S3 in memory: single and multipart uploads, ranged reads, deletion, and faults.
 //!
-//! Objects are named by the request path, `/bucket/key`. The access key and the session token of
-//! every request are checked, its signature is not. Listing is not supported.
+//! Objects are named by the request path, `/bucket/key`. The signature and the session token of every
+//! request are checked. Listing is not supported.
+mod operation;
+mod signature;
+
+pub use operation::Operation;
+
 use crate::http::{Request, Response, Server};
 use base64::Engine;
 use bytes::Bytes;
+use operation::parameter;
 use std::{
     collections::BTreeMap,
     sync::{Arc, Mutex},
@@ -21,6 +27,13 @@ const ETAG: &str = "\"synthetic-etag\"";
 /// a part, a change is any request that is not a read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fault {
+    /// The first request of this kind has no effect and is answered with an error. A completed upload
+    /// can be refused with status 200 as well.
+    FirstRefused {
+        operation: Operation,
+        status: u16,
+        code: &'static str,
+    },
     /// The first write is answered with 503.
     FirstWriteUnavailable,
     WritesDenied,
@@ -43,6 +56,8 @@ pub enum Fault {
     ReadsDenied,
     /// The first byte of every object that is read is wrong.
     ReadsCorrupted,
+    /// An answer to `HEAD` does not say how long the object is.
+    LengthsUnknown,
     /// No request gets an answer.
     AllHeld,
 }
@@ -59,8 +74,11 @@ struct State {
 
 struct Store {
     access_key: String,
+    secret_key: String,
     session_token: Option<String>,
     rejected: usize,
+    /// Whether [`Fault::FirstRefused`] has had its request.
+    refused: bool,
     /// Writes since the fault was set.
     writes: usize,
     /// Changes since the fault was set.
@@ -70,13 +88,15 @@ struct Store {
 }
 
 impl S3 {
-    /// Accepts requests that are signed with [`ACCESS_KEY`].
+    /// Accepts requests that are signed with [`ACCESS_KEY`] and [`SECRET_KEY`].
     pub async fn start() -> Self {
         let state = Arc::new(State {
             store: Mutex::new(Store {
                 access_key: ACCESS_KEY.into(),
+                secret_key: SECRET_KEY.into(),
                 session_token: None,
                 rejected: 0,
+                refused: false,
                 writes: 0,
                 changes: 0,
                 objects: BTreeMap::new(),
@@ -99,10 +119,11 @@ impl S3 {
         self.server.origin()
     }
 
-    /// Accepts only this access key from now on, for example the one of an assumed role.
-    pub fn require(&self, access_key: &str, session_token: Option<&str>) {
+    /// Accepts only these credentials from now on, for example the ones of an assumed role.
+    pub fn require(&self, access_key: &str, secret_key: &str, session_token: Option<&str>) {
         let mut store = self.state.store.lock().unwrap();
         store.access_key = access_key.into();
+        store.secret_key = secret_key.into();
         store.session_token = session_token.map(Into::into);
     }
 
@@ -121,6 +142,7 @@ impl S3 {
             let mut store = self.state.store.lock().unwrap();
             store.writes = 0;
             store.changes = 0;
+            store.refused = false;
         }
         self.state.fault.send_replace(fault);
     }
@@ -129,23 +151,26 @@ impl S3 {
         self.server.requests()
     }
 
-    /// Requests that were refused because of their access key or session token.
+    /// Requests that were refused because of their signature or session token.
     pub fn rejected(&self) -> usize {
         self.state.store.lock().unwrap().rejected
     }
 
+    /// What every request does, in the order of arrival.
+    pub fn operations(&self) -> Vec<Operation> {
+        self.requests().iter().map(Operation::of).collect()
+    }
+
     /// Requests that write an object or a part.
     pub fn writes(&self) -> usize {
-        let requests = self.requests();
-        requests.iter().filter(|request| is_write(request)).count()
+        let operations = self.operations().into_iter();
+        operations.filter(|operation| operation.writes()).count()
     }
 
     /// Requests that write a part of a multipart upload.
     pub fn part_writes(&self) -> usize {
-        let requests = self.requests();
-        let part =
-            |request: &&Request| is_write(request) && parameter(request, "uploadId").is_some();
-        requests.iter().filter(part).count()
+        let operations = self.operations().into_iter();
+        operations.filter(|o| *o == Operation::WritePart).count()
     }
 
     /// The last request that created the object `name`. For a multipart upload this is the one
@@ -154,14 +179,14 @@ impl S3 {
         self.requests()
             .into_iter()
             .rev()
-            .find(|request| request.path == name && creates(request))
+            .find(|request| request.path == name && Operation::of(request).creates())
     }
 
     /// Method and object name of every request that changes something, in the order of arrival.
     pub fn changes(&self) -> Vec<String> {
         self.requests()
             .iter()
-            .filter(|request| is_change(request))
+            .filter(|request| Operation::of(request).changes())
             .map(|request| format!("{} {}", request.method, request.path))
             .collect()
     }
@@ -183,7 +208,8 @@ impl S3 {
 
 impl State {
     async fn answer(&self, request: &Request) -> Response {
-        let (write, change) = (is_write(request), is_change(request));
+        let operation = Operation::of(request);
+        let (write, change) = (operation.writes(), operation.changes());
         let (earlier, earlier_changes) = {
             let mut store = self.store.lock().unwrap();
             if !store.accepts(request) {
@@ -207,6 +233,13 @@ impl State {
             .await
             .map_or(None, |fault| *fault);
         match fault {
+            Some(Fault::FirstRefused {
+                operation: refused,
+                status,
+                code,
+            }) if refused == operation && self.store.lock().unwrap().refuse() => {
+                Response::new(status, error(code))
+            }
             Some(Fault::FirstWriteUnavailable) if write && earlier == 0 => {
                 Response::new(503, error("ServiceUnavailable"))
             }
@@ -215,8 +248,14 @@ impl State {
             Some(Fault::WritesRedirected) if write => {
                 Response::new(307, "").header("location", "/redirected")
             }
-            Some(Fault::ReadsDenied) if request.method == "GET" => denied(),
-            Some(Fault::DeletionsDenied) if deletes(request) => denied(),
+            Some(Fault::ReadsDenied) if operation == Operation::Read => denied(),
+            Some(Fault::LengthsUnknown)
+                if operation == Operation::Stat && self.has(&request.path) =>
+            {
+                // A body that never ends has no length, and `HEAD` leaves it out.
+                Response::new(200, "").stalled()
+            }
+            Some(Fault::DeletionsDenied) if operation == Operation::Delete => denied(),
             Some(Fault::ChangesDeniedAfter {
                 allowed,
                 one_unnoticed,
@@ -232,27 +271,34 @@ impl State {
             }
         }
     }
+
+    fn has(&self, name: &str) -> bool {
+        self.store.lock().unwrap().objects.contains_key(name)
+    }
 }
 
 impl Store {
     fn accepts(&self, request: &Request) -> bool {
-        let credential = format!("AWS4-HMAC-SHA256 Credential={}/", self.access_key);
-        let signed = request.header("authorization");
-        signed.is_some_and(|value| value.starts_with(&credential))
+        signature::verify(request, &self.access_key, &self.secret_key)
             && request.header("x-amz-security-token") == self.session_token.as_deref()
+    }
+
+    /// Whether this is the first time.
+    fn refuse(&mut self) -> bool {
+        !std::mem::replace(&mut self.refused, true)
     }
 
     fn apply(&mut self, request: &Request, corrupted: bool) -> Response {
         let name = &request.path;
-        let upload = parameter(request, "uploadId");
-        match (request.method.as_str(), upload) {
-            ("PUT", _) => {
+        let operation = Operation::of(request);
+        match operation {
+            Operation::Write | Operation::WritePart => {
                 let checksum = request.header("x-amz-checksum-crc32c");
                 if checksum.is_some_and(|value| value != crc32c(&request.body)) {
                     return Response::new(400, error("BadDigest"));
                 }
                 let body = request.body.clone();
-                if upload.is_some() {
+                if operation == Operation::WritePart {
                     let number = parameter(request, "partNumber").unwrap().parse().unwrap();
                     let parts = self.parts.entry(name.clone()).or_default();
                     parts.insert(number, body);
@@ -261,12 +307,12 @@ impl Store {
                 }
                 Response::new(200, "").header("etag", ETAG)
             }
-            ("POST", None) => {
+            Operation::StartUpload => {
                 self.parts.insert(name.clone(), BTreeMap::new());
                 let id = format!("<UploadId>{UPLOAD_ID}</UploadId>");
                 Response::new(200, wrap("InitiateMultipartUploadResult", &id))
             }
-            ("POST", Some(_)) => {
+            Operation::CompleteUpload => {
                 let Some(parts) = self.parts.remove(name) else {
                     return Response::new(404, error("NoSuchUpload"));
                 };
@@ -275,20 +321,22 @@ impl Store {
                 let etag = format!("<ETag>{ETAG}</ETag>");
                 Response::new(200, wrap("CompleteMultipartUploadResult", &etag))
             }
-            ("DELETE", None) => {
+            Operation::Delete => {
                 self.objects.remove(name);
                 Response::new(204, "")
             }
-            ("DELETE", Some(_)) => {
+            Operation::AbortUpload => {
                 self.parts.remove(name);
                 Response::new(204, "")
             }
-            (method, _) => match self.objects.get(name) {
-                None if method == "HEAD" => Response::new(404, ""),
-                None => Response::new(404, error("NoSuchKey")),
-                Some(bytes) if method == "HEAD" => {
+            Operation::Stat => match self.objects.get(name) {
+                None => Response::new(404, ""),
+                Some(bytes) => {
                     Response::new(200, "").header("content-length", bytes.len().to_string())
                 }
+            },
+            Operation::Read => match self.objects.get(name) {
+                None => Response::new(404, error("NoSuchKey")),
                 Some(bytes) => read(bytes, request.header("range"), corrupted),
             },
         }
@@ -320,28 +368,6 @@ fn read(bytes: &Bytes, range: Option<&str>, corrupted: bool) -> Response {
         "content-range",
         format!("bytes {start}-{end}/{}", data.len()),
     )
-}
-
-fn is_write(request: &Request) -> bool {
-    request.method == "PUT"
-}
-
-fn is_change(request: &Request) -> bool {
-    !matches!(request.method.as_str(), "GET" | "HEAD")
-}
-
-/// The other `DELETE` aborts a multipart upload.
-fn deletes(request: &Request) -> bool {
-    request.method == "DELETE" && parameter(request, "uploadId").is_none()
-}
-
-fn creates(request: &Request) -> bool {
-    matches!(request.method.as_str(), "PUT" | "POST") && parameter(request, "uploadId").is_none()
-}
-
-fn parameter<'a>(request: &'a Request, name: &str) -> Option<&'a str> {
-    let mut parameters = request.query.split('&');
-    parameters.find_map(|pair| pair.strip_prefix(name)?.strip_prefix('='))
 }
 
 fn denied() -> Response {

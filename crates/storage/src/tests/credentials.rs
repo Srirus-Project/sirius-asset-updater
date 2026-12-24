@@ -27,9 +27,8 @@ async fn s3_assume_role_publishes_with_temporary_keys_and_bounds_stalled_acquisi
         };
         let source = fixture();
         let mut storage = server().await;
-        storage
-            .s3
-            .require(sts::ACCESS_KEY, Some(sts::SESSION_TOKEN));
+        let token = Some(sts::SESSION_TOKEN);
+        storage.s3.require(sts::ACCESS_KEY, sts::SECRET_KEY, token);
         storage.config.attempts = 1;
         storage.config.object_timeout_seconds = if stalled { 1 } else { 5 };
         storage.config.remove_local_after_upload = stalled;
@@ -134,7 +133,8 @@ async fn s3_shared_file_publication_selects_explicit_profile_and_rejects_mixed_s
 #[tokio::test]
 async fn storage_publishes_to_the_fake_s3_with_the_role_of_the_fake_sts() {
     let (s3, sts) = (S3::start().await, Sts::start().await);
-    s3.require(sts::ACCESS_KEY, Some(sts::SESSION_TOKEN));
+    let token = Some(sts::SESSION_TOKEN);
+    s3.require(sts::ACCESS_KEY, sts::SECRET_KEY, token);
     let access = Variable::new("ACCESS", s3::ACCESS_KEY);
     let secret = Variable::new("SECRET", s3::SECRET_KEY);
     let mut config: Config = yaml_serde::from_str(&format!(

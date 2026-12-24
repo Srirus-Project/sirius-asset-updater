@@ -16,6 +16,7 @@ mod overlap;
 mod publication;
 mod remote_object;
 mod s3_options;
+mod s3_requests;
 mod stable;
 mod stable_export;
 mod stable_owner;
