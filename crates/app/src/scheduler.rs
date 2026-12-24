@@ -2,7 +2,7 @@
 use crate::state::State;
 use futures_util::FutureExt;
 use sirius_asset_core::{log, Error};
-use sirius_asset_jobs::{Job, Outcome, Status};
+use sirius_asset_jobs::{Failure, Job, Outcome, Status};
 use std::{collections::HashMap, sync::Arc, time::Duration};
 use tokio::sync::watch;
 
@@ -64,14 +64,12 @@ impl State {
                                     std::panic::AssertUnwindSafe(state.execute(&job, tx, rx))
                                         .catch_unwind()
                                         .await;
-                                let (code, outcome) = match result {
+                                let (failure, outcome) = match result {
                                     Ok(Ok(outcome)) => (None, Some(outcome)),
-                                    Ok(Err(Error::JobTimeout)) => (Some("job_timeout"), None),
-                                    Ok(Err(Error::Cancelled)) => (Some("cancelled"), None),
-                                    Ok(Err(_)) => (Some("pipeline_failed"), None),
-                                    Err(_) => (Some("worker_panicked"), None),
+                                    Ok(Err(error)) => (Some(Failure::from(&error)), None),
+                                    Err(_) => (Some(Failure::new("worker_panicked")), None),
                                 };
-                                (job.id, code, outcome)
+                                (job.id, failure, outcome)
                             });
                         }
                         Ok(None) => break,
@@ -89,13 +87,13 @@ impl State {
             }
             tokio::select! {
                 value = tasks.join_next(), if !tasks.is_empty() => {
-                    let Some(Ok((id, code, outcome))) = value else {
+                    let Some(Ok((id, failure, outcome))) = value else {
                         storage_error = true;
                         stopping = true;
                         continue;
                     };
                     controls.remove(&id);
-                    if !self.finish(&id, code, outcome).await {
+                    if !self.finish(&id, failure, outcome).await {
                         storage_error = true;
                         stopping = true;
                     }
@@ -116,9 +114,9 @@ impl State {
         }
     }
     /// Records the end of a job whose worker returned. False if the ledger could not be written.
-    async fn finish(&self, id: &str, code: Option<&str>, outcome: Option<Outcome>) -> bool {
+    async fn finish(&self, id: &str, failure: Option<Failure>, outcome: Option<Outcome>) -> bool {
         let mut store = self.store.lock().await;
-        let job = match store.finish_with_outcome(id, code, outcome) {
+        let job = match store.finish_with_outcome(id, failure, outcome) {
             Ok(job) => job,
             Err(_) => {
                 tracing::error!(
@@ -136,6 +134,7 @@ impl State {
                 target: log::SERVICE,
                 job_id = %job.id,
                 region = job.request.region.name(),
+                stage = job.progress.phase,
                 status = ?job.status,
                 error_code = job.failure.as_deref(),
                 "Job ended"
@@ -145,6 +144,7 @@ impl State {
                 target: log::SERVICE,
                 job_id = %job.id,
                 region = job.request.region.name(),
+                stage = job.progress.phase,
                 status = ?job.status,
                 "Job ended"
             );

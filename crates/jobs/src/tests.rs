@@ -83,6 +83,11 @@ fn schema_2_is_written_as_it_was_read() {
         r#""files":3,"bytes":42,"failed":2},"publication_id":"r1""#,
     );
     assert_eq!(reopened(&partial).unwrap(), partial);
+    let refused = edited(
+        r#""failure":"job_timeout""#,
+        r#""failure":"upstream_http_status","http_status":404"#,
+    );
+    assert_eq!(reopened(&refused).unwrap(), refused);
     let start = SCHEMA_2.find(r#""export":{"#).unwrap();
     let end = SCHEMA_2.find(r#","publication_id""#).unwrap();
     let verified = edited(&SCHEMA_2[start..end], r#""export":null"#);

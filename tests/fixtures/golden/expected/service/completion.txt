@@ -4,7 +4,7 @@ exit code 0
 <TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"listen":"127.0.0.1:<PORT>","message":"Sirius asset service listening"}
 <TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job started","region":"jp","stage":"started"}
 <TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"verify"}
-<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job ended","region":"jp","status":"Completed"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job ended","region":"jp","stage":"verify","status":"Completed"}
 === requests to the receiver
 POST /completions
     accept: */*

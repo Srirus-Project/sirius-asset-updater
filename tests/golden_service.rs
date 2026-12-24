@@ -306,6 +306,26 @@ fn jobs_write_verification_export_and_publication_files() {
     golden.check("service/jobs");
 }
 
+/// A service whose only profile, `jp-full`, runs every step of an update of the synthetic bundles.
+#[cfg(target_os = "linux")]
+fn start_updates(sandbox: &Sandbox, api: &Server, cdn: &golden_support::upstream::Cdn) -> Service {
+    write_profiles(sandbox);
+    let config = Region::Jp.config(api.port, &cdn.root()).replace(
+        "assets:\n",
+        "assets:\n  selection: {include: [/bundles/, /plain/]}\n",
+    );
+    sandbox.write("download.yaml", config);
+    Service::start(
+        sandbox,
+        "profiles:\n\
+         \x20 jp-full:\n\
+         \x20   region: jp\n\
+         \x20   download_config: download.yaml\n\
+         \x20   export_config: export.yaml\n\
+         \x20   storage_config: stable.yaml\n",
+    )
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn an_update_job_downloads_verifies_exports_and_publishes() {
@@ -313,21 +333,7 @@ fn an_update_job_downloads_verifies_exports_and_publishes() {
     let mut sandbox = Sandbox::new();
     let cdn = Cdn::start(&mut sandbox);
     let api = game_api(Region::Jp, &cdn.root(), 0);
-    write_profiles(&sandbox);
-    let config = Region::Jp.config(api.port, &cdn.root()).replace(
-        "assets:\n",
-        "assets:\n  selection: {include: [/bundles/, /plain/]}\n",
-    );
-    sandbox.write("download.yaml", config);
-    let service = Service::start(
-        &sandbox,
-        "profiles:\n\
-         \x20 jp-full:\n\
-         \x20   region: jp\n\
-         \x20   download_config: download.yaml\n\
-         \x20   export_config: export.yaml\n\
-         \x20   storage_config: stable.yaml\n",
-    );
+    let service = start_updates(&sandbox, &api, &cdn);
     let mut golden = sandbox.transcript();
     let job = service.run_job("jp", "jp-full", "update");
     golden.section("update jp-full", &format!("{job}\n"));
@@ -335,6 +341,24 @@ fn an_update_job_downloads_verifies_exports_and_publishes() {
     golden.file("published/game/jp/_sirius/version.json");
     golden.file("published/game/jp/_sirius/files.jsonl");
     golden.check("service/update");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_file_the_cdn_refuses_fails_the_job_with_the_status() {
+    use golden_support::upstream::{game_api, Cdn};
+    let mut sandbox = Sandbox::new();
+    let cdn = Cdn::start(&mut sandbox);
+    let api = game_api(Region::Jp, &cdn.root(), 0);
+    let service = start_updates(&sandbox, &api, &cdn);
+    cdn.fail_once(
+        "/asset/5.0.0/iOS/0123456789abcdef0123456789abcdef/bundles/array.bundle",
+        404,
+    );
+    let job = service.run_job("jp", "jp-full", "update");
+    let reason = r#""failure":"upstream_http_status","http_status":404,"retry_of":null"#;
+    assert!(job.contains(reason), "{job}");
+    assert!(job.contains(r#""phase":"download""#), "{job}");
 }
 
 #[test]

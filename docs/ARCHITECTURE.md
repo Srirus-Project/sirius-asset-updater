@@ -52,11 +52,11 @@ exceptions: a problem is fixed, not excused.
 
 Reviews keep the rest:
 
-- `core` has the error type of the program, with a stable `code()` for the log events of failed
-  commands and download attempts. A job record is coarser: `job_timeout`, `cancelled`,
-  `worker_panicked`, `service_interrupted`, and `pipeline_failed` for every other error. Other
-  crates may have narrower types for their own callers. No error text or log event contains a
-  secret.
+- `core` has the error type of the program, with a stable `code()` for log events and job records.
+  A record adds the status of a refusing server and has three codes of its own for a job that ends
+  without an error of a step: `worker_panicked`, `service_interrupted` and `partial_failure`
+  ([the list](JOB_SERVICE.md#failed-jobs)). Other crates may have narrower types for their own
+  callers. No error text, record or log event contains a secret.
 - Limits that belong to the process, such as CPU permits and stage gates, are passed as runtime
   values. They are not hidden in a configuration structure, because the configuration is recorded.
 - Path and name rules differ on purpose (catalog paths, storage prefixes, readable keys). Each rule

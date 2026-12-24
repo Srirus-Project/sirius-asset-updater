@@ -2,7 +2,7 @@
 use crate::{
     ledger::{Ledger, SCHEMA_VERSION},
     limits::Limits,
-    model::{valid_request, Job, JobError, Outcome, Progress, Request, Status},
+    model::{valid_request, Failure, Job, JobError, Outcome, Progress, Request, Status},
     outbox::{self, CompletionDelivery, CompletionTarget},
 };
 use chrono::Utc;
@@ -138,6 +138,7 @@ impl JobStore {
             updated_at: now,
             progress: Progress::default(),
             failure: None,
+            http_status: None,
             retry_of,
             outcome: None,
             idempotency_sha256,
@@ -216,12 +217,10 @@ impl JobStore {
     pub fn finish_with_outcome(
         &mut self,
         id: &str,
-        failure_code: Option<&str>,
+        failure: Option<Failure>,
         outcome: Option<Outcome>,
     ) -> Result<Job, JobError> {
-        if failure_code.is_some_and(|s| {
-            s.is_empty() || s.len() > 64 || !s.bytes().all(|c| c.is_ascii_lowercase() || c == b'_')
-        }) {
+        if failure.is_some_and(|f| !f.valid()) {
             return Err(JobError::Invalid);
         }
         self.mutate(id, |job| {
@@ -233,9 +232,7 @@ impl JobStore {
             }
             job.status = match job.status {
                 Status::Cancelling => Status::Cancelled,
-                Status::Running if failure_code.is_some() || job.progress.failed > 0 => {
-                    Status::Failed
-                }
+                Status::Running if failure.is_some() || job.progress.failed > 0 => Status::Failed,
                 Status::Running => Status::Completed,
                 _ => return Err(JobError::Conflict),
             };
@@ -244,11 +241,10 @@ impl JobStore {
             } else {
                 None
             };
-            job.failure = if job.status == Status::Failed {
-                Some(failure_code.unwrap_or("partial_failure").into())
-            } else {
-                None
-            };
+            let failure = (job.status == Status::Failed)
+                .then(|| failure.unwrap_or(Failure::new("partial_failure")));
+            job.failure = failure.map(|f| f.code.into());
+            job.http_status = failure.and_then(|f| f.http_status);
             Ok(())
         })
     }

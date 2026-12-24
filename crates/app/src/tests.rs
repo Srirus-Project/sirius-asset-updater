@@ -1,4 +1,5 @@
 //! Running engines over synthetic downloads and Game APIs, and what the tests of all modules share.
+mod failures;
 mod lifecycle;
 mod log_target;
 mod pipeline;

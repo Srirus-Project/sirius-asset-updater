@@ -189,4 +189,4 @@ resources per export:
   provider (or any `0`) the limit is `0`, because an immutable publication tree cannot be partial.
 - Do not combine it with `remove_local_after_upload`. The check before the removal accepts no failed
   resource: the files are published, but the local export stays, the `publish` command ends with
-  `verification_failed` and a service job fails with `pipeline_failed`.
+  `verification_failed` and so does a service job.

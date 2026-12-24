@@ -21,7 +21,7 @@ exit code 0
 <TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
 <TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"verify_export"}
 <TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"publish"}
-<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job ended","region":"jp","status":"Completed"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job ended","region":"jp","stage":"publish","status":"Completed"}
 === published/game/jp/_sirius/version.json
 {
   "schema_version": 1,

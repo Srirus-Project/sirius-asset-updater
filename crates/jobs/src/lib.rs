@@ -6,7 +6,9 @@ mod outbox;
 mod store;
 
 pub use limits::Limits;
-pub use model::{ExportOutcome, Job, JobError, Operation, Outcome, Progress, Request, Status};
+pub use model::{
+    ExportOutcome, Failure, Job, JobError, Operation, Outcome, Progress, Request, Status,
+};
 pub use outbox::{Completion, CompletionDelivery, CompletionTarget};
 pub use store::JobStore;
 

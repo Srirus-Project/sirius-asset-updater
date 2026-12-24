@@ -1,10 +1,11 @@
 use sirius_asset_catalog::verify::Verification;
 
+mod failure;
 mod outbox;
 
 use super::*;
 use crate::Operation;
-use sirius_asset_core::region::Region;
+use sirius_asset_core::{region::Region, Error};
 
 fn limits() -> Limits {
     Limits {
@@ -22,8 +23,8 @@ fn request(region: Region) -> Request {
 }
 impl JobStore {
     /// The end of a job that has no result.
-    fn finish(&mut self, id: &str, failure_code: Option<&str>) -> Result<Job, JobError> {
-        self.finish_with_outcome(id, failure_code, None)
+    fn finish(&mut self, id: &str, code: Option<&'static str>) -> Result<Job, JobError> {
+        self.finish_with_outcome(id, code.map(Failure::new), None)
     }
 }
 fn completion_outcome() -> Outcome {
@@ -198,7 +199,7 @@ fn outcome_is_atomic_with_completion_and_absent_on_cancel_failure_and_retry() {
         let ended = store
             .finish_with_outcome(
                 &job.id,
-                failure.then_some("pipeline_failed"),
+                failure.then_some(Failure::from(&Error::Storage)),
                 Some(outcome.clone()),
             )
             .unwrap();

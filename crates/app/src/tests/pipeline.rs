@@ -8,7 +8,7 @@ use sonic_rs::JsonValueTrait;
 use std::{collections::BTreeMap, path::Path};
 
 /// One export at a time, of the download `input`, with the documents below `root`.
-fn exporting(root: &Path, input: &Path) -> EngineConfig {
+pub(super) fn exporting(root: &Path, input: &Path) -> EngineConfig {
     let profile = Profile {
         export_config: Some(root.join("export.yaml")),
         storage_config: Some(root.join("storage.yaml")),
@@ -19,6 +19,13 @@ fn exporting(root: &Path, input: &Path) -> EngineConfig {
         max_cpu_stages: Some(1),
         ..config(root, BTreeMap::from([("export".into(), profile)]))
     }
+}
+/// Documents of a job that publishes the stored bundles to `backend`, which needs no media tool.
+pub(super) fn write_raw_export(root: &Path, backend: &str) {
+    let export = "{input: unused, output: unused, retain_outputs: true, raw_bundles: {mode: only}}";
+    std::fs::write(root.join("export.yaml"), export).unwrap();
+    let storage = format!("{{providers: [{{name: only, backend: {backend}}}]}}");
+    std::fs::write(root.join("storage.yaml"), storage).unwrap();
 }
 
 #[tokio::test]
@@ -94,6 +101,7 @@ async fn check_job_service_media_backend(ffi: bool) {
                 Status::Completed
             }
         );
+        assert_eq!(finished.failure.as_deref(), failed.then_some("io_failed"));
         if !failed {
             assert_eq!(finished.progress.phase, "publish");
             assert_eq!(finished.progress.completed, expected_files + 2);
@@ -207,6 +215,7 @@ async fn job_publishes_partially_only_when_the_stable_layout_allows_it() {
         let version = destination.join("jp/_sirius/version.json");
         if allowance == 0 {
             assert_eq!(finished.status, Status::Failed);
+            assert_eq!(finished.failure.as_deref(), Some("verification_failed"));
             assert!(finished.outcome.is_none() && !version.exists());
             continue;
         }

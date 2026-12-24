@@ -156,7 +156,7 @@ async fn jobs_run_and_can_be_retried_without_a_transport() {
     let workers = Workers::start(&engine);
     let first = engine.submit(verify("first"), None).await.unwrap();
     let failed = ended(&engine, &first.id).await;
-    assert_eq!(failed.failure.as_deref(), Some("pipeline_failed"));
+    assert_eq!(failed.failure.as_deref(), Some("verification_failed"));
     let second = engine.retry(&first.id).await.unwrap();
     assert_eq!(second.retry_of.as_deref(), Some(first.id.as_str()));
     let failed = ended(&engine, &second.id).await;

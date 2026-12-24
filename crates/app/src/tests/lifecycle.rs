@@ -92,7 +92,9 @@ async fn running_cancel_releases_region_after_exit_and_shutdown_preserves_queue_
     assert_eq!(status(&engine, &second.id).await.status, Status::Running);
     workers.stop().await;
     assert!(!engine.accepting());
-    assert_eq!(status(&engine, &second.id).await.status, Status::Failed);
+    let stopped = status(&engine, &second.id).await;
+    assert_eq!(stopped.status, Status::Failed);
+    assert_eq!(stopped.failure.as_deref(), Some("cancelled"));
     assert_eq!(status(&engine, &third.id).await.status, Status::Queued);
     assert!(open(f.config()).is_err());
     drop(engine);

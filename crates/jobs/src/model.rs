@@ -2,7 +2,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sirius_asset_catalog::verify::Verification;
-use sirius_asset_core::region::Region;
+use sirius_asset_core::{region::Region, Error};
 
 #[derive(Debug, thiserror::Error)]
 pub enum JobError {
@@ -90,12 +90,46 @@ pub struct Job {
     pub progress: Progress,
     /// Stable sanitized error code, never a raw upstream response or secret-bearing log.
     pub failure: Option<String>,
+    /// What an upstream server answered with, if that is why the job failed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub http_status: Option<u16>,
     pub retry_of: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outcome: Option<Outcome>,
     /// Digest only: the raw caller key is never stored or returned.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub idempotency_sha256: Option<String>,
+}
+/// Why a job failed, in the words of its record.
+#[derive(Clone, Copy, Debug)]
+pub struct Failure {
+    pub(crate) code: &'static str,
+    pub(crate) http_status: Option<u16>,
+}
+impl Failure {
+    /// For a reason that no step of the job reports as an error.
+    pub fn new(code: &'static str) -> Self {
+        Self {
+            code,
+            http_status: None,
+        }
+    }
+    /// Lowercase words, so that a record cannot hold a message by accident.
+    pub(crate) fn valid(&self) -> bool {
+        (1..=64).contains(&self.code.len())
+            && self
+                .code
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c == b'_')
+    }
+}
+impl From<&Error> for Failure {
+    fn from(error: &Error) -> Self {
+        Self {
+            code: error.code(),
+            http_status: error.http_status(),
+        }
+    }
 }
 pub(crate) fn valid_request(request: &Request) -> bool {
     request.region != Region::Cn

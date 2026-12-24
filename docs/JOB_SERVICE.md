@@ -169,6 +169,60 @@ All destinations must pass upload/read-back before optional local export cleanup
 Production acceptance of the service (full and incremental JP and Global HK runs, restart,
 cancellation, independent per-file audit) is recorded in [RESTORATION_1_2.md](RESTORATION_1_2.md).
 
+## Failed jobs
+
+The record of a failed job tells where and why it ended:
+
+```json
+{"id":"...","request":{"region":"jp","profile":"jp-full","operation":"update"},"status":"failed",
+ "created_at":"...","updated_at":"...",
+ "progress":{"phase":"download","completed":12,"failed":0,"total":840,"bytes":73400320},
+ "failure":"upstream_http_status","http_status":404,"retry_of":null}
+```
+
+- `failure` is one of the stable codes below. It never contains a message, a path, a URL or a secret.
+- `http_status` is the answer of the Game API or the CDN. It exists only with `upstream_http_status`;
+  an answer of the storage is not recorded.
+- `progress.phase` is the last step the job announced: `download`, `verify`, `export`,
+  `verify_export` or `publish`. A running publication also reports `publish_upload_N_of_M`,
+  `publish_markers` and `publish_cleanup`. An empty phase means that the job failed before its first
+  step, usually because of an invalid document.
+
+The log event `Job ended` has the same phase as `stage` and the same code as `error_code`.
+
+| Code | Meaning |
+| --- | --- |
+| `invalid_config` | A document of the profile is invalid; a [dry run](#dry-run-planning) names it. During `export`: FFmpeg does not work |
+| `preflight_failed` | A secret of the download document is missing or malformed |
+| `secret_unavailable` | Another secret, such as the CRI key or a storage credential, is missing or malformed |
+| `upstream_unavailable` | The Game API reports maintenance |
+| `invalid_snapshot` | The snapshot is stale, does not match the download document or changed during the download, or the input belongs to another region |
+| `upstream_http_status` | The Game API or the CDN refused a request, see `http_status` |
+| `transport_failed` | The Game API, the CDN or the storage did not answer properly within the configured attempts and timeouts |
+| `size_limit` | A response or a file is larger than allowed |
+| `invalid_catalog` | The catalog is damaged or has an unsupported format |
+| `invalid_selection` | A selection of the download or export names an unknown key or matches nothing |
+| `unsupported_provider` | The catalog names a kind of resource that the program does not know |
+| `invalid_asset_path` | The catalog names a path that is not allowed |
+| `invalid_bundle` | A bundle is damaged or the decryption settings are wrong |
+| `cache_busy` | Another run uses the same cache directory |
+| `export_failed` | The export could not run to its end |
+| `verification_failed` | Files are missing or do not match their receipt, or more resources failed to export than the profile allows |
+| `storage_failed` | The storage refused an object or returned another one than was written |
+| `invalid_pending_list` | An interrupted publication to a [stable layout](STABLE_LAYOUT.md#interrupted-publications) left a list that cannot be read. Every publication there fails until the list is repaired |
+| `io_failed` | A local file operation failed, for example on a full disk or in a storage directory |
+| `job_timeout` | The job took longer than `timeout_seconds` |
+| `cancelled` | The service was stopped while the job ran. A job that a client cancels has the status `cancelled` and no `failure` |
+| `service_interrupted` | The service ended without stopping the job; set at the next start |
+| `worker_panicked` | A defect of the program |
+| `partial_failure` | The job ran to its end, but its last counters contain failed files |
+| `reserved_region` | `cn` has no verified protocol. The service refuses such profiles and requests, so no job ends with it |
+| `remote_config_unavailable` | Only commands read a [remote configuration](REMOTE_CONFIG.md), so no job ends with it |
+
+Versions up to 1.2.9 recorded `pipeline_failed` for every error except the timeout, the cancellation,
+an interruption and a panic. Such records stay readable and keep that code. A client should treat a code
+it does not know as a failure without a known reason.
+
 ## Shared media budget
 
 `max_media_processes` bounds active media work across every job of this service (default 4,
