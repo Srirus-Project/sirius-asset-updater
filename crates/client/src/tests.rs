@@ -13,6 +13,7 @@ mod cache;
 mod config;
 mod documents;
 mod flow;
+mod game;
 mod global;
 mod incremental;
 mod network;
