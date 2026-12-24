@@ -1,9 +1,7 @@
 //! The service document: its settings, their defaults, and which of them the engine gets.
-use crate::{
-    service::{completion, config::EngineConfig, profiles::Profile},
-    Error,
-};
 use serde::Deserialize;
+use sirius_asset_app::{completion, EngineConfig, Profile};
+use sirius_asset_core::Error;
 use std::{collections::BTreeMap, net::SocketAddr, path::PathBuf};
 
 #[derive(Clone, Deserialize)]

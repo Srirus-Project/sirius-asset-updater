@@ -7,44 +7,51 @@ use std::{collections::BTreeMap, time::Duration};
 
 #[tokio::test]
 async fn job_service_auth_queue_and_real_offline_verification() {
-    use crate::service::{Profile, Service, ServiceConfig};
+    use crate::{
+        service::{Service, ServiceConfig},
+        IDENTITY,
+    };
+    use sirius_asset_app::Profile;
     use sirius_asset_jobs::{Job, Status};
     use sonic_rs::{JsonContainerTrait, JsonValueTrait};
     let directory = tempfile::tempdir().unwrap();
     let publication = publication::catalog_only(&directory.path().join("input"), &catalog());
     let env = format!("SERVICE_TEST_{}", uuid::Uuid::new_v4().simple());
     std::env::set_var(&env, "service-only-token");
-    let service = Service::open(ServiceConfig {
-        user_agent_prefix: None,
-        allow_cancel: true,
-        completion_notifications: vec![],
-        logging: None,
-        tls: None,
-        access_log: None,
-        listen: "127.0.0.1:0".parse().unwrap(),
-        token_env: env,
-        state_directory: directory.path().join("state"),
-        output_directory: directory.path().join("jobs"),
-        max_concurrent_jobs: 1,
-        max_media_processes: 4,
-        max_cpu_stages: Some(1),
-        max_uploads: 4,
-        max_downloads: 4,
-        max_in_flight_bundle_bytes: 0,
-        max_queued_jobs: 1,
-        retain_terminal_jobs: 10,
-        timeout_seconds: 30,
-        profiles: BTreeMap::from([(
-            "verify".into(),
-            Profile {
-                storage_config: None,
-                region: region::Region::Jp,
-                download_config: None,
-                export_config: None,
-                input: Some(publication),
-            },
-        )]),
-    })
+    let service = Service::open(
+        ServiceConfig {
+            user_agent_prefix: None,
+            allow_cancel: true,
+            completion_notifications: vec![],
+            logging: None,
+            tls: None,
+            access_log: None,
+            listen: "127.0.0.1:0".parse().unwrap(),
+            token_env: env,
+            state_directory: directory.path().join("state"),
+            output_directory: directory.path().join("jobs"),
+            max_concurrent_jobs: 1,
+            max_media_processes: 4,
+            max_cpu_stages: Some(1),
+            max_uploads: 4,
+            max_downloads: 4,
+            max_in_flight_bundle_bytes: 0,
+            max_queued_jobs: 1,
+            retain_terminal_jobs: 10,
+            timeout_seconds: 30,
+            profiles: BTreeMap::from([(
+                "verify".into(),
+                Profile {
+                    storage_config: None,
+                    region: region::Region::Jp,
+                    download_config: None,
+                    export_config: None,
+                    input: Some(publication),
+                },
+            )]),
+        },
+        IDENTITY,
+    )
     .unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());

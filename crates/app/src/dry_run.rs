@@ -1,14 +1,13 @@
 //! Offline preview of a submission: what would run, and what a worker would fail on.
-use super::{documents, profiles::Profile};
-use crate::{region::Platform, Error};
+use crate::{documents, profiles::Profile};
 use serde::Serialize;
-use sirius_asset_core::{cancel::cancelled, log};
+use sirius_asset_core::{cancel::cancelled, log, region::Platform, Error};
 use sirius_asset_jobs::{Operation, Request};
 use std::{path::Path, time::Duration};
 use tokio::sync::watch;
 
 /// Why there is no plan. The planning itself reports every problem inside the plan.
-pub(super) enum Unplanned {
+pub enum Unplanned {
     /// No configured profile may run the request.
     Unsupported,
     ShuttingDown,
@@ -18,9 +17,10 @@ pub(super) enum Unplanned {
 /// Offline preview of what a submission would run. It deliberately omits filesystem paths,
 /// URLs, environment variable names and storage prefixes, matching the job status contract.
 #[derive(Serialize)]
-pub(super) struct DryRunPlan {
+pub struct DryRunPlan {
     dry_run: bool,
-    pub(super) ready: bool,
+    /// Whether a worker would find everything it needs.
+    pub ready: bool,
     issues: Vec<&'static str>,
     request: Request,
     steps: Vec<&'static str>,
@@ -68,7 +68,7 @@ struct StoragePlan {
 }
 /// Bounded by the job deadline and abandoned on shutdown. Only small configuration documents
 /// are read on the blocking pool; an abandoned read has no side effects to roll back.
-pub(super) async fn plan(
+pub(crate) async fn plan(
     profile: Profile,
     request: Request,
     deadline: Duration,

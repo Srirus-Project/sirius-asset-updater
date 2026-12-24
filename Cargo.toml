@@ -20,7 +20,6 @@ media-ffi = ["sirius-asset-export/media-ffi"]
 [dependencies]
 sirius-asset-core.workspace = true
 sirius-asset-config.workspace = true
-sirius-asset-admission.workspace = true
 sirius-asset-logging.workspace = true
 sirius-asset-catalog.workspace = true
 sirius-asset-journal.workspace = true

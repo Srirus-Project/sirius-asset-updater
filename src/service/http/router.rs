@@ -3,13 +3,13 @@ use super::{
     auth::{authorize, Access},
     handlers::{cancel, completion_status, detail, list, retry, submit},
 };
-use crate::service::engine::Engine;
 use axum::{
     extract::DefaultBodyLimit,
     middleware,
     routing::{get, post},
     Router,
 };
+use sirius_asset_app::Engine;
 use std::sync::Arc;
 
 pub(super) fn routes(engine: Engine, access: Arc<Access>) -> Router {

@@ -1,20 +1,7 @@
-//! Authenticated, bounded job service around the Sirius pipeline. Everything outside `http` is the
-//! engine, which works without a transport.
-pub(crate) mod completion;
-mod config;
-mod documents;
-mod dry_run;
-mod engine;
-mod gates;
+//! Authenticated HTTP surface around the job engine of the app crate.
 mod http;
-mod profiles;
-mod progress;
-mod scheduler;
-mod state;
-mod steps;
 
 pub use http::{run_file, Service, ServiceConfig};
-pub use profiles::Profile;
 
 #[cfg(test)]
 mod tests;

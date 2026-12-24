@@ -76,7 +76,6 @@ max_lines = 500
 [exceptions]
 # The root package holds the code until it has moved into the crates.
 edges = [
-  "root -> admission",
   "root -> app",
   "root -> jobs",
 ]

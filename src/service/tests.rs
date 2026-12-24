@@ -2,18 +2,17 @@
 //! local Game API that never answers until the test releases it.
 mod access;
 mod dry_run;
-mod lifecycle;
-mod log_target;
 mod open_order;
 mod refusal;
 
-use super::{Profile, Service, ServiceConfig};
-use crate::{region::Region, Error};
+use super::{Service, ServiceConfig};
+use crate::{region::Region, Error, IDENTITY};
 use axum::{
     http::{header, StatusCode},
     routing::get,
     Router,
 };
+use sirius_asset_app::Profile;
 use sirius_asset_jobs::{Job, Operation, Request};
 use std::{
     collections::BTreeMap,
@@ -100,7 +99,7 @@ async fn fixture(timeout_seconds: u64) -> (Fixture, Service) {
             },
         )]),
     };
-    let service = Service::open(config.clone()).unwrap();
+    let service = open(config.clone()).unwrap();
     (
         Fixture {
             _root: root,
@@ -111,6 +110,9 @@ async fn fixture(timeout_seconds: u64) -> (Fixture, Service) {
         },
         service,
     )
+}
+fn open(config: ServiceConfig) -> Result<Service, Error> {
+    Service::open(config, IDENTITY)
 }
 async fn submit(service: &Service) -> Job {
     let request = Request {

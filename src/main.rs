@@ -65,7 +65,8 @@ async fn run(download: Option<String>) -> Result<(), Error> {
         return Ok(());
     }
     if args.len() == 2 && args[0] == "serve" {
-        return sirius_asset_updater::service::run_file(std::path::Path::new(&args[1])).await;
+        return sirius_asset_updater::service::run_file(std::path::Path::new(&args[1]), IDENTITY)
+            .await;
     }
     if args.len() == 2 && matches!(args[0].as_str(), "publish" | "plan-storage") {
         let config: sirius_asset_updater::storage::Command =

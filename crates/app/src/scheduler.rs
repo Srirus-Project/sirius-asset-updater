@@ -1,14 +1,13 @@
 //! Runs queued jobs within the slots, regions and deadline of the service.
-use super::state::State;
-use crate::Error;
+use crate::state::State;
 use futures_util::FutureExt;
-use sirius_asset_core::log;
+use sirius_asset_core::{log, Error};
 use sirius_asset_jobs::{Job, Outcome, Status};
 use std::{collections::HashMap, sync::Arc, time::Duration};
 use tokio::sync::watch;
 
 impl State {
-    pub(super) async fn run_workers(
+    pub(crate) async fn run_workers(
         self: &Arc<Self>,
         shutdown: watch::Receiver<bool>,
     ) -> Result<(), Error> {

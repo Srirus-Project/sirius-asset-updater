@@ -1,21 +1,10 @@
 use super::{load, Config};
-use crate::region::Region;
-use axum::{
-    body::Body,
-    http::{Response, StatusCode},
-    routing::post,
-    Router,
-};
 use chrono::Utc;
 use sha2::{Digest, Sha256};
+use sirius_asset_core::region::Region;
 use sirius_asset_jobs::Completion;
-use std::{
-    sync::{
-        atomic::{AtomicUsize, Ordering},
-        Arc,
-    },
-    time::Duration,
-};
+use sirius_asset_testkit::http::{Request, Response, Server};
+use std::time::Duration;
 
 fn config(endpoint: String) -> Config {
     let token_env = format!("SIRIUS_NOTICE_TEST_{}", uuid::Uuid::new_v4().simple());
@@ -85,66 +74,18 @@ fn validates_scope_and_keeps_identity_across_token_rotation() {
 }
 #[tokio::test]
 async fn rejects_redirect_malformed_oversized_ack_and_stalled_body() {
-    let destination_hits = Arc::new(AtomicUsize::new(0));
-    let hits = destination_hits.clone();
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let root = format!("http://{}", listener.local_addr().unwrap());
-    let destination = format!("{root}/destination");
-    let router = Router::new()
-        .route(
-            "/redirect",
-            post(move || {
-                let destination = destination.clone();
-                async move {
-                    Response::builder()
-                        .status(302)
-                        .header("location", destination)
-                        .body(Body::empty())
-                        .unwrap()
-                }
-            }),
-        )
-        .route(
-            "/destination",
-            post(move || {
-                let hits = hits.clone();
-                async move {
-                    hits.fetch_add(1, Ordering::SeqCst);
-                    StatusCode::ACCEPTED
-                }
-            }),
-        )
-        .route(
-            "/malformed",
-            post(|| async { (StatusCode::ACCEPTED, "not json") }),
-        )
-        .route(
-            "/oversized",
-            post(|| async { (StatusCode::ACCEPTED, "x".repeat(1025)) }),
-        )
-        .route(
-            "/wrong-id",
-            post(|| async {
-                (
-                    StatusCode::ACCEPTED,
-                    r#"{"schema_version":1,"job_id":"wrong"}"#,
-                )
-            }),
-        )
-        .route(
-            "/stall",
-            post(|| async {
-                Response::builder()
-                    .status(202)
-                    .body(Body::from_stream(futures_util::stream::pending::<
-                        Result<bytes::Bytes, std::io::Error>,
-                    >()))
-                    .unwrap()
-            }),
-        );
-    let server = tokio::spawn(async move {
-        axum::serve(listener, router).await.unwrap();
-    });
+    let receiver = Server::start(|request: Request| async move {
+        match request.path.as_str() {
+            "/redirect" => Response::new(302, "").header("location", "/destination"),
+            "/malformed" => Response::new(202, "not json"),
+            "/oversized" => Response::new(202, "x".repeat(1025)),
+            "/wrong-id" => Response::new(202, r#"{"schema_version":1,"job_id":"wrong"}"#),
+            "/stall" => Response::new(202, "").stalled(),
+            _ => Response::new(202, ""),
+        }
+    })
+    .await;
+    let root = receiver.origin();
     for (path, expected) in [
         ("redirect", "receiver_rejected"),
         ("malformed", "invalid_acknowledgement"),
@@ -160,6 +101,15 @@ async fn rejects_redirect_malformed_oversized_ack_and_stalled_body() {
             .unwrap();
         assert_eq!(result, Err(expected));
     }
-    assert_eq!(destination_hits.load(Ordering::SeqCst), 0);
-    server.abort();
+    let asked: Vec<_> = receiver.requests().into_iter().map(|r| r.path).collect();
+    assert_eq!(
+        asked,
+        [
+            "/redirect",
+            "/malformed",
+            "/oversized",
+            "/wrong-id",
+            "/stall"
+        ]
+    );
 }

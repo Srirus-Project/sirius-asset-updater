@@ -1,11 +1,11 @@
 //! What the service tells about undelivered completions, without endpoints or tokens.
 use super::worker::{DeliveryState, Notifier};
-use crate::region::Region;
 use serde::Serialize;
+use sirius_asset_core::region::Region;
 use sirius_asset_jobs::JobStore;
 
 #[derive(Serialize)]
-pub(in crate::service) struct Report<'a> {
+pub struct Report<'a> {
     pending_events: usize,
     unconfigured_deliveries: usize,
     targets: Vec<TargetStatus<'a>>,
@@ -19,7 +19,7 @@ struct TargetStatus<'a> {
     delivery: DeliveryState,
 }
 impl Notifier {
-    pub(in crate::service) async fn report(&self, store: &JobStore) -> Report<'_> {
+    pub(crate) async fn report(&self, store: &JobStore) -> Report<'_> {
         let states = self.states.lock().await;
         let targets = self
             .targets

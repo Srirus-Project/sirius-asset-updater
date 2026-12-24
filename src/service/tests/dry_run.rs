@@ -35,7 +35,7 @@ async fn dry_run_returns_offline_plan_without_jobs_state_or_network() {
     let cri = format!("SIRIUS_DRY_RUN_CRI_{}", uuid::Uuid::new_v4().simple());
     std::env::set_var(&cri, "305419896");
     let config = publishing_profile(&f, &cri);
-    let service = Service::open(config.clone()).unwrap();
+    let service = open(config.clone()).unwrap();
     let root = f.config.state_directory.parent().unwrap().to_path_buf();
     let state = tree(&config.state_directory);
     let outputs = tree(&config.output_directory);

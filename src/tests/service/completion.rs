@@ -6,7 +6,11 @@ use std::time::Duration;
 
 #[tokio::test]
 async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
-    use crate::service::{completion, Service, ServiceConfig};
+    use crate::{
+        service::{Service, ServiceConfig},
+        IDENTITY,
+    };
+    use sirius_asset_app::completion;
     use sirius_asset_jobs::{Completion, Job};
     use std::sync::{
         atomic::{AtomicUsize, Ordering},
@@ -102,10 +106,10 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
     });
     let mut invalid = cfg.clone();
     invalid.completion_notifications[0].token_env = invalid.token_env.clone();
-    assert!(Service::open(invalid).is_err());
+    assert!(Service::open(invalid, IDENTITY).is_err());
     let mut invalid = cfg.clone();
     invalid.completion_notifications[0].region = region::Region::En;
-    assert!(Service::open(invalid).is_err());
+    assert!(Service::open(invalid, IDENTITY).is_err());
     async fn request(
         service: &Service,
         method: &str,
@@ -135,7 +139,7 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
                 .to_vec(),
         )
     }
-    let service = Service::open(cfg.clone()).unwrap();
+    let service = Service::open(cfg.clone(), IDENTITY).unwrap();
     assert_eq!(
         request(
             &service,
@@ -200,7 +204,7 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
     // No recipient configured: keep persisted events visible and do not reroute them.
     let mut missing = cfg.clone();
     missing.completion_notifications.clear();
-    let service = Service::open(missing).unwrap();
+    let service = Service::open(missing, IDENTITY).unwrap();
     let (_, bytes) = request(
         &service,
         "GET",
@@ -214,7 +218,7 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
         .contains("\"unconfigured_deliveries\":1"));
     drop(service);
     cfg.completion_notifications[0].retry_seconds = 1;
-    let service = Service::open(cfg.clone()).unwrap();
+    let service = Service::open(cfg.clone(), IDENTITY).unwrap();
     let (stop, rx) = tokio::sync::watch::channel(false);
     let worker_service = service.clone();
     let worker = tokio::spawn(async move { worker_service.run_workers(rx).await });
@@ -279,7 +283,7 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
         .unwrap()
         .unwrap();
     drop(service);
-    let service = Service::open(cfg).unwrap();
+    let service = Service::open(cfg, IDENTITY).unwrap();
     let (_, bytes) = request(
         &service,
         "GET",

@@ -1,7 +1,7 @@
 //! Who is told about completed jobs, and which receivers are acceptable.
 use super::delivery::Target;
-use crate::{region::Region, Error};
 use serde::Deserialize;
+use sirius_asset_core::{region::Region, Error};
 use std::collections::HashSet;
 
 #[derive(Clone, Deserialize)]
@@ -46,10 +46,7 @@ impl Config {
 }
 /// Checks all receivers and reads their tokens. A token must be neither shared by two receivers
 /// nor one of the `forbidden` secrets the service uses elsewhere.
-pub(in crate::service) fn load(
-    configs: &[Config],
-    forbidden: &[String],
-) -> Result<Vec<Target>, Error> {
+pub(crate) fn load(configs: &[Config], forbidden: &[String]) -> Result<Vec<Target>, Error> {
     if configs.len() > 16 {
         return Err(Error::Config);
     }

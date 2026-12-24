@@ -1,10 +1,10 @@
 //! JSON bodies and the status of each refusal.
-use crate::service::engine::Refusal;
 use axum::{
     http::{header, StatusCode},
     response::{IntoResponse, Response},
 };
 use serde::Serialize;
+use sirius_asset_app::Refusal;
 use sirius_asset_jobs::{Job, JobError};
 use std::collections::BTreeMap;
 

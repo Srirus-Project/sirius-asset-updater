@@ -4,20 +4,21 @@ mod export;
 mod publish;
 mod verify;
 
-use super::{
+use crate::{
     documents,
     gates::Gates,
     profiles::{self, Profile},
     progress::Reporter,
     state::State,
 };
-use crate::Error;
+use sirius_asset_core::{identity::AppIdentity, Error};
 use sirius_asset_jobs::{ExportOutcome, Job, Operation, Outcome, Progress};
 use std::path::{Path, PathBuf};
 use tokio::sync::watch;
 
 /// What the steps of one job share.
 struct Run<'a> {
+    identity: AppIdentity,
     gates: &'a Gates,
     job: &'a Job,
     profile: &'a Profile,
@@ -29,7 +30,7 @@ struct Run<'a> {
     stop: watch::Receiver<bool>,
 }
 impl State {
-    pub(super) async fn pipeline(
+    pub(crate) async fn pipeline(
         &self,
         job: &Job,
         cancel: watch::Sender<bool>,
@@ -48,6 +49,7 @@ impl State {
             .await
             .map_err(|_| Error::Io)?;
         let run = Run {
+            identity: self.identity,
             gates: &self.gates,
             job,
             profile,

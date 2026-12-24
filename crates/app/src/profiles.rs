@@ -1,7 +1,7 @@
 //! Named pipelines a client may start: which documents they use and for which region.
-use super::documents;
-use crate::{region::Region, Error};
+use crate::documents;
 use serde::Deserialize;
+use sirius_asset_core::{region::Region, Error};
 use sirius_asset_jobs::{Operation, Request};
 use std::{collections::BTreeMap, path::PathBuf};
 
@@ -25,7 +25,7 @@ impl Profile {
     }
 }
 /// The profile that may run `request`.
-pub(super) fn select<'a>(
+pub(crate) fn select<'a>(
     profiles: &'a BTreeMap<String, Profile>,
     request: &Request,
 ) -> Option<&'a Profile> {
@@ -35,7 +35,7 @@ pub(super) fn select<'a>(
 }
 /// Reads and checks the documents of every profile in name order. Returns the secrets they use,
 /// which must not be shared with a completion receiver.
-pub(super) fn validate(profiles: &BTreeMap<String, Profile>) -> Result<Vec<String>, Error> {
+pub(crate) fn validate(profiles: &BTreeMap<String, Profile>) -> Result<Vec<String>, Error> {
     let mut secrets = Vec::new();
     for (name, profile) in profiles {
         if name.is_empty()

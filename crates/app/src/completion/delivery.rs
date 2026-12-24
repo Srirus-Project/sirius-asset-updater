@@ -1,15 +1,15 @@
 //! One receiver: its identity, its HTTP client and the acknowledgement it must answer with.
 use super::Config;
-use crate::{region::Region, Error};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use sirius_asset_core::{region::Region, Error};
 use sirius_asset_jobs::{Completion, CompletionTarget};
 use std::time::Duration;
 
-pub(in crate::service) struct Target {
+pub(crate) struct Target {
     pub(super) identity: String,
     pub(super) name: String,
-    pub(in crate::service) region: Region,
+    pub(crate) region: Region,
     endpoint: reqwest::Url,
     token: reqwest::header::HeaderValue,
     client: reqwest::Client,

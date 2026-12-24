@@ -1,13 +1,12 @@
 //! The `serve` command: one listener, the workers behind it and an orderly end of both.
 use super::{config::ServiceConfig, service::Service};
-use crate::Error;
 use sirius_asset_config::{load, Document};
-use sirius_asset_core::{cancel::cancelled, log};
+use sirius_asset_core::{cancel::cancelled, identity::AppIdentity, log, Error};
 use sirius_asset_http::{serve, TlsConfig};
 use std::path::Path;
 use tokio::sync::watch;
 
-pub async fn run_file(path: &Path) -> Result<(), Error> {
+pub async fn run_file(path: &Path, identity: AppIdentity) -> Result<(), Error> {
     let config: ServiceConfig = load(path, Document::Service)?;
     let listen = config.listen;
     let tls = config
@@ -16,7 +15,7 @@ pub async fn run_file(path: &Path) -> Result<(), Error> {
         .map(TlsConfig::load)
         .transpose()
         .map_err(|_| Error::Config)?;
-    let service = Service::open(config)?;
+    let service = Service::open(config, identity)?;
     let listener = tokio::net::TcpListener::bind(listen)
         .await
         .map_err(|_| Error::Io)?;

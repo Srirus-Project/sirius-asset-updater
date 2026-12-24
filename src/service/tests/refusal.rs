@@ -87,7 +87,7 @@ async fn a_retry_judges_the_profile_before_the_state_of_the_job() {
     let mut config = fixture.config.clone();
     let profile = config.profiles.remove("download").unwrap();
     config.profiles.insert("renamed".into(), profile);
-    let service = Service::open(config).unwrap();
+    let service = open(config).unwrap();
     for job in [&cancelled, &queued] {
         assert_eq!(
             send(&service, "POST", &path(job, "retry")).await,

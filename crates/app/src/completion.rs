@@ -4,10 +4,10 @@ mod delivery;
 mod status;
 mod worker;
 
-pub(super) use config::load;
+pub(crate) use config::load;
 pub use config::Config;
-pub(super) use status::Report;
-pub(super) use worker::Notifier;
+pub use status::Report;
+pub use worker::Notifier;
 
 #[cfg(test)]
 mod tests;

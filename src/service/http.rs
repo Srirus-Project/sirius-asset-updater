@@ -1,5 +1,5 @@
 //! The HTTP surface of the service. Only this module knows axum; it reaches jobs through
-//! [`Engine`](super::engine::Engine) alone.
+//! [`Engine`](sirius_asset_app::Engine) alone.
 mod auth;
 mod config;
 mod handlers;

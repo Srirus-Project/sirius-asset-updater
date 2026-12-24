@@ -16,14 +16,15 @@ pub(super) struct DeliveryState {
     #[serde(skip)]
     due: Option<Instant>,
 }
-pub(in crate::service) struct Notifier {
+/// Tells the configured receivers about completed jobs. [`Prepared`](crate::Prepared) makes it.
+pub struct Notifier {
     pub(super) targets: Vec<Target>,
     /// Same order as `targets`.
     pub(super) states: Mutex<Vec<DeliveryState>>,
     wake: Notify,
 }
 impl Notifier {
-    pub(in crate::service) fn new(targets: Vec<Target>) -> Self {
+    pub(crate) fn new(targets: Vec<Target>) -> Self {
         Self {
             states: Mutex::new(vec![DeliveryState::default(); targets.len()]),
             targets,
@@ -31,18 +32,14 @@ impl Notifier {
         }
     }
     /// The receivers as the ledger records them.
-    pub(in crate::service) fn ledger_targets(&self) -> Vec<CompletionTarget> {
+    pub(crate) fn ledger_targets(&self) -> Vec<CompletionTarget> {
         self.targets.iter().map(Target::ledger_target).collect()
     }
     /// A job ended, so the ledger may hold a new notice.
-    pub(in crate::service) fn wake(&self) {
+    pub(crate) fn wake(&self) {
         self.wake.notify_waiters();
     }
-    pub(in crate::service) async fn run(
-        &self,
-        store: &Mutex<JobStore>,
-        shutdown: watch::Receiver<bool>,
-    ) {
+    pub(crate) async fn run(&self, store: &Mutex<JobStore>, shutdown: watch::Receiver<bool>) {
         futures_util::future::join_all(
             self.targets
                 .iter()

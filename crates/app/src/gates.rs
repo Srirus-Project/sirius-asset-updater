@@ -1,22 +1,22 @@
 //! Limits that all running jobs of the service keep together, on top of those in the documents of
 //! each job.
-use super::config::EngineConfig;
+use crate::config::EngineConfig;
 use sirius_asset_admission::{budget::Budget, gate::Gate};
 use std::sync::Arc;
 use tokio::sync::Semaphore;
 
-pub(super) struct Gates {
-    pub(super) media: Arc<Gate>,
-    pub(super) max_media_processes: usize,
-    pub(super) cpu: Arc<Gate>,
-    pub(super) max_cpu_stages: Option<usize>,
-    pub(super) uploads: Arc<Semaphore>,
-    pub(super) downloads: Arc<Semaphore>,
+pub(crate) struct Gates {
+    pub(crate) media: Arc<Gate>,
+    pub(crate) max_media_processes: usize,
+    pub(crate) cpu: Arc<Gate>,
+    pub(crate) max_cpu_stages: Option<usize>,
+    pub(crate) uploads: Arc<Semaphore>,
+    pub(crate) downloads: Arc<Semaphore>,
     /// Absent when the service does not limit the bytes in flight.
-    pub(super) bundle_bytes: Option<Arc<Budget>>,
+    pub(crate) bundle_bytes: Option<Arc<Budget>>,
 }
 impl Gates {
-    pub(super) fn new(config: &EngineConfig) -> Self {
+    pub(crate) fn new(config: &EngineConfig) -> Self {
         Self {
             media: Arc::default(),
             max_media_processes: config.max_media_processes,

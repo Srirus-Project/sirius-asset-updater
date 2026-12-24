@@ -1,7 +1,6 @@
 //! `Service::open` decides which error an operator sees and which files a refused start leaves
 //! behind. Both follow from the order of its checks, so the order is pinned here.
 use super::*;
-use log_target::TARGET;
 use sirius_asset_jobs::{Completion, CompletionDelivery, Outcome};
 use sirius_asset_testkit::log::Capture;
 use sonic_rs::JsonValueTrait;
@@ -252,7 +251,7 @@ fn refuse(fault: &Fault, later: Option<&Fault>) {
     (fault.inject)(&mut setup);
     let label = format!("{} before {:?}", fault.name, later.map(|l| l.name));
     let before = setup.paths();
-    let error = Service::open(setup.config.clone())
+    let error = open(setup.config.clone())
         .err()
         .unwrap_or_else(|| panic!("{label}: opened"));
     assert_eq!(error.code(), fault.code, "{label}");
@@ -284,7 +283,7 @@ async fn open_reports_the_first_fault_and_leaves_only_the_files_of_earlier_steps
     }
     let setup = Setup::new();
     let before = setup.paths();
-    let service = Service::open(setup.config.clone()).unwrap();
+    let service = open(setup.config.clone()).unwrap();
     let created: Vec<_> = setup.paths().difference(&before).cloned().collect();
     assert_eq!(
         created,
@@ -344,7 +343,7 @@ async fn documents_are_read_after_every_check_before_them() {
             .success());
         let config = setup.config.clone();
         let (sender, opened) = std::sync::mpsc::channel();
-        std::thread::spawn(move || sender.send(Service::open(config).err().map(|e| e.code())));
+        std::thread::spawn(move || sender.send(open(config).err().map(|e| e.code())));
         let code = opened
             .recv_timeout(Duration::from_secs(10))
             .unwrap_or_else(|_| panic!("{unread} was read before the {name} was checked"));
@@ -361,7 +360,10 @@ async fn run_file_loads_certificates_first_and_binds_after_opening() {
     let file = setup.path("service.yaml");
     std::fs::write(&file, &setup.document).unwrap();
     let before = setup.paths();
-    assert!(matches!(run_file(&file).await, Err(Error::Config)));
+    assert!(matches!(
+        run_file(&file, IDENTITY).await,
+        Err(Error::Config)
+    ));
     assert_eq!(setup.paths(), before);
 
     let occupied = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -372,7 +374,7 @@ async fn run_file_loads_certificates_first_and_binds_after_opening() {
         std::fs::write(&file, sonic_rs::to_vec(&document).unwrap()).unwrap();
     };
     plain(&occupied.local_addr().unwrap().to_string());
-    assert!(matches!(run_file(&file).await, Err(Error::Io)));
+    assert!(matches!(run_file(&file, IDENTITY).await, Err(Error::Io)));
     assert!(setup.paths().contains("state/jobs.json"));
 
     let listening = |capture: &Capture| {
@@ -383,7 +385,7 @@ async fn run_file_loads_certificates_first_and_binds_after_opening() {
     };
     assert!(listening(&capture).is_none());
     plain("127.0.0.1:0");
-    let server = tokio::spawn(async move { run_file(&file).await });
+    let server = tokio::spawn(async move { run_file(&file, IDENTITY).await });
     let event = tokio::time::timeout(Duration::from_secs(5), async {
         loop {
             if let Some(event) = listening(&capture) {
@@ -395,5 +397,5 @@ async fn run_file_loads_certificates_first_and_binds_after_opening() {
     .await
     .unwrap();
     server.abort();
-    assert_eq!(event.target, TARGET);
+    assert_eq!(event.target, "sirius_asset_updater::service");
 }

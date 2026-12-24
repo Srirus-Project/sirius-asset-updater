@@ -9,7 +9,7 @@ async fn user_agent_filter_requires_bearer_and_never_mutates_jobs_on_rejection()
     let mut config = fixture.config.clone();
     config.user_agent_prefix = Some("SiriusClient/".into());
     drop(original);
-    let service = Service::open(config.clone()).unwrap();
+    let service = open(config.clone()).unwrap();
     for (token, agents, expected) in [
         (
             Some("Bearer synthetic-service-token"),
@@ -103,10 +103,10 @@ async fn user_agent_filter_requires_bearer_and_never_mutates_jobs_on_rejection()
     drop(service);
     for prefix in ["", "  ", "bad\r\nheader", "客户", &"x".repeat(257)] {
         config.user_agent_prefix = Some(prefix.into());
-        assert!(matches!(Service::open(config.clone()), Err(Error::Config)));
+        assert!(matches!(open(config.clone()), Err(Error::Config)));
     }
     config.user_agent_prefix = None;
-    let service = Service::open(config).unwrap();
+    let service = open(config).unwrap();
     let request = axum::http::Request::builder()
         .uri("/api/v1/jobs")
         .header(header::AUTHORIZATION, "Bearer synthetic-service-token")
@@ -140,7 +140,7 @@ async fn cancellation_policy_blocks_http_mutation_but_keeps_shutdown_and_deadlin
     let (mut fixture, service) = fixture(30).await;
     drop(service);
     fixture.config.allow_cancel = false;
-    let service = Service::open(fixture.config.clone()).unwrap();
+    let service = open(fixture.config.clone()).unwrap();
     let first = submit(&service).await;
     let ledger = fixture.config.state_directory.join("jobs.json");
     let before = std::fs::read(&ledger).unwrap();
@@ -176,7 +176,7 @@ async fn cancellation_policy_blocks_http_mutation_but_keeps_shutdown_and_deadlin
     drop(service);
     // Re-enable through a restart, including cancellation of pre-existing queued work.
     fixture.config.allow_cancel = true;
-    let service = Service::open(fixture.config.clone()).unwrap();
+    let service = open(fixture.config.clone()).unwrap();
     assert_eq!(
         cancel_http(&service, &queued.id, true).await,
         StatusCode::ACCEPTED
@@ -185,7 +185,7 @@ async fn cancellation_policy_blocks_http_mutation_but_keeps_shutdown_and_deadlin
     drop(service);
     fixture.config.allow_cancel = false;
     fixture.config.timeout_seconds = 1;
-    let service = Service::open(fixture.config.clone()).unwrap();
+    let service = open(fixture.config.clone()).unwrap();
     let timed = submit(&service).await;
     let (shutdown, worker) = workers(&service);
     hits(&fixture, 2).await;

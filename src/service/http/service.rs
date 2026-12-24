@@ -1,7 +1,8 @@
 //! The engine together with what stands between it and an HTTP client.
 use super::{auth::Access, config::ServiceConfig, router};
-use crate::{service::engine::Engine, Error};
 use axum::Router;
+use sirius_asset_app::Engine;
+use sirius_asset_core::{identity::AppIdentity, Error};
 use sirius_asset_http::access_log::AccessLog;
 use std::sync::Arc;
 use tokio::sync::watch;
@@ -14,9 +15,9 @@ pub struct Service {
 }
 impl Service {
     /// The order decides which error is reported and which files a refused start leaves behind.
-    pub fn open(config: ServiceConfig) -> Result<Self, Error> {
+    pub fn open(config: ServiceConfig, identity: AppIdentity) -> Result<Self, Error> {
         config.validate()?;
-        let prepared = Engine::prepare(config.engine())?;
+        let prepared = Engine::prepare(config.engine(), identity)?;
         let token = config.token()?;
         let notifier = prepared.notifier(&token)?;
         let access_log = config
