@@ -129,6 +129,8 @@ pub(crate) fn check_output(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::report::ObjectIdentity;
+
     #[test]
     fn filters_are_native_path_based_and_reject_unsafe_configuration() {
         let c: Config = yaml_serde::from_str("include: ['^music/']\nexclude: ['debug']").unwrap();
@@ -162,5 +164,90 @@ mod tests {
                 .is_err());
         }
         assert!(yaml_serde::from_str::<Config>("mode: discard").is_err());
+    }
+
+    #[test]
+    fn number_length_and_size_of_patterns_are_limited() {
+        let config = |include: usize, exclude: usize, pattern: &str| Config {
+            include: vec![pattern.into(); include],
+            exclude: vec![pattern.into(); exclude],
+            ..Default::default()
+        };
+        config(MAX_PATTERNS, 0, "a").validate().unwrap();
+        assert!(config(MAX_PATTERNS, 1, "a").validate().is_err());
+        assert!(config(1, MAX_PATTERNS, "a").validate().is_err());
+        config(1, 0, &"a".repeat(4096)).validate().unwrap();
+        assert!(config(1, 0, &"a".repeat(4097)).validate().is_err());
+        config(0, 1, r"\d{100}").validate().unwrap();
+        assert!(config(0, 1, r"(\w{100}){100}").validate().is_err());
+    }
+
+    /// A successful resource with one copy and nothing else, as [`Mode::Only`] requires.
+    fn copied(config: &Config, source: &str) -> ResourceReport {
+        ResourceReport {
+            source: source.into(),
+            source_sha256: "a".into(),
+            outputs: vec![OutputRecord {
+                path: config.output_path(source).unwrap(),
+                kind: KIND.into(),
+                bytes: 1,
+                sha256: "a".into(),
+                object: None,
+            }],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn without_decoding_a_resource_is_one_copy_without_objects() {
+        let alongside = Config::default();
+        let only = Config {
+            mode: Mode::Only,
+            ..Default::default()
+        };
+        assert!(only.only() && !alongside.only());
+        let report = copied(&only, "a.bundle");
+        check_resource(Some(&only), &report).unwrap();
+        let mut others = vec![report.clone(); 5];
+        others[0].outputs.clear();
+        others[1].outputs.push(report.outputs[0].clone());
+        others[2].objects = 1;
+        others[3].selected_objects = 1;
+        others[4].skipped_objects = 1;
+        for other in &others {
+            assert!(check_resource(Some(&only), other).is_err());
+            check_resource(Some(&alongside), other).unwrap();
+            check_resource(None, other).unwrap();
+        }
+        let mut decoded = report.outputs[0].clone();
+        decoded.kind = "image_png".into();
+        assert!(check_output(Some(&only), &report, &decoded).is_err());
+        check_output(Some(&alongside), &report, &decoded).unwrap();
+        check_output(None, &report, &decoded).unwrap();
+    }
+
+    #[test]
+    fn a_copy_is_a_selected_source_with_its_own_path_and_digest() {
+        let config: Config = yaml_serde::from_str("exclude: [debug]\noutput_prefix: kept").unwrap();
+        let report = copied(&config, "music/a.bundle");
+        let copy = &report.outputs[0];
+        assert_eq!(copy.path, "kept/music/a.bundle");
+        check_output(Some(&config), &report, copy).unwrap();
+        assert!(check_output(None, &report, copy).is_err());
+        let excluded = copied(&config, "music/debug.bundle");
+        assert!(check_output(Some(&config), &excluded, &excluded.outputs[0]).is_err());
+        let mut others = vec![copy.clone(); 3];
+        others[0].path = "raw/music/a.bundle".into();
+        others[1].sha256 = "b".into();
+        others[2].object = Some(ObjectIdentity {
+            source_file: "b.bundle::CAB".into(),
+            path_id: 1,
+            class_id: 142,
+            name: None,
+            container: None,
+        });
+        for other in &others {
+            assert!(check_output(Some(&config), &report, other).is_err());
+        }
     }
 }

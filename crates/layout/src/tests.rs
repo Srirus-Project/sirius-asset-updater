@@ -589,3 +589,45 @@ fn content_types_follow_the_key_extension() {
         assert_eq!(content_type(key), expected, "{key}");
     }
 }
+
+#[test]
+fn manifest_entries_keep_their_bytes() {
+    let prefab = "Assets/AddressableResources/UI/Home.prefab";
+    let unity = res(
+        "home.bundle",
+        "00000",
+        vec![out(
+            "0_1.json",
+            "typetree_json",
+            "a",
+            Some((1, Some("Home"), Some(prefab))),
+        )],
+    );
+    let cri = res(
+        "cri_assets_cri/video/m_0123456789abcdef0123456789abcdef",
+        "00001",
+        vec![out("movie.mkv", "usm_mkv", "b", None)],
+    );
+    let plan = plan_resources(&[unity, cri], &Options::default(), &no_cues).unwrap();
+    let lines: Vec<String> = plan
+        .entries
+        .iter()
+        .map(|entry| sonic_rs::to_string(entry).unwrap())
+        .collect();
+    let (a, b) = ("a".repeat(64), "b".repeat(64));
+    assert_eq!(
+        lines,
+        [
+            format!(
+                r#"{{"path":"ui/home.assets/gameobject/home.json","local":"00000/0_1.json","bytes":1,"sha256":"{a}","content_type":"application/json","source":"home.bundle","kind":"typetree_json","class_id":1,"container":"{prefab}","name":"Home"}}"#
+            ),
+            format!(
+                r#"{{"path":"cri/video/m/m.mkv","local":"00001/movie.mkv","bytes":1,"sha256":"{b}","content_type":"video/x-matroska","source":"cri_assets_cri/video/m_0123456789abcdef0123456789abcdef","kind":"usm_mkv"}}"#
+            ),
+        ]
+    );
+    // Published manifests have no local path, and those written before 1.2.4 no content type.
+    let old = r#"{"path":"a.json","bytes":1,"sha256":"a","source":"a.bundle","kind":"binary"}"#;
+    let old: Entry = sonic_rs::from_str(old).unwrap();
+    assert!(old.local.is_empty() && old.content_type.is_empty() && old.class_id.is_none());
+}

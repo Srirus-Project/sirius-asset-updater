@@ -1,16 +1,196 @@
-//! The testkit writes finished exports by itself. These tests compare it with the product.
+//! The bytes on disk. Summaries and journals of published versions stay readable, and the serialized options
+//! belong to the identity of decoded cache entries.
 use crate::{
-    report::{OutputRecord, ResourceReport},
+    raw_bundles,
+    report::{ObjectIdentity, OutputRecord, ResourceReport},
     summary::ExportSummary,
     verify::{prepare_partial, verify},
 };
-use serde::Serialize;
+use serde::{de::DeserializeOwned, Serialize};
 use sirius_asset_core::region::Region;
 use sirius_asset_testkit::export_tree::{self, Export, Object, Output, Resource};
 use std::{collections::BTreeMap, path::Path};
 
+/// A summary in which no field has its default.
+const SUMMARY: &str = concat!(
+    r#"{"ffi_conversions":1,"media_fallbacks":2,"media_retries":3,"full_catalog":true,"full_export":true,"#,
+    r#""selection":{"providers":["unity","cri"],"unity_class_ids":[28,114],"embedded_audio":false},"#,
+    r#""read_kinds":{"default":"object_raw","classes":{"28":"image","114":"typetree_json"}},"#,
+    r#""cri":{"acb":"preserve","usm":"preserve"},"#,
+    r#""raw_bundles":{"mode":"only","include":["^music/"],"exclude":["debug"],"output_prefix":"kept/raw"},"#,
+    r#""image":[{"format":"bmp"},{"format":"jpeg","quality":90,"background":[1,2,3]},"#,
+    r#"{"format":"png","compression":"best"},{"format":"tga"},{"format":"webp"}],"#,
+    r#""audio":["wav","flac","mp3"],"video":"mkv_and_mp4","media_backend":"auto","#,
+    r#""selected_unity_objects":4,"skipped_unity_objects":5,"schema_version":4,"region":"en","#,
+    r#""platform":"Android","complete":true,"input_files":6,"catalog_files":7,"unity_objects":9,"#,
+    r#""catalog_sha256":"c","cache_hits":8,"succeeded":10,"failed":11,"output_files":12,"#,
+    r#""output_bytes":13,"payloads":{"binary":14,"image_png":15},"retained":true}"#
+);
+
+/// What every summary of schema 4 has at least.
+const REQUIRED: &str = concat!(
+    r#"{"schema_version":4,"region":"jp","platform":"iOS","complete":true,"full_catalog":true,"#,
+    r#""input_files":1,"catalog_files":1,"unity_objects":1,"catalog_sha256":"b","succeeded":1,"failed":0,"#,
+    r#""output_files":1,"output_bytes":16,"payloads":{"binary":1},"retained":true,"unknown":0}"#
+);
+
+fn option<T: DeserializeOwned>(yaml: &str) -> T {
+    yaml_serde::from_str(yaml).unwrap()
+}
+
+/// [`SUMMARY`] with the options as a configuration spells them.
+fn summary() -> ExportSummary {
+    ExportSummary {
+        ffi_conversions: 1,
+        media_fallbacks: 2,
+        media_retries: 3,
+        full_catalog: true,
+        full_export: true,
+        selection: option(
+            "{providers: [unity, cri], unity_class_ids: [28, 114], embedded_audio: false}",
+        ),
+        read_kinds: option("{default: object_raw, classes: {114: typetree_json, 28: image}}"),
+        cri: option("{acb: preserve, usm: preserve}"),
+        raw_bundles: option(
+            "{mode: only, include: ['^music/'], exclude: [debug], output_prefix: kept/raw}",
+        ),
+        image: option(
+            "[{format: webp}, {format: png, compression: best}, {format: tga}, {format: bmp}, \
+             {format: jpeg, quality: 90, background: [1, 2, 3]}]",
+        ),
+        audio: option("[mp3, wav, flac]"),
+        video: option("mkv_and_mp4"),
+        media_backend: option("auto"),
+        selected_unity_objects: 4,
+        skipped_unity_objects: 5,
+        schema_version: 4,
+        region: Region::En,
+        platform: "Android".into(),
+        complete: true,
+        input_files: 6,
+        catalog_files: 7,
+        unity_objects: 9,
+        catalog_sha256: "c".into(),
+        cache_hits: 8,
+        succeeded: 10,
+        failed: 11,
+        output_files: 12,
+        output_bytes: 13,
+        payloads: BTreeMap::from([("image_png".into(), 15), ("binary".into(), 14)]),
+        retained: true,
+    }
+}
+
 fn json(value: &impl Serialize) -> String {
     sonic_rs::to_string(value).unwrap()
+}
+
+/// The options in the grouping of the decoded cache.
+fn cache_identity(summary: &ExportSummary) -> String {
+    json(&(
+        (
+            &summary.selection,
+            &summary.read_kinds,
+            &summary.raw_bundles,
+            &summary.cri,
+        ),
+        &summary.image,
+        (&summary.audio, summary.video, summary.media_backend),
+    ))
+}
+
+#[test]
+fn summaries_of_schema_4_keep_their_bytes() {
+    assert_eq!(json(&summary()), SUMMARY);
+    let read: ExportSummary = sonic_rs::from_str(SUMMARY).unwrap();
+    assert_eq!(json(&read), SUMMARY);
+}
+
+#[test]
+fn summaries_without_optional_or_with_unknown_fields_load() {
+    let read: ExportSummary = sonic_rs::from_str(REQUIRED).unwrap();
+    assert_eq!(cache_identity(&read), cache_identity(&Default::default()));
+    assert!(read.raw_bundles.is_none() && !read.full_export);
+    assert_eq!((read.cache_hits, read.media_retries), (0, 0));
+    assert_eq!((read.input_files, read.output_bytes), (1, 16));
+    let missing = REQUIRED.replace(r#""retained":true,"#, "");
+    assert!(sonic_rs::from_str::<ExportSummary>(&missing).is_err());
+}
+
+#[test]
+fn recorded_options_keep_the_identity_of_cached_entries() {
+    assert_eq!(
+        cache_identity(&ExportSummary::default()),
+        concat!(
+            r#"[[{"providers":[],"unity_class_ids":[],"embedded_audio":true},"#,
+            r#"{"default":"auto","classes":{}},null,{"acb":"decode","usm":"decode"}],"#,
+            r#"{"format":"png"},["wav","mkv","cli"]]"#
+        )
+    );
+    assert_eq!(
+        cache_identity(&summary()),
+        concat!(
+            r#"[[{"providers":["unity","cri"],"unity_class_ids":[28,114],"embedded_audio":false},"#,
+            r#"{"default":"object_raw","classes":{"28":"image","114":"typetree_json"}},"#,
+            r#"{"mode":"only","include":["^music/"],"exclude":["debug"],"output_prefix":"kept/raw"},"#,
+            r#"{"acb":"preserve","usm":"preserve"}],"#,
+            r#"[{"format":"bmp"},{"format":"jpeg","quality":90,"background":[1,2,3]},"#,
+            r#"{"format":"png","compression":"best"},{"format":"tga"},{"format":"webp"}],"#,
+            r#"[["wav","flac","mp3"],"mkv_and_mp4","auto"]]"#
+        )
+    );
+    let raw = raw_bundles::Config::default();
+    assert_eq!(
+        json(&raw),
+        r#"{"mode":"alongside","include":[],"exclude":[],"output_prefix":"raw"}"#
+    );
+}
+
+#[test]
+fn resource_records_keep_their_bytes() {
+    let output = |path: &str, object| OutputRecord {
+        path: path.into(),
+        kind: "binary".into(),
+        bytes: 16,
+        sha256: "d".into(),
+        object,
+    };
+    let object = ObjectIdentity {
+        source_file: "b.bundle::CAB".into(),
+        path_id: -7,
+        class_id: 28,
+        name: Some("back".into()),
+        container: None,
+    };
+    let report = ResourceReport {
+        cache_hit: true,
+        source: "a.bundle".into(),
+        output_directory: "00003".into(),
+        source_sha256: "e".into(),
+        objects: 3,
+        selected_objects: 2,
+        skipped_objects: 1,
+        outputs: vec![output("0_1.png", Some(object)), output("x/y", None)],
+        errors: vec!["object 3 class 1: failed".into()],
+    };
+    assert_eq!(report.output_bytes(), 32);
+    let line = concat!(
+        r#"{"cache_hit":true,"source":"a.bundle","output_directory":"00003","source_sha256":"e","#,
+        r#""objects":3,"selected_objects":2,"skipped_objects":1,"outputs":["#,
+        r#"{"path":"0_1.png","kind":"binary","bytes":16,"sha256":"d","object":"#,
+        r#"{"source_file":"b.bundle::CAB","path_id":-7,"class_id":28,"name":"back","container":null}},"#,
+        r#"{"path":"x/y","kind":"binary","bytes":16,"sha256":"d"}],"#,
+        r#""errors":["object 3 class 1: failed"]}"#
+    );
+    assert_eq!(json(&report), line);
+    let read: ResourceReport = sonic_rs::from_str(line).unwrap();
+    assert_eq!(json(&read), line);
+    let older = line.replace(r#""cache_hit":true,"#, "");
+    assert!(
+        !sonic_rs::from_str::<ResourceReport>(&older)
+            .unwrap()
+            .cache_hit
+    );
 }
 
 /// Every line of the journal as the product serializes it.
