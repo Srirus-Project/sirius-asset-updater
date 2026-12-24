@@ -11,5 +11,6 @@ pub mod hca;
 #[cfg(test)]
 mod tests;
 pub mod usm;
+mod usm_chunk;
 
 pub use error::CriError;

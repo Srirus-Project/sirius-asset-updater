@@ -1,7 +1,7 @@
 //! USM audio mask derived from the CRI key.
 
 // Adapted from cridecoder 0.3.5 (MIT, Haruki Dev Team).
-// See LICENSE-cridecoder for the retained notice.
+// See LICENSE-cridecoder in the root of the repository for the retained notice.
 pub(super) fn legacy_audio_mask(key: u64) -> [u8; 32] {
     let key1 = (key & 0xFFFFFFFF) as u32;
     let key2 = ((key >> 32) & 0xFFFFFFFF) as u32;

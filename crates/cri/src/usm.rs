@@ -1,5 +1,5 @@
 //! USM movies: their streams and header tables, and the split of a second alpha video track.
-use crate::CriError;
+use crate::{usm_chunk::ChunkHeader, CriError};
 use sonic_rs::{JsonContainerTrait, JsonValueTrait};
 use std::io::Cursor;
 
@@ -12,6 +12,7 @@ pub enum Codec {
     Hca,
     Unsupported,
 }
+/// What a movie contains.
 pub struct Movie {
     pub streams: Vec<(Codec, Vec<u8>)>,
     /// All header tables. The order of the keys changes between two calls.
@@ -75,35 +76,32 @@ pub fn demux(bytes: &[u8], key: Option<u64>) -> Result<Movie, CriError> {
     })
 }
 
-// CRI alpha movies carry a second independently encrypted video track. The
-// native codec accepts a single SFV track, so retain each track's exact chunk
-// payloads and present ALP as SFV in an in-memory container. No frame is dropped.
-type UsmVideoPair = (Vec<u8>, Vec<u8>);
+/// The containers of the color track and of the alpha track.
+pub type UsmVideoPair = (Vec<u8>, Vec<u8>);
+
+/// One container for each video track, or `None` for a movie without alpha.
+///
+/// CRI alpha movies carry a second independently encrypted video track. The native codec accepts a single
+/// SFV track, so this keeps the exact chunk payloads of both and presents ALP as SFV. No frame is dropped.
 pub fn split_alpha_usm(bytes: &[u8]) -> Result<Option<UsmVideoPair>, CriError> {
     let mut chunks = Vec::new();
     let mut offset = 0;
     let mut alpha = false;
     while offset < bytes.len() {
-        let header = bytes
-            .get(offset..offset + 32)
+        let header = ChunkHeader::read(bytes, offset)
             .ok_or(CriError::Format("truncated USM chunk header"))?;
-        let size = u32::from_be_bytes(header[4..8].try_into().unwrap()) as usize;
-        let header_size = u16::from_be_bytes(header[8..10].try_into().unwrap()) as usize;
-        let padding = u16::from_be_bytes(header[10..12].try_into().unwrap()) as usize;
-        if header_size < 24 || header_size + padding > size || header[12] != 0 {
+        if !header.is_supported() {
             return Err(CriError::Format("unsupported USM chunk layout or channel"));
         }
-        let end = offset
-            .checked_add(size + 8)
-            .filter(|n| *n <= bytes.len())
+        let end = header
+            .end(bytes)
             .ok_or(CriError::Format("truncated USM chunk"))?;
-        let chunk = &bytes[offset..end];
-        match &header[..4] {
+        match &header.tag {
             b"CRID" | b"@SFV" | b"@SFA" => {}
             b"@ALP" => alpha = true,
             _ => return Err(CriError::Format("unsupported USM chunk type")),
         }
-        chunks.push(chunk);
+        chunks.push(&bytes[offset..end]);
         offset = end;
     }
     if !alpha {

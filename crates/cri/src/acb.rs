@@ -3,6 +3,7 @@ use crate::CriError;
 use cridecoder::acb::{AfsArchive, AfsFileEntry, Track, TrackList, UtfTable, Value};
 use std::io::Cursor;
 
+/// A sound bank whose waveforms are all in the bank itself.
 pub struct Acb {
     waveforms: AfsArchive<Cursor<Vec<u8>>>,
     tracks: Vec<Track>,
@@ -11,11 +12,13 @@ pub struct Acb {
 #[derive(Clone, Copy)]
 pub struct Waveform(AfsFileEntry);
 
-/// A cue and the id of the waveform it plays.
+/// A cue that plays a waveform. One cue can play several waveforms, and several cues the same one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cue<'a> {
     pub name: &'a str,
+    /// Row in the cue table, not the id that the game uses.
     pub id: i32,
+    /// Id in the AWB, not the position there.
     pub waveform: i32,
 }
 impl Acb {
@@ -45,6 +48,7 @@ impl Acb {
     pub fn waveforms(&self) -> Vec<Waveform> {
         self.waveforms.files.iter().copied().map(Waveform).collect()
     }
+    /// The stored bytes: HCA, ADX or another codec.
     pub fn read(&mut self, waveform: Waveform) -> Result<Vec<u8>, CriError> {
         self.waveforms
             .file_data(waveform.0)

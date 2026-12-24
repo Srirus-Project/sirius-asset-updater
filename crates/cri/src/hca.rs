@@ -8,6 +8,7 @@ pub fn is_hca(bytes: &[u8]) -> bool {
     bytes.len() >= 4 && bytes[..4].iter().map(|b| b & 0x7f).eq(*b"HCA\0")
 }
 
+/// A decoder for one HCA stream.
 pub struct Hca(HcaDecoder<Cursor<Vec<u8>>>);
 impl Hca {
     /// `subkey` comes from the AWB around the waveform and is 0 without one.
