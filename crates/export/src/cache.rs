@@ -5,11 +5,14 @@ mod scope;
 mod store;
 
 use super::err;
-use eviction::Budget;
 pub(crate) use identity::Identities;
 use serde::Serialize;
 use sirius_asset_core::{cancel, Error};
-use sirius_asset_files::{digest::sha256, lock::Guard};
+use sirius_asset_files::{
+    digest::sha256,
+    lock::Guard,
+    lru::{Inventory, Limits},
+};
 use sirius_asset_journal::report::ResourceReport;
 use std::{
     path::{Path, PathBuf},
@@ -20,9 +23,8 @@ pub(super) struct Cache {
     root: PathBuf,
     scope: String,
     limit: u64,
-    max_bytes: Option<u64>,
-    max_entries: Option<usize>,
-    budget: Mutex<Budget>,
+    limits: Limits,
+    budget: Mutex<Inventory>,
     cancel: Arc<AtomicBool>,
     _guard: Guard,
 }

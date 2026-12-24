@@ -6,6 +6,7 @@ pub use media_retry::MediaRetry;
 use serde::Deserialize;
 use sirius_asset_admission::{cpu_policy, stages};
 use sirius_asset_core::Error;
+use sirius_asset_files::lru::Limits;
 use sirius_asset_journal::{
     options::{
         media_backend::Backend, read_kinds, AudioFormats, CriExport, ImageFormats, Selection,
@@ -110,6 +111,12 @@ impl ExportConfig {
             .as_ref()
             .is_some_and(raw_bundles::Config::only)
     }
+    pub(crate) fn cache_limits(&self) -> Limits {
+        Limits {
+            bytes: self.cache_max_bytes,
+            entries: self.cache_max_entries,
+        }
+    }
     pub fn validate(&self) -> Result<(), Error> {
         if let Some(log) = &self.logging {
             log.validate().map_err(|_| Error::Config)?;
@@ -132,12 +139,8 @@ impl ExportConfig {
                 .cache_directory
                 .as_ref()
                 .is_some_and(|p| p.as_os_str().is_empty())
-            || self.cache_max_bytes == Some(0)
-            || self
-                .cache_max_entries
-                .is_some_and(|n| n == 0 || n > 1_000_000)
-            || (self.cache_directory.is_none()
-                && (self.cache_max_bytes.is_some() || self.cache_max_entries.is_some()))
+            || !self.cache_limits().is_valid()
+            || (self.cache_directory.is_none() && self.cache_limits().any())
             || self.cache_revision.len() > 256
             || (self.cache_directory.is_none() && !self.cache_revision.is_empty())
         {

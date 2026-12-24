@@ -13,7 +13,7 @@ A crate uses only crates of lower layers, never one of its own layer. The exact 
 | Layer | Crate | Responsibility |
 | --- | --- | --- |
 | 0 | `core` | Errors, regions, providers, cancellation, secret variables, patterns, log targets, program identity. No file or network I/O |
-| 1 | `files` | Digests, bounded copies, staged writes, locks and named path rules. The only place that hashes file streams |
+| 1 | `files` | Digests, bounded copies, staged writes, locks, cache limits and named path rules. The only place that hashes file streams |
 | 1 | `config` | YAML documents with `SIRIUS_*` environment overrides |
 | 1 | `admission` | Gates, byte budgets, stage limits, CPU policy and throttle |
 | 1 | `cri` | ACB, HCA, ADX and USM: bytes in, waveforms and streams out |

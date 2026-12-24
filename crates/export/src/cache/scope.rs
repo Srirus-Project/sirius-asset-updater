@@ -1,11 +1,12 @@
 //! Scope of the cached entries: everything besides the resource itself that can change a decoded output.
-use super::{fingerprint, Budget, Cache};
+use super::{fingerprint, Cache};
 use crate::{err, file_err, ExportConfig};
 use sirius_asset_catalog::Snapshot;
 use sirius_asset_core::Error;
 use sirius_asset_files::{
     digest::{file_blocking, Expect},
     lock::Guard,
+    lru::Inventory,
 };
 use std::{
     fs,
@@ -83,9 +84,8 @@ impl Cache {
             root,
             scope,
             limit: config.max_resource_output_bytes,
-            max_bytes: config.cache_max_bytes,
-            max_entries: config.cache_max_entries,
-            budget: Mutex::new(Budget::default()),
+            limits: config.cache_limits(),
+            budget: Mutex::new(Inventory::default()),
             cancel: cancel.clone(),
             _guard: guard,
         };

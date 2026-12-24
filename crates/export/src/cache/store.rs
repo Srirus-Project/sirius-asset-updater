@@ -4,7 +4,7 @@ use crate::{err, file_err};
 use serde::{Deserialize, Serialize};
 use sirius_asset_core::{cancel, Error};
 use sirius_asset_files::{
-    copy::exact_blocking, digest::is_sha256, path::is_cached_output_path, FileError,
+    copy::exact_blocking, digest::is_sha256, lru, path::is_cached_output_path, FileError,
 };
 use sirius_asset_journal::report::ResourceReport;
 use std::{
@@ -67,15 +67,8 @@ impl Cache {
         report.cache_hit = true;
         fs::rename(work.path(), output.join(&report.output_directory)).map_err(err)?;
         let accessed = SystemTime::now();
-        fs::OpenOptions::new()
-            .write(true)
-            .open(source.join("entry.json"))
-            .map_err(err)?
-            .set_modified(accessed)
-            .map_err(err)?;
-        if let Some(entry) = budget.entries.get_mut(id) {
-            entry.1 = accessed;
-        }
+        lru::mark_used(&source.join("entry.json"), accessed).map_err(file_err)?;
+        budget.used(id, accessed);
         Ok(Some(report))
     }
     pub(super) fn store(
@@ -100,11 +93,11 @@ impl Cache {
             .try_fold(bytes.len() as u64, |n, item| {
                 n.checked_add(item.bytes).ok_or(Error::Size)
             })?;
-        if self.max_bytes.is_some_and(|limit| size > limit) {
+        if self.limits.bytes.is_some_and(|limit| size > limit) {
             return Ok(());
         }
         let mut budget = self.budget.lock().map_err(|_| Error::Verification)?;
-        self.make_room(&mut budget, Some(id), size, 1)?;
+        self.make_room(&mut budget, Some((id, size)))?;
         let work = tempfile::Builder::new()
             .prefix(".pending-export-")
             .tempdir_in(&self.root)
@@ -121,19 +114,13 @@ impl Cache {
         drop(metadata);
         cancel::check(&self.cancel)?;
         let target = self.root.join(id);
-        if let Ok(meta) = fs::symlink_metadata(&target) {
-            if meta.is_dir() {
-                fs::remove_dir_all(&target).map_err(err)?;
-            } else {
-                fs::remove_file(&target).map_err(err)?;
-            }
+        if fs::symlink_metadata(&target).is_ok() {
+            lru::delete(&target).map_err(file_err)?;
         }
         fs::rename(work.path(), target).map_err(err)?;
-        if let Some(old) = budget.entries.insert(id.into(), (size, SystemTime::now())) {
-            budget.bytes -= old.0;
-        }
-        budget.bytes = budget.bytes.checked_add(size).ok_or(Error::Size)?;
-        Ok(())
+        budget
+            .insert(id.into(), size, SystemTime::now())
+            .map_err(file_err)
     }
     fn copy_outputs(
         &self,
