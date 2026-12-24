@@ -91,26 +91,37 @@ impl Region {
     }
 }
 
+/// Status and body by path.
+type Answers = BTreeMap<String, (u16, Vec<u8>)>;
+
 /// The CDN with the files of both regions. The program accepts its CDN only over HTTPS, so the
 /// sandbox trusts the synthetic certificate; the TLS library reads `SSL_CERT_FILE` on Linux only.
 pub struct Cdn {
     server: Server,
     failures: Arc<Mutex<BTreeMap<String, u16>>>,
+    replaced: Arc<Mutex<Answers>>,
 }
 
 impl Cdn {
     pub fn start(sandbox: &mut Sandbox) -> Self {
         sandbox.set("SSL_CERT_FILE", certificate().to_str().unwrap());
         let failures = Arc::new(Mutex::new(BTreeMap::new()));
-        let pending = failures.clone();
-        let server =
-            Server::https(
-                move |request| match pending.lock().unwrap().remove(&request.path) {
-                    Some(status) => Response::new(status, ""),
-                    None => cdn_file(request),
-                },
-            );
-        Self { server, failures }
+        let replaced = Arc::<Mutex<Answers>>::default();
+        let (pending, always) = (failures.clone(), replaced.clone());
+        let server = Server::https(move |request| {
+            if let Some(status) = pending.lock().unwrap().remove(&request.path) {
+                return Response::new(status, "");
+            }
+            match always.lock().unwrap().get(&request.path) {
+                Some((status, body)) => Response::new(*status, body.clone()),
+                None => cdn_file(request),
+            }
+        });
+        Self {
+            server,
+            failures,
+            replaced,
+        }
     }
 
     pub fn root(&self) -> String {
@@ -120,6 +131,12 @@ impl Cdn {
     /// Answer the next request for `path` with `status`.
     pub fn fail_once(&self, path: &str, status: u16) {
         self.failures.lock().unwrap().insert(path.into(), status);
+    }
+
+    /// Answer every request for `path` like this from now on.
+    pub fn answer(&self, path: &str, status: u16, body: impl Into<Vec<u8>>) {
+        let answer = (status, body.into());
+        self.replaced.lock().unwrap().insert(path.into(), answer);
     }
 
     pub fn take_requests(&self) -> Vec<Request> {

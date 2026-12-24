@@ -56,6 +56,9 @@ struct DownloadPlan {
     catalog_locale: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     selection: Option<SelectionPlan>,
+    /// Absent for the default, which leaves out no file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    max_missing_files: Option<usize>,
     missing_secrets: usize,
     invalid_secret_fields: Vec<&'static str>,
 }
@@ -116,6 +119,7 @@ fn read_plan(profile: &Profile, request: Request) -> DryRunPlan {
         request,
     };
     let documents = Documents::read(profile, plan.request.operation);
+    let too_many_missing_files = documents.allow_too_many_missing_files();
     if let Some(config) = documents.download {
         plan.steps.push("download");
         match config.and_then(plan_download) {
@@ -151,6 +155,9 @@ fn read_plan(profile: &Profile, request: Request) -> DryRunPlan {
             Err(_) => plan.issues.push("storage_config_invalid"),
         }
     }
+    if too_many_missing_files {
+        plan.issues.push("max_missing_files_too_high");
+    }
     plan.ready = plan.issues.is_empty();
     plan
 }
@@ -172,6 +179,11 @@ fn plan_download(c: client::Config) -> Result<(DownloadPlan, bool), Error> {
             exclude_patterns: s.exclude.len(),
             priority_patterns: s.priority.len(),
         }),
+        max_missing_files: c
+            .assets
+            .as_ref()
+            .map(|assets| assets.max_missing_files)
+            .filter(|limit| *limit > 0),
         missing_secrets: report.missing_env.len(),
         invalid_secret_fields: report.invalid_fields,
         environment: c.environment,

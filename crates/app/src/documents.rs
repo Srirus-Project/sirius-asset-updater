@@ -34,22 +34,41 @@ impl Documents {
             storage: storage_config.map(|path| storage(profile, path)),
         }
     }
-    /// The settings of a job, or the first error in the order of its steps.
+    /// Whether the download may leave out more files than the export may lack. Every missing file is a
+    /// failed resource of the export, so such a job could fail only after hours of work.
+    pub(crate) fn allow_too_many_missing_files(&self) -> bool {
+        let storage = self.storage.as_ref().map(Result::as_ref).transpose();
+        let (Some(Ok(download)), Some(Ok(_)), Ok(storage)) =
+            (&self.download, &self.export, storage)
+        else {
+            return false;
+        };
+        let assets = download.assets.as_ref();
+        assets.is_some_and(|assets| assets.max_missing_files > max_failed(storage))
+    }
+    /// The settings of a job, or the first error in the order of its steps. What two documents say about
+    /// one thing is compared after each of them for itself.
     pub(crate) fn settings(self) -> Result<Settings, Error> {
+        let contradiction = self.allow_too_many_missing_files();
         let download = self.download.transpose()?;
         let export = self.export.transpose()?;
         let storage = self.storage.transpose()?;
+        if contradiction {
+            return Err(Error::Config);
+        }
         Ok(Settings {
             download,
             export: export.map(|config| ExportSettings {
                 config,
-                max_failed: storage
-                    .as_ref()
-                    .map_or(0, StorageConfig::max_failed_resources),
+                max_failed: max_failed(storage.as_ref()),
                 storage,
             }),
         })
     }
+}
+/// Partial publication is opt-in per storage layout; without storage every failed resource fails the job.
+fn max_failed(storage: Option<&StorageConfig>) -> usize {
+    storage.map_or(0, StorageConfig::max_failed_resources)
 }
 /// Everything a job is told by documents, from its start to its end.
 pub(crate) struct Settings {
@@ -59,7 +78,7 @@ pub(crate) struct Settings {
 }
 pub(crate) struct ExportSettings {
     pub(crate) config: ExportConfig,
-    /// Partial publication is opt-in per storage layout; without storage every failed resource fails the job.
+    /// The most resources that may fail in an export that still counts as a success.
     pub(crate) max_failed: usize,
     pub(crate) storage: Option<StorageConfig>,
 }

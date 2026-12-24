@@ -5,7 +5,7 @@ use super::{
     pipeline::{exporting, write_raw_export},
     request, Workers,
 };
-use crate::DryRunPlan;
+use crate::{DryRunPlan, Profile};
 use sirius_asset_jobs::{Operation, Status};
 use sirius_asset_testkit::{catalog::catalog, publication};
 use std::path::Path;
@@ -65,6 +65,89 @@ async fn a_wrong_document_ends_a_job_before_its_first_directory_and_request() {
     f.reached(1).await;
     workers.stop().await;
     assert!(outputs.join("jp").is_dir() && !root.join("published").exists());
+}
+
+/// A missing file is a failed resource, so the job would fail after its whole download.
+#[tokio::test]
+async fn more_missing_files_than_failed_resources_are_refused_before_the_first_request() {
+    let f = lifecycle::Fixture::new(30).await;
+    let root = f.root();
+    let mut config = f.config();
+    let alone = config.profiles["download"].clone();
+    let exporting = Profile {
+        export_config: Some(root.join("export.yaml")),
+        ..alone.clone()
+    };
+    let publishing = Profile {
+        storage_config: Some(root.join("storage.yaml")),
+        ..exporting.clone()
+    };
+    for (name, profile) in [("exporting", exporting), ("publishing", publishing)] {
+        config.profiles.insert(name.into(), profile);
+    }
+    let write = |max_missing: usize, layouts: &[&str]| {
+        let path = root.join("download.yaml");
+        let document = std::fs::read_to_string(&path).unwrap();
+        let settings = format!(r#""assets":{{"max_missing_files":{max_missing}}}}}"#);
+        let end = document.find(r#","assets""#);
+        let end = end.unwrap_or(document.len() - 1);
+        std::fs::write(&path, format!("{},{settings}", &document[..end])).unwrap();
+        let backend = local(root);
+        let providers: Vec<_> = (1..)
+            .zip(layouts)
+            .map(|(n, layout)| {
+                format!("{{name: p{n}, prefix: p{n}, layout: {layout}, backend: {backend}}}")
+            })
+            .collect();
+        let storage = format!("providers: [{}]", providers.join(", "));
+        std::fs::write(root.join("storage.yaml"), storage).unwrap();
+    };
+    let (none, two) = ("{type: stable}", "{type: stable, max_failed_resources: 2}");
+    write_raw_export(root, &local(root));
+    write(0, &[none]);
+    let engine = open(config).unwrap();
+    let workers = Workers::start(&engine);
+    for (profile, max_missing, layouts, accepted) in [
+        ("publishing", 0, &[none] as &[&str], true),
+        ("publishing", 1, &[none], false),
+        ("publishing", 2, &[two], true),
+        ("publishing", 3, &[two], false),
+        // Every provider gets the same export, and a versioned layout takes a complete one only.
+        ("publishing", 2, &[two, none], false),
+        ("publishing", 1, &[two, "{type: publication}"], false),
+        // These profiles do not name the storage document. An export alone may not lack anything.
+        ("exporting", 0, &[two], true),
+        ("exporting", 1, &[two], false),
+        ("download", 100, &[none], true),
+    ] {
+        write(max_missing, layouts);
+        let case = format!("{profile} {max_missing} {layouts:?}");
+        let before = f.hits();
+        let request = request(profile, Operation::Update);
+        let plan = engine.dry_run(request.clone()).await.ok().unwrap();
+        let expected = if accepted {
+            "[]"
+        } else {
+            r#"["max_missing_files_too_high"]"#
+        };
+        assert_eq!(issues(&plan), expected, "{case}");
+        assert_eq!(plan.ready, accepted, "{case}");
+        let plan = sonic_rs::to_string(&plan).unwrap();
+        let shown = format!(r#""max_missing_files":{max_missing},"#);
+        assert_eq!(plan.contains(&shown), max_missing > 0, "{case}");
+        let job = engine.submit(request, None).await.unwrap();
+        if accepted {
+            f.reached(before + 1).await;
+            engine.cancel(&job.id).await.unwrap();
+            assert_eq!(ended(&engine, &job.id).await.status, Status::Cancelled);
+            continue;
+        }
+        let failed = ended(&engine, &job.id).await;
+        assert_eq!(failed.failure.as_deref(), Some("invalid_config"), "{case}");
+        assert_eq!((failed.progress.phase.as_str(), f.hits()), ("", before));
+        assert!(!root.join("outputs/jp").join(&job.id).exists());
+    }
+    workers.stop().await;
 }
 
 #[tokio::test]

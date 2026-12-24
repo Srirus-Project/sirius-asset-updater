@@ -3,9 +3,17 @@ use super::{config, ended, open, profile, request, Workers};
 use crate::{EngineConfig, Profile};
 use sirius_asset_jobs::{Operation, Status};
 use sirius_asset_journal::summary::ExportSummary;
-use sirius_asset_testkit::{acb::synthetic_acb, catalog::CRI_PROVIDER, env::Variable, publication};
+use sirius_asset_testkit::{
+    acb::synthetic_acb,
+    catalog::{CRI_PROVIDER, UNITY_PROVIDER},
+    env::Variable,
+    publication,
+};
 use sonic_rs::JsonValueTrait;
-use std::{collections::BTreeMap, path::Path};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+};
 
 /// One export at a time, of the download `input`, with the documents below `root`.
 pub(super) fn exporting(root: &Path, input: &Path) -> EngineConfig {
@@ -233,6 +241,136 @@ async fn job_publishes_partially_only_when_the_stable_layout_allows_it() {
         );
         let manifest = std::fs::read_to_string(destination.join("jp/_sirius/files.jsonl")).unwrap();
         assert!(manifest.contains("good.acb") && !manifest.contains("bad.acb"));
+    }
+    workers.stop().await;
+}
+
+/// The second version changes two bundles and drops the third, and the CDN does not have one of the
+/// changed ones. As in the game, a changed bundle has another hash in its name.
+#[tokio::test]
+async fn an_export_without_a_missing_file_keeps_its_published_keys() {
+    const FIRST: [publication::Resource; 3] = [
+        (
+            "dropped_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bundle",
+            UNITY_PROVIDER,
+            b"UnityFS\0dropped",
+        ),
+        (
+            "kept_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bundle",
+            UNITY_PROVIDER,
+            b"UnityFS\0kept",
+        ),
+        (
+            "lost_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bundle",
+            UNITY_PROVIDER,
+            b"UnityFS\0lost, but published before",
+        ),
+    ];
+    const SECOND: [publication::Resource; 2] = [
+        (
+            "kept_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bundle",
+            UNITY_PROVIDER,
+            b"UnityFS\0kept and changed",
+        ),
+        (
+            "lost_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bundle",
+            UNITY_PROVIDER,
+            b"UnityFS\0unknown",
+        ),
+    ];
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    let downloads = root.join("downloads");
+    let input = root.join("input");
+    let put = |download: PathBuf| {
+        let _ = std::fs::remove_dir_all(&input);
+        std::fs::rename(download, &input).unwrap();
+    };
+    put(publication::complete(&downloads, &FIRST));
+    write_raw_export(root, "{type: local, directory: unused}");
+    let published = root.join("published");
+    let write_storage = |layout: &str| {
+        let backend = format!("{{type: local, directory: {published:?}}}");
+        let provider = format!("{{name: local, prefix: jp, layout: {layout}, backend: {backend}}}");
+        let storage = format!("providers: [{provider}]");
+        std::fs::write(root.join("storage.yaml"), storage).unwrap();
+    };
+    let stable = |limit: usize| {
+        write_storage(&format!(
+            "{{type: stable, prune: true, max_failed_resources: {limit}}}"
+        ))
+    };
+    stable(0);
+    let engine = open(exporting(root, &input)).unwrap();
+    let workers = Workers::start(&engine);
+    let run = || async {
+        let request = request("export", Operation::Export);
+        let job = engine.submit(request, None).await.unwrap();
+        ended(&engine, &job.id).await
+    };
+    let first = run().await;
+    assert_eq!(first.status, Status::Completed, "{:?}", first.failure);
+    let outcome = sonic_rs::to_string(&first.outcome).unwrap();
+    assert!(!outcome.contains("missing"), "{outcome}");
+    let assert_published = |expected: &[publication::Resource]| {
+        let entries = std::fs::read_dir(published.join("jp/raw")).unwrap();
+        let files: BTreeMap<_, _> = entries
+            .map(|entry| entry.unwrap())
+            .map(|file| {
+                let name = file.file_name().into_string().unwrap();
+                (name, std::fs::read(file.path()).unwrap())
+            })
+            .collect();
+        let expected = expected.iter();
+        let expected = expected.map(|(name, _, bytes)| (name.to_string(), bytes.to_vec()));
+        assert_eq!(files, expected.collect());
+    };
+    assert_published(&FIRST);
+
+    put(publication::incomplete(
+        &downloads,
+        &SECOND,
+        &[],
+        &[(SECOND[1].0, 404)],
+    ));
+    // Neither a limit of zero nor a versioned layout takes such an export.
+    let refused = |job: sirius_asset_jobs::Job| {
+        assert_eq!(job.failure.as_deref(), Some("verification_failed"));
+        assert!(job.outcome.is_none());
+        assert_published(&FIRST);
+    };
+    refused(run().await);
+    write_storage("{type: publication}");
+    refused(run().await);
+
+    stable(1);
+    let second = run().await;
+    assert_eq!(second.status, Status::Completed, "{:?}", second.failure);
+    assert_eq!(second.progress.failed, 0);
+    let outcome = second.outcome.unwrap();
+    let verification = &outcome.verification;
+    assert_eq!(
+        (
+            verification.asset_files_verified,
+            verification.asset_files_missing
+        ),
+        (1, 1)
+    );
+    assert!(verification.full_catalog);
+    assert_eq!(outcome.export.unwrap().failed, 1);
+    assert_published(&[SECOND[0], FIRST[2]]);
+    let version = std::fs::read(published.join("jp/_sirius/version.json")).unwrap();
+    let version: sonic_rs::Value = sonic_rs::from_slice(&version).unwrap();
+    for (field, count) in [
+        ("failed_resources", 1),
+        ("carried_forward", 1),
+        ("pruned", 2),
+    ] {
+        assert_eq!(version[field].as_u64(), Some(count), "{field}");
+    }
+    let report = &version["verification"];
+    for list in ["failed_resources", "missing_resources"] {
+        assert_eq!(report[list], sonic_rs::json!([SECOND[1].0]));
     }
     workers.stop().await;
 }

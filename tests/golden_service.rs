@@ -361,6 +361,99 @@ fn a_file_the_cdn_refuses_fails_the_job_with_the_status() {
     assert!(job.contains(r#""phase":"download""#), "{job}");
 }
 
+/// The whole program with two versions of a bundle. As in the game, a new version has another hash in its
+/// name. The CDN has only the first one.
+#[cfg(target_os = "linux")]
+#[test]
+fn an_update_without_a_missing_file_completes_and_keeps_what_was_published() {
+    use golden_support::{
+        fixture,
+        upstream::{game_api, Cdn},
+    };
+    use sirius_asset_testkit::catalog::{encode, CRYPT_PROVIDER, UNITY_PROVIDER};
+    const DIRECTORY: &str = "/asset/5.0.0/iOS/0123456789abcdef0123456789abcdef";
+    let mut sandbox = Sandbox::new();
+    let cdn = Cdn::start(&mut sandbox);
+    // The catalog from now on, and the path of its version of the bundle.
+    let release = |digit: &str| {
+        let array = format!("bundles/array_{}.bundle", digit.repeat(32));
+        let id = |path: &str| format!("{{Fwk.Resource.RemoteAssetDir}}/{path}");
+        let files = [
+            (id(&array), CRYPT_PROVIDER),
+            (id("bundles/clip.bundle"), CRYPT_PROVIDER),
+            (id("bundles/texture.bundle"), CRYPT_PROVIDER),
+            (id("bundles/typed.bundle"), CRYPT_PROVIDER),
+            (id("plain/opaque.bundle"), UNITY_PROVIDER),
+        ];
+        let entries = files
+            .each_ref()
+            .map(|(id, provider)| (id.as_str(), *provider));
+        let (catalog, _) = encode(&entries, false);
+        cdn.answer(&format!("{DIRECTORY}/catalog_main.bin"), 200, catalog);
+        array
+    };
+    let first = std::fs::read(fixture("download/assets/bundles/array.bundle")).unwrap();
+    cdn.answer(&format!("{DIRECTORY}/{}", release("1")), 200, first);
+    let api = game_api(Region::Jp, &cdn.root(), 0);
+    let service = start_updates(&sandbox, &api, &cdn);
+    let version = "published/game/jp/_sirius/version.json";
+    let job = service.run_job("jp", "jp-full", "update");
+    assert_eq!(text(&job, "status"), "completed", "{job}");
+    let manifest = || {
+        let lines = sandbox.read("published/game/jp/_sirius/files.jsonl");
+        let mut lines: Vec<_> = lines.lines().map(str::to_owned).collect();
+        lines.sort();
+        lines
+    };
+    let everything = manifest();
+    assert_eq!(everything.len(), 5);
+    let whole = sandbox.read(version);
+    assert!(!whole.contains("missing"));
+
+    let config = sandbox.read("download.yaml");
+    let limited = |limit: usize| {
+        let settings = format!("assets:\n  max_missing_files: {limit}\n");
+        sandbox.write("download.yaml", config.replace("assets:\n", &settings));
+        std::fs::remove_dir_all(sandbox.path("cache")).unwrap();
+    };
+    // The storage document allows one failed resource.
+    limited(1);
+    let second = release("2");
+    cdn.answer(&format!("{DIRECTORY}/{second}"), 404, "");
+    let job = service.run_job("jp", "jp-full", "update");
+    assert_eq!(text(&job, "status"), "completed", "{job}");
+    for part in [
+        r#""asset_files_verified":4,"asset_files_missing":1,"#,
+        r#""planned_remote_files":5"#,
+        r#""files":4,"bytes":"#,
+        r#","failed":1}"#,
+    ] {
+        assert!(job.contains(part), "{part} {job}");
+    }
+    assert_eq!(manifest(), everything);
+    let partial = sandbox.read(version);
+    let missing = format!("\"missing_resources\": [\n      \"{second}\"\n    ]");
+    assert!(partial.contains(&missing), "{partial}");
+    assert!(partial.contains("\"carried_forward\": 1,"), "{partial}");
+
+    // With wrong credentials every file is refused, and what is published stays.
+    for name in ["clip", "texture", "typed"] {
+        cdn.answer(&format!("{DIRECTORY}/bundles/{name}.bundle"), 403, "");
+    }
+    cdn.answer(&format!("{DIRECTORY}/plain/opaque.bundle"), 403, "");
+    std::fs::remove_dir_all(sandbox.path("cache")).unwrap();
+    let job = service.run_job("jp", "jp-full", "update");
+    let reason = r#""failure":"upstream_http_status","http_status":403,"retry_of":null"#;
+    assert!(job.contains(reason), "{job}");
+    assert_eq!(sandbox.read(version), partial);
+
+    limited(2);
+    cdn.take_requests();
+    let job = service.run_job("jp", "jp-full", "update");
+    assert_eq!(text(&job, "failure"), "invalid_config", "{job}");
+    assert_eq!(cdn.take_requests().len(), 0);
+}
+
 /// The export and storage documents become invalid while the job downloads.
 #[cfg(target_os = "linux")]
 #[test]
