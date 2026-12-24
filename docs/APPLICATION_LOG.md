@@ -40,7 +40,7 @@ moves:
 | `sirius_asset_updater::readiness` | Retries of the version refresh and the snapshot |
 | `sirius_asset_updater::region` | Use of a deprecated region name |
 | `sirius_asset_updater::update` | Assets of a download: progress, cache hits and limits, failed requests |
-| `sirius_asset_updater::export` | Exports: progress, media retries and fallbacks |
+| `sirius_asset_updater::export` | Exports: progress, media retries and fallbacks, cues without a waveform or with unknown blocks |
 | `sirius_asset_updater::service` | Start of the service, dry runs, start, stages and end of jobs |
 
 Output is `{type: stderr}`, `{type: stdout}`, or a file as shown above. Stdout output is

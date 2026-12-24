@@ -31,6 +31,26 @@
   - The fields of a Font can be exported as JSON (`typetree_json`).
   - The advisories for zip (RUSTSEC-2026-0367, 0368, 0369, 0429 and 0545 to 0548) no longer apply. The
     updater was not affected.
+- cridecoder 0.3.9 decodes the CRI media.
+  - A cue that refers to a waveform directly (`ReferenceType` 1) now names it. In the stable layout such
+    a file moves from its index (`00003.wav`) to `<cue>.wav`. A waveform that other cues play too gets
+    one more name, which can become its first.
+  - If that waveform is streamed or missing, the cue is left out with one warning
+    (`cue_without_waveform`), and the rest of the ACB is exported as before. An ACB with an empty
+    `TrackTable` or `TrackEventTable` no longer fails.
+- Interactive music is described: each cue that plays blocks gets a `cue-NNNNN.sequence.json` (kind
+  `cue_sequence_json`, stable key `<cue>.sequence.json`) beside its waveforms, with the blocks and their
+  lengths, notes, layer volumes, transitions, jumps and loops. A structure that the updater does not know
+  gives a file with `"status": "unsupported"`, the reason and one warning. The waveforms are the same with
+  and without it. See `docs/EXPORT.md#cues-with-blocks`.
+- New export option `raw_bundles.include_dependencies`, off by default: raw bundles are copied together
+  with every downloadable bundle that they need, whatever `include` and `exclude` say about it.
+  `resources.jsonl` records for each copy whether it was selected or is a dependency, and `verify-export`
+  checks that. An export that lacks a dependency fails with `invalid_selection` and names it. See
+  `docs/EXPORT_OPTIONS.md#dependencies-of-raw-bundles`.
+  - Versions up to 1.2.9 refuse to verify or publish an export that used the option.
+  - The patterns of `raw_bundles` are compiled once per export and once per verification, no longer for
+    every bundle.
 - The release archives contain the binary of a build that comes after the tests, so features that
   only the tests need are no longer compiled into it.
 - The repository is now a Cargo workspace: the download, the export, the storage, the job service and
