@@ -1,8 +1,8 @@
 //! The `access_log` section of the service document.
 use super::{record::Layout, template::Template, trust::Trust};
 use serde::Deserialize;
-use sirius_asset_logging::{Format, Output, DEFAULT_QUEUE_CAPACITY};
-use std::io;
+use sirius_asset_logging::{Format, InvalidOutput, Output, DEFAULT_QUEUE_CAPACITY};
+use std::fmt;
 
 fn proxy_header() -> String {
     "x-forwarded-for".into()
@@ -30,29 +30,36 @@ impl Default for Config {
         }
     }
 }
+/// The access log cannot be used as it is configured. The text names neither the setting nor the file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct InvalidConfig;
+impl fmt::Display for InvalidConfig {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("invalid access log configuration")
+    }
+}
+impl std::error::Error for InvalidConfig {}
+impl From<InvalidOutput> for InvalidConfig {
+    fn from(_: InvalidOutput) -> Self {
+        Self
+    }
+}
 impl Config {
-    pub fn validate(&self) -> io::Result<()> {
+    pub fn validate(&self) -> Result<(), InvalidConfig> {
         self.trust()?;
         self.layout()?;
-        self.output
-            .validate(self.queue_capacity)
-            .map_err(|_| invalid())
+        self.output.validate(self.queue_capacity)?;
+        Ok(())
     }
-    pub(super) fn trust(&self) -> io::Result<Trust> {
+    pub(super) fn trust(&self) -> Result<Trust, InvalidConfig> {
         Trust::new(&self.trusted_proxies, &self.proxy_header)
     }
-    pub(super) fn layout(&self) -> io::Result<Layout> {
+    pub(super) fn layout(&self) -> Result<Layout, InvalidConfig> {
         match (&self.format, &self.template) {
             (Format::Template, Some(template)) => Template::parse(template).map(Layout::Template),
-            (Format::Template, None) | (_, Some(_)) => Err(invalid()),
+            (Format::Template, None) | (_, Some(_)) => Err(InvalidConfig),
             (Format::Json, None) => Ok(Layout::Json),
             (Format::Text, None) => Ok(Layout::Text),
         }
     }
-}
-pub(super) fn invalid() -> io::Error {
-    io::Error::new(
-        io::ErrorKind::InvalidInput,
-        "invalid access log configuration",
-    )
 }

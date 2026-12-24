@@ -1,9 +1,9 @@
 //! `format: template`: the line is a text of the operator with `${name}` for the fields of a record.
 use super::{
-    config::invalid,
     record::{or_dash, Record},
+    InvalidConfig,
 };
-use std::{io, time::Duration};
+use std::time::Duration;
 
 /// Original Haruki placeholders plus Sirius record fields. `path` is the matched route
 /// template, never the raw request path or query.
@@ -68,11 +68,11 @@ enum Part {
 }
 pub(super) struct Template(Vec<Part>);
 impl Template {
-    pub(super) fn parse(template: &str) -> io::Result<Self> {
+    pub(super) fn parse(template: &str) -> Result<Self, InvalidConfig> {
         // The original appended a newline unless the template already ended with one.
         let template = template.strip_suffix('\n').unwrap_or(template);
         if template.is_empty() || template.len() > 1024 || template.chars().any(line_breaking) {
-            return Err(invalid());
+            return Err(InvalidConfig);
         }
         let mut parts = vec![];
         let mut rest = template;
@@ -80,8 +80,8 @@ impl Template {
             if start > 0 {
                 parts.push(Part::Literal(rest[..start].into()));
             }
-            let (name, after) = rest[start + 2..].split_once('}').ok_or_else(invalid)?;
-            parts.push(Part::Value(Placeholder::parse(name).ok_or_else(invalid)?));
+            let (name, after) = rest[start + 2..].split_once('}').ok_or(InvalidConfig)?;
+            parts.push(Part::Value(Placeholder::parse(name).ok_or(InvalidConfig)?));
             rest = after;
         }
         if !rest.is_empty() {

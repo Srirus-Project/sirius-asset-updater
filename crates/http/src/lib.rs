@@ -8,4 +8,4 @@ mod tls;
 mod tests;
 
 pub use listener::serve;
-pub use tls::{LoadedTls, TlsConfig};
+pub use tls::{InvalidTls, LoadedTls, TlsConfig};

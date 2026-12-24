@@ -206,6 +206,24 @@ fn access_log_configuration_rejects_bad_trust_headers_and_unbounded_queues() {
 }
 
 #[test]
+fn a_refused_access_log_creates_no_file_and_does_not_say_why() {
+    let root = tempfile::tempdir().unwrap();
+    let changes: [fn(&mut crate::access_log::Config); 4] = [
+        |config| config.queue_capacity = 0,
+        |config| config.trusted_proxies = vec!["10.0.0.0/33".into()],
+        |config| config.proxy_header = "cookie".into(),
+        |config| config.template = Some("${status}".into()),
+    ];
+    for change in changes {
+        let mut config = access_log_config(root.path().join("access.log"));
+        change(&mut config);
+        let error = crate::access_log::AccessLog::new(config).err().unwrap();
+        assert_eq!(error.to_string(), "invalid access log configuration");
+        assert_eq!(root.path().read_dir().unwrap().count(), 0);
+    }
+}
+
+#[test]
 fn access_log_template_configuration_is_bounded_and_rejects_unknown_placeholders() {
     let load = |text: &str| {
         yaml_serde::from_str::<crate::access_log::Config>(text)

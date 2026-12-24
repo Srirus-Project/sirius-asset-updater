@@ -1,30 +1,30 @@
 //! The address a request came from: its peer, or what the trusted proxies in front of it report.
-use super::config::invalid;
+use super::InvalidConfig;
 use axum::http::{HeaderMap, HeaderName};
 use ipnet::IpNet;
-use std::{io, net::IpAddr};
+use std::net::IpAddr;
 
 pub(super) struct Trust {
     proxies: Vec<IpNet>,
     header: HeaderName,
 }
 impl Trust {
-    pub(super) fn new(proxies: &[String], header: &str) -> io::Result<Self> {
+    pub(super) fn new(proxies: &[String], header: &str) -> Result<Self, InvalidConfig> {
         if proxies.len() > 128 {
-            return Err(invalid());
+            return Err(InvalidConfig);
         }
-        let header = HeaderName::from_bytes(header.as_bytes()).map_err(|_| invalid())?;
+        let header = HeaderName::from_bytes(header.as_bytes()).map_err(|_| InvalidConfig)?;
         // These cannot be reinterpreted as source-address assertions.
         if matches!(
             header.as_str(),
             "authorization" | "proxy-authorization" | "cookie" | "host"
         ) {
-            return Err(invalid());
+            return Err(InvalidConfig);
         }
         let proxies = proxies
             .iter()
-            .map(|p| p.parse().map_err(|_| invalid()))
-            .collect::<io::Result<Vec<IpNet>>>()?;
+            .map(|p| p.parse().map_err(|_| InvalidConfig))
+            .collect::<Result<Vec<IpNet>, _>>()?;
         Ok(Self { proxies, header })
     }
     fn trusted(&self, ip: IpAddr) -> bool {
@@ -32,7 +32,6 @@ impl Trust {
     }
     pub(super) fn resolve(&self, peer: Option<IpAddr>, headers: &HeaderMap) -> Option<IpAddr> {
         let mut candidate = normalize(peer?);
-        let original = candidate;
         if !self.trusted(candidate) {
             return Some(candidate);
         }
@@ -63,11 +62,7 @@ impl Trust {
             }
             candidate = address;
         }
-        Some(if value.is_empty() {
-            original
-        } else {
-            candidate
-        })
+        Some(candidate)
     }
 }
 /// IPv4 addresses keep one form, whichever kind of socket accepted the connection.
