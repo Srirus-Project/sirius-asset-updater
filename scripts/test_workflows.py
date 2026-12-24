@@ -2,7 +2,12 @@
 """Rules for the files in .github that actionlint does not check. They are read as text, because Python has no YAML
 parser of its own and all of them use the same two-space layout."""
 from pathlib import Path
+import os
 import re
+import shutil
+import subprocess
+import tempfile
+import textwrap
 import tomllib
 import unittest
 
@@ -91,6 +96,26 @@ class Workflows(unittest.TestCase):
         self.assertNotIn("generate_release_notes", publish)
         self.assertIn("\n          prerelease: ${{ contains(github.ref_name, '-') }}\n", publish)
         self.assertIn("\n          make_latest: ${{ !contains(github.ref_name, '-') }}\n", publish)
+
+    def test_the_checksums_name_the_release_assets(self):
+        publish = jobs("release.yml")["publish"]
+        self.assertIn("\n          path: artifacts\n          merge-multiple: true\n", publish)
+        for asset in ["*.tar.gz", "*.zip", "SHA256SUMS-${{ github.ref_name }}.txt"]:
+            self.assertIn(f"\n            artifacts/{asset}\n", publish)
+        if not shutil.which("sha256sum"):
+            self.skipTest("no sha256sum")
+        script = re.search(r"- name: Generate checksums\n        run: \|\n((?: {10}.*\n)+)", publish)[1]
+        names = ["a-linux-x64.tar.gz", "a-macos-arm64.tar.gz", "a-windows-x64.zip"]
+        with tempfile.TemporaryDirectory() as root:
+            directory = Path(root, "artifacts")
+            directory.mkdir()
+            for name in names:
+                directory.joinpath(name).write_text(name)
+                directory.joinpath(name + ".sha256").write_text("not a release asset")
+            subprocess.run(["bash", "-e", "-c", textwrap.dedent(script)], cwd=root, check=True,
+                           env={**os.environ, "GITHUB_REF_NAME": "v1.2.3"}, stdout=subprocess.DEVNULL)
+            lines = directory.joinpath("SHA256SUMS-v1.2.3.txt").read_text().splitlines()
+        self.assertEqual([line.split(maxsplit=1)[1] for line in lines], names)
 
     def test_actions_are_pinned_and_checkouts_keep_no_token(self):
         for name, text in WORKFLOWS.items():

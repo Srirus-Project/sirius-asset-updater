@@ -248,6 +248,8 @@ Content that changes without a new option, in every layout:
 - Releases and images are published only after the new check `CI OK` has passed on the commit, and the
   published image is exactly the one that passed the smoke test, with the current Alpine packages. The
   GitHub release shows the changelog section of its version; tags with a hyphen are pre-releases.
+- The file `SHA256SUMS` of a release names the archives without a directory, so `sha256sum --check` works in the
+  directory with the downloaded archives.
 - The Docker image compiles its dependencies in a layer of their own, so a change of the sources does not
   compile them again. The content of the image is unchanged.
 - The documentation follows the crates. The stable layout has a document of its own, `docs/STABLE_LAYOUT.md`.

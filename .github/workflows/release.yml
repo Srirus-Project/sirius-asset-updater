@@ -111,18 +111,21 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts
+          merge-multiple: true
 
+      # The names in the list are those of the release assets, so that sha256sum --check works next to them.
       - name: Generate checksums
         run: |
           cd artifacts
-          find . -type f \( -name "*.tar.gz" -o -name "*.zip" \) -exec sha256sum {} \; > "SHA256SUMS-${{ github.ref_name }}.txt"
+          sha256sum -- *.tar.gz *.zip > "SHA256SUMS-$GITHUB_REF_NAME.txt"
+          sha256sum --check --strict "SHA256SUMS-$GITHUB_REF_NAME.txt"
 
       - name: Upload release assets
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
         with:
           files: |
-            artifacts/**/*.tar.gz
-            artifacts/**/*.zip
+            artifacts/*.tar.gz
+            artifacts/*.zip
             artifacts/SHA256SUMS-${{ github.ref_name }}.txt
           body_path: release-notes.md
           # A tag with a hyphen, such as v1.3.0-rc.1, never becomes the latest release.
