@@ -1,5 +1,9 @@
 use super::*;
-use crate::{plan::RawBundles, recorder::write_json, tests::exporter};
+use crate::{
+    plan::{Dependencies, RawBundles},
+    recorder::write_json,
+    tests::exporter,
+};
 use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::{provider::Provider, region::Region};
 use sirius_asset_files::digest::sha256;
@@ -13,7 +17,7 @@ fn choose(export: &Exporter, asset: &AssetReceipt) -> RawBundles {
     let download = std::slice::from_ref(asset);
     export
         .config
-        .selected(filter.as_ref(), download)
+        .selected(filter.as_ref(), download, &Dependencies::new())
         .unwrap()
         .raw
 }

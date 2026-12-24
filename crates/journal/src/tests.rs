@@ -1,7 +1,7 @@
 //! The bytes on disk. Summaries and journals of published versions stay readable, and the serialized options
 //! belong to the identity of decoded cache entries.
 use crate::{
-    raw_bundles,
+    raw_bundles::{self, Reason},
     report::{ObjectIdentity, OutputRecord, ResourceReport},
     summary::ExportSummary,
     verify::{prepare_partial, verify},
@@ -144,6 +144,13 @@ fn recorded_options_keep_the_identity_of_cached_entries() {
         json(&raw),
         r#"{"mode":"alongside","include":[],"exclude":[],"output_prefix":"raw"}"#
     );
+    let disabled: raw_bundles::Config = option("include_dependencies: false");
+    assert_eq!(json(&disabled), json(&raw));
+    let enabled: raw_bundles::Config = option("include_dependencies: true");
+    assert_eq!(
+        json(&enabled),
+        json(&raw).replace("}", r#","include_dependencies":true}"#)
+    );
 }
 
 #[test]
@@ -172,6 +179,7 @@ fn resource_records_keep_their_bytes() {
         skipped_objects: 1,
         outputs: vec![output("0_1.png", Some(object)), output("x/y", None)],
         errors: vec!["object 3 class 1: failed".into()],
+        raw_bundle: None,
     };
     assert_eq!(report.output_bytes(), 32);
     let line = concat!(
@@ -185,6 +193,22 @@ fn resource_records_keep_their_bytes() {
     assert_eq!(json(&report), line);
     let read: ResourceReport = sonic_rs::from_str(line).unwrap();
     assert_eq!(json(&read), line);
+    for (reason, text) in [
+        (Reason::Selected, "selected"),
+        (Reason::Dependency, "dependency"),
+    ] {
+        let copied = ResourceReport {
+            raw_bundle: Some(reason),
+            ..report.clone()
+        };
+        let expected = format!(
+            r#"{},"raw_bundle":"{text}"}}"#,
+            line.strip_suffix('}').unwrap()
+        );
+        assert_eq!(json(&copied), expected);
+        let read: ResourceReport = sonic_rs::from_str(&expected).unwrap();
+        assert_eq!(read.raw_bundle, Some(reason));
+    }
     let older = line.replace(r#""cache_hit":true,"#, "");
     assert!(
         !sonic_rs::from_str::<ResourceReport>(&older)

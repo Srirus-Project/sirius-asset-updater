@@ -1,6 +1,6 @@
 //! Names of cached entries: the scope, the resource and everything that the resource depends on.
 use super::{fingerprint, Cache};
-use crate::plan::Dependencies;
+use crate::plan::{Dependencies, RawBundles};
 use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::Error;
 use std::collections::BTreeMap;
@@ -13,6 +13,7 @@ impl Cache {
         &self,
         assets: &[AssetReceipt],
         dependencies: &Dependencies,
+        raw: &RawBundles,
     ) -> Result<Identities, Error> {
         let hashes: BTreeMap<_, _> = assets
             .iter()
@@ -25,7 +26,12 @@ impl Cache {
                 let hash = *hashes.get(path).ok_or(Error::Verification)?;
                 dependency_hashes.insert(path.clone(), hash.clone());
             }
-            let identity = self.identity(asset, &dependency_hashes)?;
+            let mut identity = self.identity(asset, &dependency_hashes)?;
+            // With such a reason other bundles decide whether this one is copied, so the scope and its own
+            // content do not tell what an entry has to contain.
+            if let Some(reason) = raw.reason(&asset.relative_path) {
+                identity = fingerprint(&(identity, reason))?;
+            }
             identities.insert(asset.relative_path.clone(), identity);
         }
         Ok(identities)

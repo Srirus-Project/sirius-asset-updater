@@ -1,7 +1,7 @@
 //! Exports that copied bundles and decoded nothing.
 use super::*;
 use crate::{
-    raw_bundles::{Config, KIND},
+    raw_bundles::{Config, Reason, KIND},
     report::{OutputRecord, ResourceReport},
 };
 use sirius_asset_core::pattern::testing::compilations;
@@ -91,5 +91,38 @@ async fn a_summary_with_unusable_settings_is_rejected() {
         let broken: Config = yaml_serde::from_str(yaml).unwrap();
         let result = verify(export(&broken, resources()).path(), Region::Jp).await;
         assert!(matches!(result, Err(Error::Verification)), "{yaml}");
+    }
+}
+
+#[tokio::test]
+async fn dependencies_are_verified_beside_selected_bundles_but_other_copies_are_not() {
+    let raw = Config {
+        include: vec!["^scene".into()],
+        include_dependencies: true,
+        ..Default::default()
+    };
+    let resources = |reason| {
+        let mut scene = copied(&raw, "scene.bundle");
+        scene.raw_bundle = Some(Reason::Selected);
+        let mut atlas = copied(&raw, "atlas.bundle");
+        atlas.raw_bundle = reason;
+        vec![scene, atlas]
+    };
+    let complete = export(&raw, resources(Some(Reason::Dependency)));
+    let report = verify(complete.path(), Region::Jp).await.unwrap();
+    assert_eq!(report.files_verified, 2);
+    for reason in [None, Some(Reason::Selected)] {
+        let unrelated = export(&raw, resources(reason));
+        let result = verify(unrelated.path(), Region::Jp).await;
+        assert!(matches!(result, Err(Error::Verification)), "{reason:?}");
+    }
+    // The same records do not fit settings that select by pattern only.
+    let patterns = Config {
+        include_dependencies: false,
+        ..raw.clone()
+    };
+    for reason in [None, Some(Reason::Dependency)] {
+        let root = export(&patterns, resources(reason));
+        assert!(verify(root.path(), Region::Jp).await.is_err());
     }
 }

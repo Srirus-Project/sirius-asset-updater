@@ -3,7 +3,8 @@ use super::Catalog;
 use crate::Content;
 use sirius_asset_core::{provider::Provider, Error};
 use sirius_asset_testkit::catalog::{
-    self, catalog_fixture, describe, encode, graph, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER,
+    self, catalog_fixture, describe, encode, graph, ASSET_PROVIDER, CRI_PROVIDER, CRYPT_PROVIDER,
+    UNITY_PROVIDER,
 };
 
 #[test]
@@ -112,8 +113,6 @@ fn golden_catalog_still_has_the_location_graph_stored_beside_it() {
     assert_eq!(sonic_rs::to_string(&catalog).unwrap(), stored);
 }
 
-const ASSET_PROVIDER: &str =
-    "UnityEngine.ResourceManagement.ResourceProviders.BundledAssetProvider";
 const DESCRIPTION: catalog::Content = catalog::Content {
     hash: [7; 16],
     crc: 0x0102_0304,

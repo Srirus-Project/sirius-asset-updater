@@ -53,12 +53,26 @@ pub enum Error {
     TargetOverlap(String),
     #[error("the stable storage target belongs to another region, or its _sirius/version.json is unreadable; docs/STORAGE.md describes the repair")]
     TargetRegion,
+    #[error("the raw bundle {bundle} needs {dependency}, which {}", absence(*.downloaded))]
+    MissingDependency {
+        bundle: String,
+        dependency: String,
+        /// Whether only the selection of the export leaves the dependency out.
+        downloaded: bool,
+    },
+}
+fn absence(downloaded: bool) -> &'static str {
+    if downloaded {
+        "this export does not select"
+    } else {
+        "was not downloaded"
+    }
 }
 impl Error {
     pub fn code(&self) -> &'static str {
         match self {
             Self::Storage => "storage_failed",
-            Self::Selection => "invalid_selection",
+            Self::Selection | Self::MissingDependency { .. } => "invalid_selection",
             Self::ReservedRegion => "reserved_region",
             Self::Export(_) => "export_failed",
             Self::Verification => "verification_failed",
@@ -125,6 +139,7 @@ mod tests {
             Error::PendingList => 22,
             Error::TargetOverlap(_) => 23,
             Error::TargetRegion => 24,
+            Error::MissingDependency { .. } => 25,
         }
     }
 
@@ -240,8 +255,17 @@ mod tests {
                 "storage_region_mismatch",
                 "the stable storage target belongs to another region, or its _sirius/version.json is unreadable; docs/STORAGE.md describes the repair",
             ),
+            (
+                Error::MissingDependency {
+                    bundle: "a.bundle".into(),
+                    dependency: "b.bundle".into(),
+                    downloaded: false,
+                },
+                "invalid_selection",
+                "the raw bundle a.bundle needs b.bundle, which was not downloaded",
+            ),
         ];
-        assert_eq!(table.len(), 25);
+        assert_eq!(table.len(), 26);
         for (index, (error, code, message)) in table.iter().enumerate() {
             assert_eq!(position(error), index);
             assert_eq!(error.code(), *code);
@@ -249,5 +273,14 @@ mod tests {
             let status = matches!(error, Error::Status(_)).then_some(503);
             assert_eq!(error.http_status(), status);
         }
+        let unselected = Error::MissingDependency {
+            bundle: "a.bundle".into(),
+            dependency: "b.bundle".into(),
+            downloaded: true,
+        };
+        assert_eq!(
+            unselected.to_string(),
+            "the raw bundle a.bundle needs b.bundle, which this export does not select"
+        );
     }
 }

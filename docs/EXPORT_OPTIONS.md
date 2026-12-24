@@ -451,6 +451,34 @@ reads back raw files alongside receipts. Raw-only always sets `full_export=false
 catalog resources are represented. `full_catalog` remains an independent scope declaration;
 retained raw bundles alone never satisfy full decoded acceptance.
 
+### Dependencies of raw bundles
+
+A client cannot load a bundle without the bundles that it needs. `include_dependencies: true` (default
+false) copies these too, directly and through each other, as the catalog names them:
+
+```yaml
+raw_bundles:
+  mode: only
+  include: ['^spot_assets_']
+  include_dependencies: true
+```
+
+- `include` and `exclude` choose the bundles to start with. They do not apply to dependencies.
+- Every dependency has to be part of the export. If the download [selection](SELECTION.md), `paths` or
+  `selection.providers` leaves one out, the export fails before its first resource with the code
+  `invalid_selection`, and its message names this bundle and the one that needs it.
+- Bundles inside of the application itself are not on the CDN and never part of a download, so nothing is
+  said about them. In the investigated catalogs these are some shaders and fonts and
+  `shared_monoscripts.bundle`, which most assets need. Standalone CRI resources are not copied either.
+- `resources.jsonl` records for each copy whether the patterns select it (`"raw_bundle":"selected"`) or
+  another bundle needs it (`"dependency"`). Offline verification accepts a copy that the patterns do not
+  select only as a dependency; it does not read the catalog, so it cannot repeat the search.
+- The reason belongs to the decoded-cache identity, because a change in other bundles can add or remove
+  the copy of an unchanged one.
+
+Without the option, records, summaries and cache entries are the same as before it existed. Versions up
+to 1.2.9 do not know it and refuse to verify or publish an export that used it.
+
 ## CRI container decoding policy
 
 ACB/USM inputs can be retained as containers instead of decoded:

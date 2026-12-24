@@ -234,7 +234,7 @@ versions of the [`target`](#target-versions).
 | `transport_failed` | The Game API, the CDN or the storage did not answer properly within the configured attempts and timeouts |
 | `size_limit` | A response or a file is larger than allowed |
 | `invalid_catalog` | The catalog is damaged or has an unsupported format |
-| `invalid_selection` | A selection of the download or export names an unknown key or matches nothing |
+| `invalid_selection` | A selection of the download or export names an unknown key, matches nothing or leaves out a bundle that a [raw bundle](EXPORT_OPTIONS.md#raw-unity-bundles) needs. The `export` command names the bundle |
 | `unsupported_provider` | The catalog names a kind of resource that the program does not know |
 | `invalid_asset_path` | The catalog names a path that is not allowed |
 | `invalid_bundle` | A bundle is damaged or the decryption settings are wrong |

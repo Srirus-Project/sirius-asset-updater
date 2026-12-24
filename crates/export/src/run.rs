@@ -104,14 +104,16 @@ impl Exporter {
             key,
         )?;
         let update = receipt.update.take().ok_or(Error::Verification)?;
+        let Selected { assets, raw } =
+            self.config
+                .selected(raw.as_ref(), &update.assets, &dependencies)?;
         let identities = match &cache {
-            Some(cache) => cache.identities(&update.assets, &dependencies)?,
+            Some(cache) => cache.identities(&update.assets, &dependencies, &raw)?,
             None => Identities::new(),
         };
+        self.raw = raw;
         let whole_catalog =
             catalog.select(&update.selection)?.locations.len() == catalog.locations.len();
-        let Selected { assets, raw } = self.config.selected(raw.as_ref(), &update.assets)?;
-        self.raw = raw;
         let summary = self
             .config
             .summary(&receipt, assets.len(), plan.assets.len(), whole_catalog);

@@ -33,6 +33,9 @@ pub struct Config {
     pub include: Vec<String>,
     pub exclude: Vec<String>,
     pub output_prefix: String,
+    /// Also copy every downloadable bundle that a selected one needs, whatever the patterns say about it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub include_dependencies: bool,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -41,6 +44,7 @@ impl Default for Config {
             include: vec![],
             exclude: vec![],
             output_prefix: "raw".into(),
+            include_dependencies: false,
         }
     }
 }
@@ -59,6 +63,17 @@ impl Config {
         }
         Ok(format!("{}/{}", self.output_prefix, path))
     }
+}
+
+/// Why an export copies a bundle. Its record says so if the export includes dependencies, because the
+/// patterns do not explain all copies then.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Reason {
+    /// The patterns select it.
+    Selected,
+    /// They do not, but another copied bundle needs it.
+    Dependency,
 }
 
 /// A checked [`Config`] with its patterns compiled. An export and a verification each make it once, before
@@ -89,6 +104,10 @@ impl Filter {
     pub fn config(&self) -> &Config {
         &self.config
     }
+    /// What the record of a bundle says that is copied for this `reason`.
+    pub fn recorded(&self, reason: Reason) -> Option<Reason> {
+        self.config.include_dependencies.then_some(reason)
+    }
     pub fn matches(&self, provider: Provider, path: &str) -> bool {
         provider != Provider::Cri && self.matches_path(path)
     }
@@ -100,7 +119,7 @@ impl Filter {
 }
 
 /// Checks a successful resource of an export with the settings `raw`: without decoding there is one copy and
-/// no object.
+/// no object, and the reason of a copy is recorded exactly if the export includes dependencies.
 pub(crate) fn check_resource(raw: Option<&Filter>, resource: &ResourceReport) -> Result<(), Error> {
     if raw.is_some_and(|raw| raw.config.only())
         && (resource.outputs.len() != 1
@@ -110,10 +129,15 @@ pub(crate) fn check_resource(raw: Option<&Filter>, resource: &ResourceReport) ->
     {
         return Err(Error::Verification);
     }
+    let reasons = raw.is_some_and(|raw| raw.config.include_dependencies);
+    let copied = resource.outputs.iter().any(|output| output.kind == KIND);
+    if resource.raw_bundle.is_some() != (reasons && copied) {
+        return Err(Error::Verification);
+    }
     Ok(())
 }
-/// Checks one output of such a resource: a copy is a selected source under its own path and with its own
-/// digest, and without decoding there is nothing else.
+/// Checks one output of such a resource: a copy is a selected source or a recorded dependency under its own
+/// path and with its own digest, and without decoding there is nothing else.
 pub(crate) fn check_output(
     raw: Option<&Filter>,
     resource: &ResourceReport,
@@ -127,7 +151,8 @@ pub(crate) fn check_output(
         };
     }
     let raw = raw.ok_or(Error::Verification)?;
-    if !raw.matches_path(&resource.source)
+    let selected = resource.raw_bundle != Some(Reason::Dependency);
+    if raw.matches_path(&resource.source) != selected
         || output.path != raw.config.output_path(&resource.source)?
         || output.sha256 != resource.source_sha256
         || output.object.is_some()
@@ -260,5 +285,41 @@ mod tests {
         for other in &others {
             assert!(check_output(Some(&filter), &report, other).is_err());
         }
+    }
+
+    #[test]
+    fn the_reason_of_a_copy_is_recorded_and_agrees_with_the_patterns() {
+        let config = |include_dependencies| Config {
+            exclude: vec!["shared".into()],
+            include_dependencies,
+            ..Default::default()
+        };
+        let [without, with] = [false, true].map(|d| Filter::new(&config(d)).unwrap());
+        assert_eq!(without.recorded(Reason::Dependency), None);
+        assert_eq!(with.recorded(Reason::Selected), Some(Reason::Selected));
+        let accepts = |filter: &Filter, source: &str, reason: Option<Reason>| {
+            let mut report = copied(filter.config(), source);
+            report.raw_bundle = reason;
+            check_resource(Some(filter), &report)
+                .and_then(|()| check_output(Some(filter), &report, &report.outputs[0]))
+                .is_ok()
+        };
+        let reasons = [None, Some(Reason::Selected), Some(Reason::Dependency)];
+        for (filter, source, accepted) in [
+            (&without, "a.bundle", [true, false, false]),
+            (&without, "shared.bundle", [false, false, false]),
+            (&with, "a.bundle", [false, true, false]),
+            (&with, "shared.bundle", [false, false, true]),
+        ] {
+            let found = reasons.map(|reason| accepts(filter, source, reason));
+            assert_eq!(found, accepted, "{source}");
+        }
+        // Without a copy there is nothing to explain.
+        let mut decoded = copied(with.config(), "shared.bundle");
+        decoded.outputs[0].kind = "image_png".into();
+        check_resource(Some(&with), &decoded).unwrap();
+        decoded.raw_bundle = Some(Reason::Dependency);
+        assert!(check_resource(Some(&with), &decoded).is_err());
+        assert!(check_resource(None, &decoded).is_err());
     }
 }

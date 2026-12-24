@@ -45,11 +45,13 @@ pub(crate) struct Selected<'a> {
 }
 
 impl ExportConfig {
-    /// The `downloaded` resources that this configuration selects. `raw` has its compiled patterns.
+    /// The `downloaded` resources that this configuration selects. `raw` has its compiled patterns, and
+    /// `dependencies` may name bundles that were not downloaded.
     pub(crate) fn selected<'a>(
         &self,
         raw: Option<&Filter>,
         downloaded: &'a [AssetReceipt],
+        dependencies: &Dependencies,
     ) -> Result<Selected<'a>, Error> {
         let mut assets: Vec<_> = downloaded
             .iter()
@@ -63,7 +65,7 @@ impl ExportConfig {
             }
         }
         let raw = match raw {
-            Some(filter) => RawBundles::choose(filter, &assets),
+            Some(filter) => RawBundles::choose(filter, &assets, downloaded, dependencies)?,
             None => RawBundles::default(),
         };
         if self.raw_only() {

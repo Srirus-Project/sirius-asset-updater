@@ -2,7 +2,7 @@
 //! files and the receipt of a real download.
 use crate::{
     bundle,
-    catalog::{encode, graph, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
+    catalog::{encode_graph, graph, ASSET_PROVIDER, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
     sha256,
     snapshot::{Snapshot, GLOBAL_BUNDLES, JP_BUNDLES},
 };
@@ -30,6 +30,16 @@ pub fn complete(output: &Path, resources: &[Resource]) -> PathBuf {
     download(output, &Snapshot::jp(CDN_ROOT), resources, false)
 }
 
+/// The same with a prefab `Assets/<n>.prefab` for every list of positions: it is in the first of these
+/// resources and needs the others.
+pub fn complete_with_prefabs(
+    output: &Path,
+    resources: &[Resource],
+    prefabs: &[&[usize]],
+) -> PathBuf {
+    write(output, &Snapshot::jp(CDN_ROOT), resources, prefabs, false)
+}
+
 /// The same for a region with the Global layout. Bundles of the crypt provider arrived encrypted,
 /// see [`bundle::encrypt`].
 pub fn complete_global(output: &Path, region: &str, resources: &[Resource]) -> PathBuf {
@@ -43,16 +53,29 @@ pub fn download(
     resources: &[Resource],
     encrypted: bool,
 ) -> PathBuf {
-    let ids: Vec<_> = resources
+    write(output, snapshot, resources, &[], encrypted)
+}
+
+fn write(
+    output: &Path,
+    snapshot: &Snapshot,
+    resources: &[Resource],
+    prefabs: &[&[usize]],
+    encrypted: bool,
+) -> PathBuf {
+    let files = resources
         .iter()
-        .map(|(path, ..)| internal_id(snapshot, path))
-        .collect();
+        .map(|(path, ..)| internal_id(snapshot, path));
+    let names = (0..prefabs.len()).map(|number| format!("Assets/{number}.prefab"));
+    let ids: Vec<_> = files.chain(names).collect();
+    let providers = resources.iter().map(|(_, provider, _)| *provider);
     let entries: Vec<_> = ids
         .iter()
-        .zip(resources)
-        .map(|(id, (_, provider, _))| (id.as_str(), *provider))
+        .map(String::as_str)
+        .zip(providers.chain(std::iter::repeat(ASSET_PROVIDER)))
         .collect();
-    let (catalog, locations) = encode(&entries, false);
+    let dependencies: Vec<_> = (resources.len()..).zip(prefabs.iter().copied()).collect();
+    let (catalog, locations) = encode_graph(&entries, &dependencies);
     let directory = create(output, snapshot);
     std::fs::write(directory.join("catalog_main.bin"), &catalog).unwrap();
     std::fs::write(directory.join("locations.json"), graph(&locations)).unwrap();
@@ -86,7 +109,7 @@ pub fn download(
         total_bytes: assets.iter().map(|asset| asset.bytes).sum(),
         assets,
         embedded_locations: 0,
-        logical_locations: 0,
+        logical_locations: prefabs.len(),
     };
     write_receipt(&directory, snapshot, &catalog, Some(update));
     directory

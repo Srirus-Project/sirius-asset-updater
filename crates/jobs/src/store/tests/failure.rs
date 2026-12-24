@@ -33,10 +33,15 @@ fn errors() -> Vec<Error> {
         Error::RemoteConfig => Some(Error::PendingList),
         Error::PendingList => Some(Error::TargetOverlap("storage text".into())),
         Error::TargetOverlap(_) => Some(Error::TargetRegion),
-        Error::TargetRegion => None,
+        Error::TargetRegion => Some(Error::MissingDependency {
+            bundle: "raw.bundle".into(),
+            dependency: "needed.bundle".into(),
+            downloaded: false,
+        }),
+        Error::MissingDependency { .. } => None,
     };
     let errors: Vec<_> = std::iter::successors(Some(Error::Storage), next).collect();
-    assert_eq!(errors.len(), 25);
+    assert_eq!(errors.len(), 26);
     errors
 }
 /// A new job that fails for this reason.
@@ -63,7 +68,9 @@ fn every_error_is_recorded_with_its_code_and_upstream_status() {
     drop(store);
     let text = fs::read_to_string(directory.path().join("jobs.json")).unwrap();
     // Only the code is kept of an error with text, and only one error has a status.
-    assert!(!text.contains("decoder text") && !text.contains("storage text"));
+    for text_of_error in ["decoder text", "storage text", ".bundle"] {
+        assert!(!text.contains(text_of_error), "{text}");
+    }
     let refused = r#""failure":"upstream_http_status","http_status":404,"retry_of":null"#;
     assert!(text.contains(refused), "{text}");
     assert_eq!(text.matches("http_status\":").count(), 1);

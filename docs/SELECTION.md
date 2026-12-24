@@ -19,6 +19,10 @@ assets:
 - `include`/`exclude` are regular expressions over each root location's primary key or internal
   ID. Exclusions win when selecting roots. The full dependency closure is then added, including
   a dependency which also matches an exclusion: exclusion must not break a selected root.
+  The closure is the one of the selected assets. A bundle can hold more assets than these, and what only
+  the others need is not downloaded. An export that copies [raw bundles with their
+  dependencies](EXPORT_OPTIONS.md#dependencies-of-raw-bundles) looks at whole bundles, so it can need
+  files that a partial download does not contain; it names the first one and stops.
 - `priority` is an ordered list of regexes over final remote relative paths. First matching
   expression wins; unmatched files come last, with lexicographic order within each priority.
 - Each of these three lists takes up to 128 patterns of up to 2048 bytes. A pattern that needs more than

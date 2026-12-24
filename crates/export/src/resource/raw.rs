@@ -41,6 +41,7 @@ impl Exporter {
             sha256: copied.sha256,
             object: None,
         });
+        report.raw_bundle = self.raw.reason(&asset.relative_path);
         Ok(())
     }
 }

@@ -1,5 +1,9 @@
 use super::{store::Entry, *};
-use crate::{tests::config, ExportConfig, ExportRuntime, Exporter};
+use crate::{
+    plan::{Dependencies, RawBundles},
+    tests::config,
+    ExportConfig, ExportRuntime, Exporter,
+};
 use sirius_asset_catalog::{AssetReceipt, Snapshot};
 use sirius_asset_core::{provider::Provider, region::Region};
 use sirius_asset_files::lru::tree_size;
@@ -536,7 +540,9 @@ fn an_identity_is_the_digest_of_the_scope_the_resource_and_its_dependencies() {
         ("scene.bundle".into(), ["atlas.bundle".into()].into()),
         ("atlas.bundle".into(), [].into()),
     ]);
-    let identities = cache.identities(&assets, &dependencies).unwrap();
+    let identities = cache
+        .identities(&assets, &dependencies, &RawBundles::default())
+        .unwrap();
     for (path, text) in [
         (
             "scene.bundle",
@@ -551,7 +557,49 @@ fn an_identity_is_the_digest_of_the_scope_the_resource_and_its_dependencies() {
     // A dependency without a digest would make the entry valid for any content of it.
     dependencies.insert("voice.acb".into(), ["missing.bundle".into()].into());
     assert!(matches!(
-        cache.identities(&assets, &dependencies),
+        cache.identities(&assets, &dependencies, &RawBundles::default()),
         Err(Error::Verification)
     ));
+}
+
+/// Whether a dependency is copied depends on other bundles, so nothing else of its identity shows it.
+#[test]
+fn an_identity_includes_the_recorded_reason_of_a_raw_bundle() {
+    let temp = tempfile::tempdir().unwrap();
+    let (cache, ..) = fixture(temp.path());
+    let asset = |path: &str| AssetReceipt {
+        relative_path: path.into(),
+        provider: Provider::UnityBundle,
+        bytes: 1,
+        downloaded_sha256: "download".into(),
+        stored_sha256: "stored".into(),
+        decrypted: false,
+    };
+    let assets = [asset("atlas.bundle"), asset("scene.bundle")];
+    let needed: Dependencies = [("scene.bundle".into(), ["atlas.bundle".into()].into())].into();
+    let mut config = config(temp.path());
+    let mut raw = |options: &str, dependencies: &Dependencies| {
+        config.raw_bundles = Some(yaml_serde::from_str(options).unwrap());
+        let filter = config.checked().unwrap();
+        let selected = config.selected(filter.as_ref(), &assets, dependencies);
+        selected.unwrap().raw
+    };
+    let identities = |raw: &RawBundles| cache.identities(&assets, &needed, raw).unwrap();
+    let plain = identities(&RawBundles::default());
+    assert_eq!(identities(&raw("include: [scene]", &needed)), plain);
+    let options = "{include: [scene], include_dependencies: true}";
+    let apart = identities(&raw(options, &Dependencies::new()));
+    let joined = identities(&raw(options, &needed));
+    let marked = |path: &str, reason: &str| {
+        let text = format!(r#"["{}","{reason}"]"#, plain[path]);
+        sha256(text.as_bytes())
+    };
+    assert_eq!(apart["atlas.bundle"], plain["atlas.bundle"]);
+    assert_eq!(joined["atlas.bundle"], marked("atlas.bundle", "dependency"));
+    for identities in [&apart, &joined] {
+        assert_eq!(
+            identities["scene.bundle"],
+            marked("scene.bundle", "selected")
+        );
+    }
 }

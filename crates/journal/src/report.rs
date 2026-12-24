@@ -1,4 +1,5 @@
 //! Records of `resources.jsonl`: one report per resource and one record per output file.
+use crate::raw_bundles::Reason;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -30,6 +31,9 @@ pub struct ResourceReport {
     pub skipped_objects: usize,
     pub outputs: Vec<OutputRecord>,
     pub errors: Vec<String>,
+    /// Why the export copied this bundle, if its settings include dependencies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub raw_bundle: Option<Reason>,
 }
 impl ResourceReport {
     pub fn output_bytes(&self) -> u64 {

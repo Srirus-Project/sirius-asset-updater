@@ -7,6 +7,9 @@ pub const CRYPT_PROVIDER: &str = "Fwk.Crypt.AssetBundleCryptProvider";
 pub const UNITY_PROVIDER: &str =
     "UnityEngine.ResourceManagement.ResourceProviders.AssetBundleProvider";
 pub const CRI_PROVIDER: &str = "CriWare.Assets.CriResourceProvider";
+/// Of assets inside of bundles. The first dependency of such a row is the bundle that holds the asset.
+pub const ASSET_PROVIDER: &str =
+    "UnityEngine.ResourceManagement.ResourceProviders.BundledAssetProvider";
 /// The class of the object with the hash, the CRC and the size of a file.
 pub const REQUEST_OPTIONS: &str =
     "UnityEngine.ResourceManagement.ResourceProviders.AssetBundleRequestOptions";
@@ -58,6 +61,16 @@ impl Content {
 /// Encodes (internal id, provider) entries under one unnamed key. With `dependency` the first
 /// location depends on the second.
 pub fn encode(entries: &[(&str, &str)], dependency: bool) -> (Vec<u8>, Vec<Location>) {
+    let second: (usize, &[usize]) = (0, &[1]);
+    let used = usize::from(dependency && entries.len() > 1);
+    encode_graph(entries, &[second][..used])
+}
+
+/// Encodes such entries with (entry, entries that it depends on) pairs of positions.
+pub fn encode_graph(
+    entries: &[(&str, &str)],
+    dependencies: &[(usize, &[usize])],
+) -> (Vec<u8>, Vec<Location>) {
     let mut bytes = vec![0x42, 0x89, 0xe3, 0x0d, 2, 0, 0, 0, 0, 0, 0, 0];
     let mut locations = Vec::new();
     for (internal, provider) in entries {
@@ -75,12 +88,13 @@ pub fn encode(entries: &[(&str, &str)], dependency: bool) -> (Vec<u8>, Vec<Locat
             bytes.extend_from_slice(&value.to_le_bytes());
         }
     }
-    if dependency && locations.len() > 1 {
-        let target = locations[1].id;
-        locations[0].dependencies.push(target);
-        let array = block(&mut bytes, &target.to_le_bytes());
-        let offset = locations[0].id as usize + 12;
+    for (entry, targets) in dependencies {
+        let targets: Vec<u32> = targets.iter().map(|target| locations[*target].id).collect();
+        let list: Vec<u8> = targets.iter().flat_map(|id| id.to_le_bytes()).collect();
+        let array = block(&mut bytes, &list);
+        let offset = locations[*entry].id as usize + 12;
         bytes[offset..offset + 4].copy_from_slice(&array.to_le_bytes());
+        locations[*entry].dependencies = targets;
     }
     let all: Vec<u8> = locations
         .iter()
