@@ -12,7 +12,7 @@ use sirius_asset_journal::{
         media_backend::Backend, read_kinds, AudioFormats, CriExport, ImageFormats, Selection,
         VideoExport,
     },
-    raw_bundles,
+    raw_bundles::{self, Filter},
 };
 use sirius_asset_media::Strategy;
 use std::path::PathBuf;
@@ -118,6 +118,10 @@ impl ExportConfig {
         }
     }
     pub fn validate(&self) -> Result<(), Error> {
+        self.checked().map(drop)
+    }
+    /// Checks everything. The patterns for raw bundles are compiled for that and returned for the run.
+    pub(crate) fn checked(&self) -> Result<Option<Filter>, Error> {
         if let Some(log) = &self.logging {
             log.validate().map_err(|_| Error::Config)?;
         }
@@ -131,9 +135,7 @@ impl ExportConfig {
         self.strategy().validate()?;
         self.media_retry.validate()?;
         self.image.validate()?;
-        if let Some(raw) = &self.raw_bundles {
-            raw.validate()?;
-        }
+        let raw = self.raw_bundles.as_ref().map(Filter::new).transpose()?;
         if self.cache_directory.is_some() && !self.retain_outputs
             || self
                 .cache_directory
@@ -154,7 +156,7 @@ impl ExportConfig {
         {
             return Err(Error::Config);
         }
-        Ok(())
+        Ok(raw)
     }
     pub(crate) fn strategy(&self) -> Strategy {
         match self.media_backend {

@@ -89,7 +89,7 @@ async fn prepare_with_progress(
     let journal = journal::check(
         directory,
         &journal_path,
-        &summary.declared,
+        &summary,
         max_failed,
         &mut inventory,
         progress.as_ref(),

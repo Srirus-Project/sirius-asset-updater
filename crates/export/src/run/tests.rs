@@ -1,6 +1,6 @@
 //! Raw bundle export from a verified download.
 use super::*;
-use sirius_asset_core::region::Region;
+use sirius_asset_core::{pattern::testing::compilations, region::Region};
 use sirius_asset_testkit::{
     catalog::{CRI_PROVIDER, UNITY_PROVIDER},
     publication,
@@ -56,4 +56,29 @@ async fn raw_bundles_run_from_verified_download_with_filtered_scope_and_incremen
     );
     let export: ExportConfig = yaml_serde::from_str(&yaml).unwrap();
     assert!(matches!(run(export).await, Err(Error::Selection)));
+}
+
+#[tokio::test]
+async fn patterns_are_compiled_once_however_many_bundles_there_are() {
+    for count in [1, 30] {
+        let root = tempfile::tempdir().unwrap();
+        let names: Vec<_> = (0..count)
+            .map(|i| format!("run-{count}/{i}.bundle"))
+            .collect();
+        let resources: Vec<publication::Resource> = names
+            .iter()
+            .map(|name| (name.as_str(), UNITY_PROVIDER, b"UnityFS\0opaque".as_slice()))
+            .collect();
+        let input = publication::complete(&root.path().join("downloads"), &resources);
+        let patterns = [format!("^run-{count}/"), format!("^run-{count}/debug")];
+        let yaml = format!(
+            "input: {input:?}\noutput: {:?}\nraw_bundles: {{mode: only, include: ['{}'], exclude: ['{}']}}\n",
+            root.path().join("export"),
+            patterns[0],
+            patterns[1]
+        );
+        let summary = run(yaml_serde::from_str(&yaml).unwrap()).await.unwrap();
+        assert_eq!(summary.output_files, count);
+        assert_eq!(patterns.map(|pattern| compilations(&pattern)), [1, 1]);
+    }
 }

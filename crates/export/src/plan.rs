@@ -1,8 +1,12 @@
 //! Which resources a run exports, which bundles each of them needs, and what the summary says about it.
+mod raw_bundles;
+
+pub(crate) use raw_bundles::RawBundles;
+
 use crate::ExportConfig;
 use sirius_asset_catalog::{AssetReceipt, Catalog, Plan, Receipt};
 use sirius_asset_core::{provider::Provider, Error};
-use sirius_asset_journal::summary::ExportSummary;
+use sirius_asset_journal::{raw_bundles::Filter, summary::ExportSummary};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The other bundles that a bundle refers to, by its own path.
@@ -32,13 +36,25 @@ pub(crate) fn dependencies(catalog: &Catalog, plan: &Plan) -> Dependencies {
     dependencies
 }
 
+/// What a run exports of a download.
+pub(crate) struct Selected<'a> {
+    /// In the order of the receipt.
+    pub(crate) assets: Vec<&'a AssetReceipt>,
+    /// Those of them that are copied unchanged, alone or beside the decoded files.
+    pub(crate) raw: RawBundles,
+}
+
 impl ExportConfig {
-    /// The downloaded resources that this configuration selects, in the order of the receipt.
-    pub(crate) fn selected(
+    /// The `downloaded` resources that this configuration selects. `raw` has its compiled patterns.
+    pub(crate) fn selected<'a>(
         &self,
-        mut assets: Vec<AssetReceipt>,
-    ) -> Result<Vec<AssetReceipt>, Error> {
-        assets.retain(|a| self.selection.provider(a.provider));
+        raw: Option<&Filter>,
+        downloaded: &'a [AssetReceipt],
+    ) -> Result<Selected<'a>, Error> {
+        let mut assets: Vec<_> = downloaded
+            .iter()
+            .filter(|a| self.selection.provider(a.provider))
+            .collect();
         if !self.paths.is_empty() {
             let selected: BTreeSet<_> = self.paths.iter().collect();
             assets.retain(|a| selected.contains(&a.relative_path));
@@ -46,13 +62,17 @@ impl ExportConfig {
                 return Err(Error::AssetPath);
             }
         }
-        if let Some(raw) = self.raw_bundles.as_ref().filter(|raw| raw.only()) {
-            assets.retain(|a| raw.matches(a.provider, &a.relative_path));
+        let raw = match raw {
+            Some(filter) => RawBundles::choose(filter, &assets),
+            None => RawBundles::default(),
+        };
+        if self.raw_only() {
+            assets.retain(|a| raw.contains(&a.relative_path));
         }
         if assets.is_empty() {
             return Err(Error::Selection);
         }
-        Ok(assets)
+        Ok(Selected { assets, raw })
     }
     /// The summary of a run that has not exported anything yet. `whole_catalog` tells whether the
     /// download left nothing out.

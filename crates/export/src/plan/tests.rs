@@ -47,25 +47,24 @@ fn a_bundle_needs_the_other_bundles_of_its_assets_but_no_audio() {
 
 #[test]
 fn configured_paths_must_all_exist_and_something_has_to_remain() {
-    let assets = || {
-        [
-            ("b.bundle", Provider::UnityBundle),
-            ("a.bundle", Provider::EncryptedBundle),
-            ("a.acb", Provider::Cri),
-        ]
-        .map(|(path, provider)| AssetReceipt {
-            relative_path: path.into(),
-            provider,
-            bytes: 1,
-            downloaded_sha256: "a".repeat(64),
-            stored_sha256: "a".repeat(64),
-            decrypted: false,
-        })
-        .into()
-    };
+    let assets: Vec<_> = [
+        ("b.bundle", Provider::UnityBundle),
+        ("a.bundle", Provider::EncryptedBundle),
+        ("a.acb", Provider::Cri),
+    ]
+    .map(|(path, provider)| AssetReceipt {
+        relative_path: path.into(),
+        provider,
+        bytes: 1,
+        downloaded_sha256: "a".repeat(64),
+        stored_sha256: "a".repeat(64),
+        decrypted: false,
+    })
+    .into();
     let selected = |config: &ExportConfig| {
-        let assets = config.selected(assets())?;
-        Ok::<Vec<String>, Error>(assets.into_iter().map(|a| a.relative_path).collect())
+        let selected = config.selected(config.checked()?.as_ref(), &assets)?;
+        let paths = selected.assets.iter().map(|a| a.relative_path.clone());
+        Ok::<Vec<String>, Error>(paths.collect())
     };
     let mut config = config(Path::new("unused"));
     assert_eq!(

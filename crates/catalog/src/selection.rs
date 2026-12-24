@@ -28,6 +28,11 @@ pub struct Selection {
     #[serde(default)]
     pub priority: Vec<String>,
 }
+/// The pattern lists of a selection, compiled once for all locations.
+struct Filters {
+    include: Patterns,
+    exclude: Patterns,
+}
 impl Selection {
     pub fn prioritize(&self, plan: &mut Plan) -> Result<(), Error> {
         let priority = Patterns::compile(&self.priority, &PATTERNS)?;
@@ -36,6 +41,10 @@ impl Selection {
         Ok(())
     }
     pub fn validate(&self) -> Result<(), Error> {
+        self.filters().map(drop)
+    }
+    /// Checks the whole selection.
+    fn filters(&self) -> Result<Filters, Error> {
         if self.keys.len() > 256
             || self
                 .keys
@@ -44,15 +53,17 @@ impl Selection {
         {
             return Err(Error::Config);
         }
-        Patterns::compile(&self.include, &PATTERNS)?;
-        Patterns::compile(&self.exclude, &PATTERNS)?;
+        let filters = Filters {
+            include: Patterns::compile(&self.include, &PATTERNS)?,
+            exclude: Patterns::compile(&self.exclude, &PATTERNS)?,
+        };
         Patterns::compile(&self.priority, &PATTERNS)?;
-        Ok(())
+        Ok(filters)
     }
 }
 impl Catalog {
     pub fn select(&self, selection: &Selection) -> Result<Self, Error> {
-        selection.validate()?;
+        let Filters { include, exclude } = selection.filters()?;
         let by_id: BTreeMap<_, _> = self.locations.iter().map(|l| (l.id, l)).collect();
         let mut roots = Vec::new();
         if selection.keys.is_empty() {
@@ -66,8 +77,6 @@ impl Catalog {
                 roots.extend(ids.iter().copied());
             }
         }
-        let include = Patterns::compile(&selection.include, &PATTERNS)?;
-        let exclude = Patterns::compile(&selection.exclude, &PATTERNS)?;
         let mut pending = Vec::new();
         for id in roots {
             let l = by_id.get(&id).ok_or(Error::Catalog)?;

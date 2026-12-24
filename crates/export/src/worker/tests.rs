@@ -79,6 +79,7 @@ fn resources_are_recorded_in_the_order_in_which_they_finish_and_run_side_by_side
         asset("slow.acb", Provider::Cri, &acb),
         asset("broken.bundle", Provider::UnityBundle, b"no bundle"),
     ];
+    let assets: Vec<_> = assets.iter().collect();
     config.concurrency = 2;
     config.stage_limits.acb = Some(1);
     config.stage_limits.wait_timeout_seconds = 30;
@@ -125,6 +126,7 @@ fn an_error_while_recording_ends_the_run() {
         decrypted: false,
     };
     let assets: Vec<_> = (0..100).map(missing).collect();
+    let assets: Vec<_> = assets.iter().collect();
     let work = Work {
         input: root.path(),
         root: &export.config.output,

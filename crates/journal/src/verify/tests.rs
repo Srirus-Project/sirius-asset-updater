@@ -1,3 +1,5 @@
+mod raw_bundles;
+
 use super::*;
 use crate::{options::read_kinds::Kind, summary::ExportSummary};
 use sirius_asset_testkit::export_tree::fixture;

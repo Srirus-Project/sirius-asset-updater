@@ -2,7 +2,7 @@
 use super::Selection;
 use crate::Catalog;
 use sha2::{Digest, Sha256};
-use sirius_asset_core::Error;
+use sirius_asset_core::{pattern::testing::compilations, Error};
 use sirius_asset_testkit::catalog::labeled_catalog;
 
 #[test]
@@ -113,6 +113,21 @@ fn root_filters_keep_required_dependencies_and_prioritize_selected_assets() {
         ..Default::default()
     };
     assert!(invalid.validate().is_err());
+}
+
+#[test]
+fn a_selection_compiles_its_patterns_once_for_all_locations() {
+    let catalog = Catalog::parse(&labeled_catalog()).unwrap();
+    let selection = Selection {
+        include: vec!["root|once-included".into()],
+        exclude: vec!["once-excluded".into()],
+        priority: vec!["once-prioritized".into()],
+        ..Default::default()
+    };
+    assert_eq!(catalog.select(&selection).unwrap().locations.len(), 2);
+    for list in [&selection.include, &selection.exclude, &selection.priority] {
+        assert_eq!(compilations(&list[0]), 1);
+    }
 }
 
 #[test]

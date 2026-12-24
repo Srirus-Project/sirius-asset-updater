@@ -432,7 +432,8 @@ raw_bundles:
 Unity bundles without invoking Unity/CRI decoders or FFmpeg; `cri_key_env` and `ffmpeg` may be
 omitted in that mode. Standalone CRI resources are excluded from raw-bundle selection. Regexes
 match Sirius receipt relative paths, with empty include meaning all Unity bundles and exclusion
-winning. Patterns are bounded and validated. These filters operate within the downloaded catalog
+winning. Both lists together take up to 128 patterns of up to 4096 bytes, each of up to 10 MiB when it
+is compiled; the configuration check refuses anything beyond. These filters operate within the downloaded catalog
 selection and export `paths`/provider selection; they do not download unselected resources or
 invent Sekai categories. Raw-only empty selections fail.
 

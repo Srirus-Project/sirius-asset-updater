@@ -8,6 +8,10 @@ repository.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+# Counts how often a pattern is compiled. Only a dev-dependency may turn it on.
+testing = []
+
 [dependencies]
 regex.workspace = true
 serde.workspace = true

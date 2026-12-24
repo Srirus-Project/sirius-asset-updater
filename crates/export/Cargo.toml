@@ -29,6 +29,7 @@ tokio = { workspace = true, features = ["macros", "rt", "sync"] }
 tracing.workspace = true
 
 [dev-dependencies]
+sirius-asset-core = { workspace = true, features = ["testing"] }
 sirius-asset-admission = { workspace = true, features = ["testing"] }
 sirius-asset-testkit.workspace = true
 chrono.workspace = true

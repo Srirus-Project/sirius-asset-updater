@@ -1,11 +1,22 @@
 use super::*;
-use crate::{recorder::write_json, tests::exporter};
+use crate::{plan::RawBundles, recorder::write_json, tests::exporter};
 use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::{provider::Provider, region::Region};
 use sirius_asset_files::digest::sha256;
 use sirius_asset_journal::summary::ExportSummary;
 use sirius_asset_journal::verify;
 use sirius_asset_testkit::unity::synthetic_texture;
+
+/// What a run of `export` does before its first resource, which is `asset`.
+fn choose(export: &Exporter, asset: &AssetReceipt) -> RawBundles {
+    let filter = export.config.checked().unwrap();
+    let download = std::slice::from_ref(asset);
+    export
+        .config
+        .selected(filter.as_ref(), download)
+        .unwrap()
+        .raw
+}
 
 #[tokio::test]
 async fn raw_bundles_publish_verified_source_bytes_alone_or_with_decoded_images() {
@@ -37,7 +48,7 @@ async fn raw_bundles_publish_verified_source_bytes_alone_or_with_decoded_images(
             ))
             .unwrap(),
         );
-        export.config.validate().unwrap();
+        export.raw = choose(&export, &asset);
         let out = root.path().join("exports");
         fs::create_dir(&out).unwrap();
         let report = export
@@ -121,6 +132,7 @@ fn raw_bundles_fail_without_partial_publication_on_corruption_limits_and_cancell
         } else {
             asset.stored_sha256 = sha256(&source)
         }
+        export.raw = choose(&export, &asset);
         if failure == "limit" {
             export.config.max_resource_output_bytes = source.len() as u64 - 1
         }

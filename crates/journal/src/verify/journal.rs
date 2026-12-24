@@ -1,10 +1,16 @@
 //! Checks every resource of `resources.jsonl` and the files it declares.
 use super::{
     inventory,
+    summary::Summary,
     tree::{exact_tree, file_hash, regular},
     Object, VerificationProgress,
 };
-use crate::{options::ContainerMode, raw_bundles, report::ResourceReport, summary::ExportSummary};
+use crate::{
+    options::ContainerMode,
+    raw_bundles::{self, Filter},
+    report::ResourceReport,
+    summary::ExportSummary,
+};
 use sirius_asset_core::Error;
 use sirius_asset_files::{
     digest::{is_sha256, Meter},
@@ -48,11 +54,16 @@ pub(super) struct Journal {
 pub(super) async fn check(
     directory: &Path,
     path: &Path,
-    summary: &ExportSummary,
+    summary: &Summary,
     max_failed: usize,
     inventory: &mut inventory::Writer,
     progress: Option<&watch::Sender<VerificationProgress>>,
 ) -> Result<Journal, Error> {
+    let Summary {
+        declared: summary,
+        raw,
+        ..
+    } = summary;
     regular(path, false).await?;
     let mut lines = BufReader::new(tokio::fs::File::open(path).await.map_err(|_| Error::Io)?);
     let mut meter = Meter::new(u64::MAX);
@@ -71,7 +82,7 @@ pub(super) async fn check(
         }
         let name = resource.output_directory.clone();
         journal.directories.insert(name.clone());
-        let paths = declared_paths(&resource, summary)?;
+        let paths = declared_paths(&resource, summary, raw.as_ref())?;
         exact_tree(&directory.join(&name), &paths).await?;
         for item in std::mem::take(&mut resource.outputs) {
             let path = format!("{name}/{}", item.path);
@@ -201,8 +212,8 @@ impl Journal {
 fn declared_paths(
     resource: &ResourceReport,
     summary: &ExportSummary,
+    raw: Option<&Filter>,
 ) -> Result<HashSet<String>, Error> {
-    let raw = summary.raw_bundles.as_ref();
     raw_bundles::check_resource(raw, resource)?;
     let mut paths = HashSet::new();
     for item in &resource.outputs {

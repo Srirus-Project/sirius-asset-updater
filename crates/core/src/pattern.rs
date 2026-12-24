@@ -21,6 +21,8 @@ impl Patterns {
         if values.len() > limits.patterns || values.iter().any(|v| v.len() > limits.pattern_bytes) {
             return Err(Error::Config);
         }
+        #[cfg(any(test, feature = "testing"))]
+        testing::record(values);
         values
             .iter()
             .map(|value| {
@@ -45,6 +47,30 @@ impl Patterns {
             .iter()
             .position(|pattern| pattern.is_match(text))
             .unwrap_or(self.0.len())
+    }
+}
+
+/// For tests that no caller compiles its patterns again for every file. The count is kept per pattern, so a
+/// test with a pattern of its own is not disturbed by those beside it.
+#[cfg(any(test, feature = "testing"))]
+pub mod testing {
+    use std::{
+        collections::BTreeMap,
+        sync::{Mutex, PoisonError},
+    };
+
+    static COMPILED: Mutex<BTreeMap<String, usize>> = Mutex::new(BTreeMap::new());
+
+    pub(super) fn record(values: &[String]) {
+        let mut compiled = COMPILED.lock().unwrap_or_else(PoisonError::into_inner);
+        for value in values {
+            *compiled.entry(value.clone()).or_default() += 1;
+        }
+    }
+    /// How often this process has compiled `pattern`.
+    pub fn compilations(pattern: &str) -> usize {
+        let compiled = COMPILED.lock().unwrap_or_else(PoisonError::into_inner);
+        compiled.get(pattern).copied().unwrap_or_default()
     }
 }
 
@@ -84,5 +110,16 @@ mod tests {
         let none = compile(&[]).unwrap();
         assert!(none.is_empty() && !none.matches("a"));
         assert_eq!(none.rank("a"), 0);
+    }
+
+    #[test]
+    fn patterns_are_compiled_with_their_list_and_not_while_matching() {
+        assert_eq!(testing::compilations("^once"), 0);
+        let patterns = compile(&["^once"]).unwrap();
+        for text in ["once", "twice", "once more"] {
+            patterns.matches(text);
+            patterns.rank(text);
+        }
+        assert_eq!(testing::compilations("^once"), 1);
     }
 }

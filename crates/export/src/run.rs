@@ -3,13 +3,13 @@ use crate::{
     cache::{Cache, Identities},
     err,
     journal::Journal,
-    plan,
+    plan::{self, Selected},
     worker::Work,
     ExportConfig, ExportRuntime, Exporter,
 };
 use sirius_asset_catalog::{Catalog, Receipt};
 use sirius_asset_core::{cancel::cancelled, Error};
-use sirius_asset_journal::summary::ExportSummary;
+use sirius_asset_journal::{raw_bundles::Filter, summary::ExportSummary};
 use std::{
     fs,
     path::PathBuf,
@@ -27,7 +27,7 @@ impl ExportConfig {
         runtime: ExportRuntime,
         mut stop: tokio::sync::watch::Receiver<bool>,
     ) -> Result<ExportSummary, Error> {
-        self.validate()?;
+        let raw = self.checked()?;
         if *stop.borrow() {
             return Err(Error::Cancelled);
         }
@@ -71,7 +71,7 @@ impl ExportConfig {
         let exporter = Exporter::new(self, runtime);
         let cancel = exporter.cancel.clone();
         let mut job =
-            tokio::task::spawn_blocking(move || exporter.execute(input, root, receipt, key));
+            tokio::task::spawn_blocking(move || exporter.execute(input, root, receipt, key, raw));
         tokio::select! {
             result = &mut job => result.map_err(err)?,
             _ = cancelled(&mut stop) => {
@@ -84,11 +84,12 @@ impl ExportConfig {
 }
 impl Exporter {
     fn execute(
-        &self,
+        mut self,
         input: PathBuf,
         root: PathBuf,
         mut receipt: Receipt,
         key: u64,
+        raw: Option<Filter>,
     ) -> Result<ExportSummary, Error> {
         let catalog = Catalog::parse(&fs::read(input.join("catalog_main.bin")).map_err(err)?)?;
         let (remote, placeholder) = receipt.remote()?;
@@ -109,7 +110,8 @@ impl Exporter {
         };
         let whole_catalog =
             catalog.select(&update.selection)?.locations.len() == catalog.locations.len();
-        let assets = self.config.selected(update.assets)?;
+        let Selected { assets, raw } = self.config.selected(raw.as_ref(), &update.assets)?;
+        self.raw = raw;
         let summary = self
             .config
             .summary(&receipt, assets.len(), plan.assets.len(), whole_catalog);

@@ -28,7 +28,7 @@ pub(crate) struct Work<'a> {
     pub(crate) root: &'a Path,
     pub(crate) key: u64,
     /// The position of a resource names its output directory.
-    pub(crate) assets: &'a [AssetReceipt],
+    pub(crate) assets: &'a [&'a AssetReceipt],
     pub(crate) dependencies: &'a Dependencies,
     pub(crate) cache: Option<(&'a Cache, &'a Identities)>,
 }
@@ -66,7 +66,7 @@ impl Exporter {
                 scope.spawn(move || {
                     while !self.cancel.load(Ordering::Relaxed) {
                         let i = next.fetch_add(1, Ordering::Relaxed);
-                        let Some(asset) = work.assets.get(i) else {
+                        let Some(&asset) = work.assets.get(i) else {
                             break;
                         };
                         if send.send(self.export_one(work, i, asset)).is_err() {
@@ -152,7 +152,7 @@ impl Exporter {
         };
         let result = (|| -> Result<(), Error> {
             if let Some(raw) = &self.config.raw_bundles {
-                if raw.matches(asset.provider, &asset.relative_path) {
+                if self.raw.contains(&asset.relative_path) {
                     self.copy_raw_bundle(&path, work.path(), asset, raw, &mut report)?;
                 }
             }

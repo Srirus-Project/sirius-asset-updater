@@ -1,6 +1,9 @@
 //! Reads `summary.json` and checks that its claims agree with each other.
 use super::{tree::regular, MAX_RESOURCES};
-use crate::summary::ExportSummary;
+use crate::{
+    raw_bundles::{Config, Filter},
+    summary::ExportSummary,
+};
 use sirius_asset_core::{region::Region, Error};
 use sirius_asset_files::digest::{is_sha256, sha256};
 use std::path::Path;
@@ -10,6 +13,8 @@ const MAX_SUMMARY: u64 = 1024 * 1024;
 
 pub(super) struct Summary {
     pub(super) declared: ExportSummary,
+    /// The rules for the raw bundles that it declares, for all resources.
+    pub(super) raw: Option<Filter>,
     pub(super) bytes: u64,
     pub(super) sha256: String,
 }
@@ -31,7 +36,9 @@ pub(super) async fn read(path: &Path, region: Region, max_failed: usize) -> Resu
     if contradicts(&declared, region, max_failed) {
         return Err(Error::Verification);
     }
+    let raw = declared.raw_bundles.as_ref().map(Filter::new).transpose();
     Ok(Summary {
+        raw: raw.map_err(|_| Error::Verification)?,
         declared,
         bytes: bytes.len() as u64,
         sha256: sha256(&bytes),
@@ -53,9 +60,7 @@ fn contradicts(summary: &ExportSummary, region: Region, max_failed: usize) -> bo
         || summary.output_files == 0
         || summary.read_kinds.validate().is_err()
         || (summary.full_export && !summary.cri.full())
-        || summary.raw_bundles.as_ref().is_some_and(|raw| {
-            raw.validate().is_err() || (summary.full_export && raw.only())
-        })
+        || (summary.full_export && summary.raw_bundles.as_ref().is_some_and(Config::only))
         || !is_sha256(&summary.catalog_sha256)
         || (summary.full_export && (!summary.full_catalog || !summary.read_kinds.is_native()))
         || (summary.full_catalog && summary.input_files != summary.catalog_files)

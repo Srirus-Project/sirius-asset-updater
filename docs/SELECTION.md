@@ -21,6 +21,8 @@ assets:
   a dependency which also matches an exclusion: exclusion must not break a selected root.
 - `priority` is an ordered list of regexes over final remote relative paths. First matching
   expression wins; unmatched files come last, with lexicographic order within each priority.
+- Each of these three lists takes up to 128 patterns of up to 2048 bytes. A pattern that needs more than
+  1 MiB when it is compiled is refused, like an invalid one, before anything is downloaded.
 - Empty results are errors. Configure a different selection instead of treating an empty
   publication as a completed update.
 - `inspect-keys CATALOG_FILE` reports the catalog's string-key/location index for inspection.
