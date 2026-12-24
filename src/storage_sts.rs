@@ -204,65 +204,37 @@ impl HttpSend for Transport {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sirius_asset_testkit::{
+        http::{Response, Server},
+        sts::{credentials, SESSION_TOKEN},
+    };
     use std::sync::{
         atomic::{AtomicUsize, Ordering},
         Arc,
     };
-    fn config(endpoint: String) -> Config {
+    fn config(endpoint: &str) -> Config {
         Config {
             role_arn: "arn:aws:iam::123456789012:role/fixture".into(),
             region: "us-east-1".into(),
             session_name: "sirius-fixture".into(),
             external_id_env: None,
             duration_seconds: 3600,
-            test_endpoint: Some(endpoint),
+            test_endpoint: Some(endpoint.into()),
         }
-    }
-    pub(crate) fn response(key: &str, seconds: i64) -> String {
-        let expiration = (chrono::Utc::now() + chrono::Duration::seconds(seconds)).to_rfc3339();
-        format!("<AssumeRoleResponse><AssumeRoleResult><Credentials><AccessKeyId>{key}</AccessKeyId><SecretAccessKey>synthetic-role-secret</SecretAccessKey><SessionToken>synthetic-session-token</SessionToken><Expiration>{expiration}</Expiration></Credentials></AssumeRoleResult></AssumeRoleResponse>")
-    }
-    async fn server(app: axum::Router) -> (String, tokio::task::JoinHandle<()>) {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let origin = format!("http://{}", listener.local_addr().unwrap());
-        (
-            origin,
-            tokio::spawn(async move {
-                axum::serve(listener, app).await.unwrap();
-            }),
-        )
     }
     #[tokio::test]
     async fn sts_refreshes_near_expiry_and_coalesces_concurrent_signing() {
-        let hits = Arc::new(AtomicUsize::new(0));
-        let app = axum::Router::new().fallback({
-            let hits = hits.clone();
-            move |headers: axum::http::HeaderMap, uri: axum::http::Uri| {
-                let hits = hits.clone();
-                async move {
-                    assert!(headers["authorization"]
-                        .to_str()
-                        .unwrap()
-                        .contains("Credential=base-access/"));
-                    assert!(headers["authorization"]
-                        .to_str()
-                        .unwrap()
-                        .contains("/us-east-1/sts/aws4_request"));
-                    assert!(uri.query().unwrap().contains("Action=AssumeRole"));
-                    let n = hits.fetch_add(1, Ordering::SeqCst);
-                    response(
-                        if n == 0 {
-                            "ASIAFIRST123456789"
-                        } else {
-                            "ASIASECOND12345678"
-                        },
-                        if n == 0 { 30 } else { 3600 },
-                    )
-                }
-            }
+        let answers = AtomicUsize::new(0);
+        let answers = Arc::new(move || match answers.fetch_add(1, Ordering::SeqCst) {
+            0 => credentials("ASIAFIRST123456789", 30),
+            _ => credentials("ASIASECOND12345678", 3600),
         });
-        let (origin, task) = server(app).await;
-        let chain = config(origin)
+        let server = Server::start(move |_| {
+            let answer = answers();
+            async { Response::new(200, answer) }
+        })
+        .await;
+        let chain = config(server.origin())
             .chain("base-access", "base-secret", None)
             .unwrap();
         let signer = Arc::new(Signer::new(
@@ -294,39 +266,37 @@ mod tests {
                         .to_str()
                         .unwrap()
                         .contains("Credential=ASIASECOND12345678/"));
-                    assert_eq!(
-                        request.headers["x-amz-security-token"],
-                        "synthetic-session-token"
-                    );
+                    assert_eq!(request.headers["x-amz-security-token"], SESSION_TOKEN);
                 })
             })
             .collect::<Vec<_>>();
         for t in tasks {
             t.await.unwrap();
         }
-        assert_eq!(hits.load(Ordering::SeqCst), 2);
-        task.abort();
+        let requests = server.requests();
+        assert_eq!(requests.len(), 2);
+        for request in requests {
+            let authorization = request.header("authorization").unwrap();
+            assert!(authorization.contains("Credential=base-access/"));
+            assert!(authorization.contains("/us-east-1/sts/aws4_request"));
+            assert!(request.query.contains("Action=AssumeRole"));
+        }
     }
     #[tokio::test]
     async fn sts_refuses_redirect_oversize_malformed_expired_and_denied_responses_without_secret_errors(
     ) {
         for mode in 0..5 {
-            let app = axum::Router::new().fallback(move || async move {
-                let (status, body) = match mode {
-                    0 => (302, "secret-redirect".into()),
-                    1 => (200, "X".repeat(65537)),
-                    2 => (200, "malformed-secret".into()),
-                    3 => (200, response("ASIAEXPIRED1234567", -60)),
-                    _ => (403, "denied-secret".into()),
-                };
-                axum::http::Response::builder()
-                    .status(status)
-                    .header("location", "http://127.0.0.1:1/must-not-follow")
-                    .body(axum::body::Body::from(body))
-                    .unwrap()
-            });
-            let (origin, task) = server(app).await;
-            let chain = config(origin)
+            let (status, body) = match mode {
+                0 => (302, "secret-redirect".into()),
+                1 => (200, "X".repeat(65537)),
+                2 => (200, "malformed-secret".into()),
+                3 => (200, credentials("ASIAEXPIRED1234567", -60)),
+                _ => (403, "denied-secret".into()),
+            };
+            let answer = Response::new(status, body)
+                .header("location", "http://127.0.0.1:1/must-not-follow");
+            let server = Server::start(move |_| std::future::ready(answer.clone())).await;
+            let chain = config(server.origin())
                 .chain("base-access", "base-secret", None)
                 .unwrap();
             let signer = Signer::new(Context::new(), chain, RequestSigner::new("s3", "us-east-1"));
@@ -341,12 +311,11 @@ mod tests {
                 .unwrap_err()
                 .to_string();
             assert!(!error.contains("secret") && !error.contains("127.0.0.1"));
-            task.abort();
         }
     }
     #[test]
     fn sts_configuration_validates_role_partition_session_and_duration() {
-        let mut c = config(String::new());
+        let mut c = config("");
         c.validate().unwrap();
         c.duration_seconds = 899;
         assert!(c.validate().is_err());

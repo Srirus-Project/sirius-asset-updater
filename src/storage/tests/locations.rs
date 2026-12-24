@@ -1,5 +1,5 @@
 use super::*;
-use axum::http::header;
+use http::header;
 use opendal::{HttpTransporter, OperationContext};
 use std::sync::Mutex;
 
@@ -25,12 +25,12 @@ fn invalid_config_fails_closed_and_source_overlap_is_rejected() {
 #[tokio::test]
 async fn s3_address_style_changes_signed_request_and_preserves_legacy_default() {
     #[derive(Clone, Default)]
-    struct Capture(Arc<Mutex<Vec<axum::http::Request<opendal::Buffer>>>>);
+    struct Capture(Arc<Mutex<Vec<http::Request<opendal::Buffer>>>>);
     impl opendal::HttpTransport for Capture {
         async fn fetch(
             &self,
-            request: axum::http::Request<opendal::Buffer>,
-        ) -> opendal::Result<axum::http::Response<opendal::HttpBody>> {
+            request: http::Request<opendal::Buffer>,
+        ) -> opendal::Result<http::Response<opendal::HttpBody>> {
             self.0.lock().unwrap().push(request);
             Err(opendal::Error::new(
                 opendal::ErrorKind::PermissionDenied,
