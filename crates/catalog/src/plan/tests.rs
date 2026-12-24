@@ -1,15 +1,13 @@
 //! Provider classes and path safety of a download plan.
-use crate::{
-    catalog,
-    test_support::catalog::{catalog_fixture, global_catalog, CRI_PROVIDER, CRYPT_PROVIDER},
-    Error,
-};
-use sirius_asset_core::provider::Provider;
+use crate::Catalog;
+use sirius_asset_core::{provider::Provider, Error};
 use sirius_asset_files::path::is_bundle_path;
+use sirius_asset_testkit::catalog::{
+    catalog_fixture, global_catalog, CRI_PROVIDER, CRYPT_PROVIDER,
+};
 
 #[test]
 fn provider_plan_rejects_cross_origin_paths_unknown_providers_and_conflicts() {
-    use crate::catalog::Catalog;
     let root = "https://static.example/asset/r1/iOS/h1";
     for path in [
         "https://evil.example/a.bundle",
@@ -75,8 +73,7 @@ fn provider_plan_rejects_cross_origin_paths_unknown_providers_and_conflicts() {
 fn provider_plan_preserves_parenthesized_bundle_names() {
     let name = "folder/profile(1)_hash.bundle";
     let id = format!("{{Fwk.Resource.RemoteAssetDir}}/{name}");
-    let catalog =
-        catalog::Catalog::parse(&catalog_fixture(&[(&id, CRYPT_PROVIDER)], false)).unwrap();
+    let catalog = Catalog::parse(&catalog_fixture(&[(&id, CRYPT_PROVIDER)], false)).unwrap();
     let plan = catalog
         .plan("https://static.example/asset/2.3.4/iOS/hash")
         .unwrap();
@@ -115,7 +112,6 @@ fn provider_plan_preserves_parenthesized_bundle_names() {
 
 #[test]
 fn global_placeholder_maps_only_dummy_net_and_rejects_other_absolute_hosts() {
-    use crate::catalog::Catalog;
     let base = "https://cdn.example/prod/hk_x/asset/Android";
     let placeholder = Some("https://dummy.net/asset/Android");
     let plan = Catalog::parse(&global_catalog())

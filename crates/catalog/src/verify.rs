@@ -159,3 +159,6 @@ pub async fn verify(directory: &Path) -> Result<Verification, Error> {
     }
     Ok(result)
 }
+
+#[cfg(test)]
+mod tests;

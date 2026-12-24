@@ -99,3 +99,6 @@ impl Snapshot {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

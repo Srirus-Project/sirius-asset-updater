@@ -1,6 +1,12 @@
 //! Download configuration: roots, secrets and network limits, all without a request.
 use super::upstream::enable_assets;
-use crate::{network, tests::config, CdnAuth, CdnAuthorization, Error};
+use crate::{
+    download_config::is_cdn_root,
+    network,
+    region::{Platform, Region},
+    tests::{config, global_config},
+    CdnAuth, CdnAuthorization, Error, CATALOG_LOCALES,
+};
 use std::{collections::BTreeMap, time::Duration};
 
 #[test]
@@ -19,6 +25,96 @@ fn config_rejects_remote_plaintext_and_cdn_plaintext() {
         },
     )]);
     assert!(cfg.validate().is_err());
+}
+
+#[test]
+fn regional_roots_keep_their_prefix_and_the_reserved_region_is_refused() {
+    let mut cfg = config();
+    cfg.region = Region::En;
+    cfg.client_version = "1.0.1".into();
+    cfg.cdn_roots = BTreeMap::from([(
+        "https://cdn.example/prod/en_fixture".into(),
+        CdnAuth {
+            authorization: CdnAuthorization::Basic,
+            username_env: "U".into(),
+            credential_env: "P".into(),
+        },
+    )]);
+    assert!(cfg.validate().is_ok());
+    assert!(is_cdn_root("https://cdn.example/prod/en_fixture"));
+    cfg.region = Region::Cn;
+    assert!(cfg.validate().is_err());
+    for bad in [
+        "https://cdn.example/prod/../en",
+        "https://cdn.example/%2f/prod",
+        "https://cdn.example/prod/en?x=1",
+        "https://cdn.example/prod/en/",
+    ] {
+        assert!(!is_cdn_root(bad), "{bad}");
+    }
+}
+
+#[test]
+fn only_global_configurations_take_a_locale_or_an_anonymous_root() {
+    let root = "https://l14-prod-sg-patch-sirius.bilibiligame.net/prod/kr_fixture";
+    let cfg = global_config(Region::Kr, root);
+    assert!(cfg.validate().is_ok());
+    for locale in CATALOG_LOCALES {
+        let mut localized = cfg.clone();
+        localized.catalog_locale = Some((*locale).into());
+        assert!(localized.validate().is_ok());
+    }
+    for bad in ["ja", "", "zh-hant", "../en", "en/../ko"] {
+        let mut localized = cfg.clone();
+        localized.catalog_locale = Some(bad.into());
+        assert!(localized.validate().is_err(), "{bad}");
+    }
+    // JP keeps Basic and never selects a locale; `none` is refused there.
+    let mut jp = config();
+    jp.catalog_locale = Some("en".into());
+    assert!(jp.validate().is_err());
+    let mut jp = config();
+    jp.cdn_roots.values_mut().next().unwrap().authorization = CdnAuthorization::None;
+    assert!(jp.validate().is_err());
+    // `none` must not carry secret references; `basic` needs both.
+    let mut mixed = cfg.clone();
+    mixed.cdn_roots.values_mut().next().unwrap().credential_env = "P".into();
+    assert!(mixed.validate().is_err());
+    let mut missing = cfg.clone();
+    missing.cdn_roots.values_mut().next().unwrap().authorization = CdnAuthorization::Basic;
+    assert!(missing.validate().is_err());
+}
+
+#[test]
+fn snapshots_must_agree_with_every_configured_identity() {
+    let mut cfg = config();
+    let expected = cfg.expected();
+    assert_eq!(expected.region, Region::Jp);
+    assert_eq!(expected.platform, Platform::Ios);
+    assert_eq!(expected.environment, "release");
+    assert_eq!(expected.client_version, "1.0.4");
+    // The JP default protocol is 1.0.4 (API 1.3.2 and later).
+    assert_eq!(expected.protocol_version, "1.0.4");
+    assert_eq!(expected.locale, None);
+    let access = expected.cdn_roots["https://static.example"];
+    assert_eq!(expected.cdn_roots.len(), 1);
+    assert_eq!(access.authorization, CdnAuthorization::Basic);
+    assert_eq!(access.credential_ref, "PASSWORD");
+    cfg.protocol_version = Some("1.0.3".into());
+    cfg.platform = Some(Platform::Android);
+    assert_eq!(cfg.expected().protocol_version, "1.0.3");
+    assert_eq!(cfg.expected().platform, Platform::Android);
+    let mut global = global_config(Region::Kr, "https://cdn.example/prod/kr_fixture");
+    global.catalog_locale = Some("ko".into());
+    let expected = global.expected();
+    assert_eq!(expected.region, Region::Kr);
+    assert_eq!(expected.platform, Platform::Android);
+    assert_eq!(expected.client_version, "1.0.1");
+    assert_eq!(expected.protocol_version, "1.0.1");
+    assert_eq!(expected.locale, Some("ko"));
+    let access = expected.cdn_roots["https://cdn.example/prod/kr_fixture"];
+    assert_eq!(access.authorization, CdnAuthorization::None);
+    assert_eq!(access.credential_ref, "");
 }
 
 #[test]

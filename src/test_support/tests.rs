@@ -8,7 +8,7 @@ use crate::{
 };
 use sirius_asset_testkit::{
     bundle,
-    catalog::{encode, graph, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
+    catalog::{CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
     cdn::Cdn,
     env::Variable,
     export_tree::{self, Export, Object, Output, Resource},
@@ -46,54 +46,6 @@ fn files(directory: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
         }
     }
     files
-}
-
-#[test]
-fn location_graphs_are_the_bytes_the_product_serializes() {
-    let entries = [
-        ("{Fwk.Resource.RemoteAssetDir}/a/b.bundle", CRYPT_PROVIDER),
-        (
-            "https://dummy.net/asset/Android/a b&c+d.bundle",
-            UNITY_PROVIDER,
-        ),
-        (
-            "Assets/\"quoted\"\\\u{1}\u{3042}/\u{1f3b5}.acb",
-            CRI_PROVIDER,
-        ),
-    ];
-    for dependency in [false, true] {
-        for count in 1..=entries.len() {
-            let (catalog, locations) = encode(&entries[..count], dependency);
-            let parsed = crate::catalog::Catalog::parse(&catalog).unwrap();
-            assert_eq!(parsed.locations.len(), count);
-            let expected = sonic_rs::to_string(&parsed).unwrap();
-            assert_eq!(String::from_utf8(graph(&locations)).unwrap(), expected);
-        }
-    }
-}
-
-#[tokio::test]
-async fn generated_downloads_are_verified_and_serialized_like_the_product_does() {
-    let root = tempfile::tempdir().unwrap();
-    let catalog = sirius_asset_testkit::catalog::catalog();
-    for (path, region, files, decrypted) in [
-        (publication::catalog_only(root.path(), &catalog), "jp", 0, 0),
-        (publication::complete(root.path(), &RESOURCES), "jp", 3, 0),
-        (
-            publication::complete_global(root.path(), "kr", &RESOURCES),
-            "kr",
-            3,
-            1,
-        ),
-    ] {
-        let report = verify::verify(&path).await.unwrap();
-        assert_eq!(report.region.name(), region);
-        assert_eq!(report.asset_files_verified, files);
-        assert_eq!(report.decrypted_bundles, decrypted);
-        let text = std::fs::read_to_string(path.join("receipt.json")).unwrap();
-        let receipt: Receipt = sonic_rs::from_str(&text).unwrap();
-        assert_eq!(sonic_rs::to_string_pretty(&receipt).unwrap(), text);
-    }
 }
 
 /// Files of a download without the time in its receipt.

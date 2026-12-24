@@ -102,3 +102,6 @@ impl Receipt {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

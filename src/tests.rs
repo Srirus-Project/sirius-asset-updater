@@ -5,7 +5,6 @@ use chrono::Utc;
 use std::{collections::BTreeMap, path::PathBuf};
 
 mod access_log;
-mod catalog;
 mod documents;
 mod download;
 mod export;
