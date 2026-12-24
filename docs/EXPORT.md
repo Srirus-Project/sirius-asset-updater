@@ -60,7 +60,11 @@ is 2 GiB, configurable up to 16 GiB. Each external media invocation has a bounde
 | USM | Video elementary stream and MKV; independent color/alpha tracks; exact decoded frame count |
 | ADX | Complete block checks, WAV decode and exact sample-count/rate/channel checks |
 
-Unknown external AWB requirements fail. HCA uses the configured key and AWB subkey.
+An ACB with a sequence that needs an external AWB fails. A cue that refers to a waveform directly, without
+a sequence, does not fail its ACB when this waveform is streamed or missing: the cue is left out of the
+cue files, and one warning (`cue_without_waveform`) has the number of such cues.
+
+HCA uses the configured key and AWB subkey.
 WAV validation checks RIFF length, PCM format, alignment and complete frames. A raw dump is
 never used to disguise a failed TypeTree parse. Opaque binary companions are emitted only
 after successful structural parsing.

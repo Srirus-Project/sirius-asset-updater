@@ -2,24 +2,14 @@
 //!
 //! cridecoder looks the reference of such a cue up in the table of the plain sequences. The cue then
 //! gets the waveforms of an unrelated cue, or those of all tracks when there is no plain sequence.
-use cridecoder::acb::{Track, UtfTable, Value};
-use std::{
-    collections::{BTreeMap, HashSet},
-    io::Cursor,
+use crate::{
+    cue_table::{CueTable, BLOCK_SEQUENCE},
+    tables::{
+        bytes, commands, number, numbers, reference, table, END, NOTE_ON, NO_ROW, SYNTH, WAVEFORM,
+    },
 };
-
-/// `ReferenceType` of a cue whose reference is a row of the BlockSequenceTable.
-const BLOCK_SEQUENCE: usize = 8;
-/// `EventIndex` of a track without events.
-const NO_EVENTS: usize = 0xFFFF;
-/// Track command that starts a note. Its payload refers to what sounds.
-const NOTE_ON: u16 = 2000;
-/// Track command after which nothing counts.
-const END: u16 = 0;
-/// Kind of a reference to a row of the WaveformTable.
-const WAVEFORM: u16 = 1;
-/// Kind of a reference to a row of the SynthTable.
-const SYNTH: u16 = 2;
+use cridecoder::acb::{Track, UtfTable};
+use std::collections::{BTreeMap, HashSet};
 
 /// `tracks` with the waveforms of its blocks for every cue that plays blocks, each waveform once and in
 /// the order of the blocks. The names follow cridecoder: `<cue>`, then `<cue>-<AWB id>`.
@@ -28,10 +18,11 @@ const SYNTH: u16 = 2;
 /// waveform in `stored`, the AWB ids of the bank. All other cues always keep theirs.
 pub(crate) fn resolve(
     mut tracks: Vec<Track>,
+    cues: &CueTable,
     bank: &UtfTable,
     stored: &HashSet<i32>,
 ) -> Vec<Track> {
-    let Some(resolved) = block_cues(bank, stored) else {
+    let Some(resolved) = block_cues(cues, bank, stored) else {
         return tracks;
     };
     tracks.retain(|track| !resolved.contains_key(&track.cue_id));
@@ -49,21 +40,20 @@ pub(crate) fn resolve(
 
 /// The tracks of the cues that play blocks by their row in the cue table, without the cues whose
 /// waveforms cannot be found. `None` when no cue plays blocks or a table is missing.
-fn block_cues(bank: &UtfTable, stored: &HashSet<i32>) -> Option<BTreeMap<i32, Vec<Track>>> {
-    let cues = table(bank, "CueTable")?;
-    let rows: Vec<usize> = (0..cues.rows.len())
-        .filter(|&row| number(&cues, row, "ReferenceType") == Some(BLOCK_SEQUENCE))
-        .collect();
+fn block_cues(
+    cues: &CueTable,
+    bank: &UtfTable,
+    stored: &HashSet<i32>,
+) -> Option<BTreeMap<i32, Vec<Track>>> {
+    let rows = cues.referring_to(BLOCK_SEQUENCE);
     if rows.is_empty() {
         return None;
     }
-    let names = table(bank, "CueNameTable")?;
     let tables = Tables::read(bank)?;
     let resolve = |row| {
-        let sequence = number(&cues, row, "ReferenceIndex")?;
         let cue = i32::try_from(row).ok()?;
-        let name = cue_name(&names, row);
-        let tracks = tables.waveforms(sequence, stored)?.into_iter();
+        let name = cues.name(row);
+        let tracks = tables.waveforms(cues.reference(row)?, stored)?.into_iter();
         let tracks = tracks.map(|(wav_id, enc_type)| Track {
             cue_id: cue,
             name: name.clone(),
@@ -75,16 +65,6 @@ fn block_cues(bank: &UtfTable, stored: &HashSet<i32>) -> Option<BTreeMap<i32, Ve
         Some((cue, tracks.collect()))
     };
     Some(rows.into_iter().filter_map(resolve).collect())
-}
-
-/// The name of a cue without a name, and the last of several names, are those of cridecoder.
-fn cue_name(names: &UtfTable, cue: usize) -> String {
-    let row = (0..names.rows.len()).rfind(|&row| number(names, row, "CueIndex") == Some(cue));
-    let name = row.and_then(|row| names.rows[row].get("CueName")?.as_string());
-    match name {
-        Some(name) if !name.is_empty() => name.to_owned(),
-        _ => format!("UNKNOWN-{cue}"),
-    }
 }
 
 /// The tables between a block sequence and its waveforms.
@@ -130,7 +110,7 @@ impl Tables {
     }
     fn synths_of(&self, track: usize) -> Option<Vec<usize>> {
         match number(&self.tracks, track, "EventIndex")? {
-            NO_EVENTS => Some(Vec::new()),
+            NO_ROW => Some(Vec::new()),
             events => notes(bytes(&self.events, events, "Command")?),
         }
     }
@@ -155,18 +135,16 @@ fn follow(rows: Vec<usize>, next: impl Fn(usize) -> Option<Vec<usize>>) -> Optio
 }
 
 /// The synths that the notes of a track start. Other commands do not matter here.
-fn notes(mut commands: &[u8]) -> Option<Vec<usize>> {
+fn notes(list: &[u8]) -> Option<Vec<usize>> {
     let mut synths = Vec::new();
-    while let [high, low, length, rest @ ..] = commands {
-        let (payload, next) = rest.split_at_checked(usize::from(*length))?;
-        match u16::from_be_bytes([*high, *low]) {
-            END => return Some(synths),
-            NOTE_ON => synths.push(reference(payload.first_chunk()?, SYNTH)?),
+    for command in commands(list) {
+        match command? {
+            (END, _) => break,
+            (NOTE_ON, parameters) => synths.push(reference(parameters.first_chunk()?, SYNTH)?),
             _ => {}
         }
-        commands = next;
     }
-    commands.is_empty().then_some(synths)
+    Some(synths)
 }
 /// The waveforms that a synth plays or chooses from.
 fn items(references: &[u8]) -> Option<Vec<usize>> {
@@ -179,31 +157,9 @@ fn items(references: &[u8]) -> Option<Vec<usize>> {
         .map(|item| reference(item, WAVEFORM))
         .collect()
 }
-/// The row that a reference of the expected kind names.
-fn reference(bytes: &[u8; 4], expected: u16) -> Option<usize> {
-    let [kind, row] = [[bytes[0], bytes[1]], [bytes[2], bytes[3]]].map(u16::from_be_bytes);
-    (kind == expected).then_some(usize::from(row))
-}
 
-fn table(bank: &UtfTable, name: &str) -> Option<UtfTable> {
-    UtfTable::new(Cursor::new(bytes(bank, 0, name)?)).ok()
-}
-/// A column can be declared without a value, which means zero.
-fn number(table: &UtfTable, row: usize, column: &str) -> Option<usize> {
-    let value = table.rows.get(row)?.get(column);
-    usize::try_from(value.map_or(Some(0), Value::as_int)?).ok()
-}
-fn bytes<'a>(table: &'a UtfTable, row: usize, column: &str) -> Option<&'a [u8]> {
-    table.rows.get(row)?.get(column)?.as_bytes()
-}
 /// The first `count` row numbers in a column.
 fn rows(table: &UtfTable, row: usize, count: &str, column: &str) -> Option<Vec<usize>> {
     let length = number(table, row, count)?.checked_mul(2)?;
-    let (numbers, _) = bytes(table, row, column)?.get(..length)?.as_chunks();
-    Some(
-        numbers
-            .iter()
-            .map(|&number| usize::from(u16::from_be_bytes(number)))
-            .collect(),
-    )
+    numbers(bytes(table, row, column)?.get(..length)?)
 }

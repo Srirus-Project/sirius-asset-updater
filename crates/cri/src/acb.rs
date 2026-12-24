@@ -1,5 +1,5 @@
 //! ACB sound banks with an embedded AWB: their waveforms and the cues that play them.
-use crate::{block_cues, CriError};
+use crate::{block_cues, cue_table::CueTable, direct_cues, CriError};
 use cridecoder::acb::{AfsArchive, AfsFileEntry, Track, TrackList, UtfTable, Value};
 use std::{collections::HashSet, io::Cursor};
 
@@ -7,10 +7,17 @@ use std::{collections::HashSet, io::Cursor};
 pub struct Acb {
     waveforms: AfsArchive<Cursor<Vec<u8>>>,
     tracks: Vec<Track>,
+    cues_without_waveform: usize,
 }
 /// One stored waveform of an ACB.
 #[derive(Clone, Copy)]
 pub struct Waveform(AfsFileEntry);
+impl Waveform {
+    /// Id in the AWB, not the position there.
+    pub fn id(self) -> i32 {
+        self.0.cue_id
+    }
+}
 
 /// A cue that plays a waveform. One cue can play several waveforms, and several cues the same one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -24,7 +31,8 @@ pub struct Cue<'a> {
 impl Acb {
     pub fn parse(bytes: &[u8]) -> Result<Self, CriError> {
         let mut table = UtfTable::new(Cursor::new(bytes)).map_err(CriError::decoder)?;
-        let tracks = TrackList::new(&table).map_err(CriError::decoder)?.tracks;
+        let mut tracks = TrackList::new(&table).map_err(CriError::decoder)?.tracks;
+        let cues = CueTable::read(&table).ok_or(CriError::Format("ACB has no cue table"))?;
         let archive = table.rows.first_mut().and_then(|row| row.remove("AwbFile"));
         let embedded = match archive {
             Some(Value::Data(bytes)) => Some(AfsArchive::new(Cursor::new(bytes))),
@@ -35,7 +43,8 @@ impl Acb {
             .flatten()
             .flat_map(|archive| archive.files.iter().map(|file| file.cue_id))
             .collect();
-        let tracks = block_cues::resolve(tracks, &table, &stored);
+        let cues_without_waveform = direct_cues::drop_absent(&mut tracks, &cues, &stored);
+        let tracks = block_cues::resolve(tracks, &cues, &table, &stored);
         if tracks.iter().any(|t| t.is_stream) {
             return Err(CriError::Format("ACB requires external AWB"));
         }
@@ -48,7 +57,17 @@ impl Acb {
         if tracks.iter().any(|t| !stored.contains(&t.wav_id)) {
             return Err(CriError::Format("cue references absent waveform"));
         }
-        Ok(Self { waveforms, tracks })
+        Ok(Self {
+            waveforms,
+            tracks,
+            cues_without_waveform,
+        })
+    }
+    /// Number of cues that refer to a waveform which the bank does not have, and are not in
+    /// [`cues`](Self::cues) therefore. A bank with such cues can still be used, because they refer to the
+    /// waveform directly; one with a sequence that needs an absent waveform cannot.
+    pub fn cues_without_waveform(&self) -> usize {
+        self.cues_without_waveform
     }
     /// In the order of the AWB.
     pub fn waveforms(&self) -> Vec<Waveform> {
@@ -66,7 +85,7 @@ impl Acb {
     }
     /// In the order of the cue sheet.
     pub fn cues(&self, waveform: Waveform) -> impl Iterator<Item = Cue<'_>> {
-        let id = waveform.0.cue_id;
+        let id = waveform.id();
         self.tracks
             .iter()
             .filter(move |track| track.wav_id == id)

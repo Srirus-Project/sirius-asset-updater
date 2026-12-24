@@ -1,7 +1,7 @@
 //! ACB waveforms: stage and CPU permits, decoded or stored output and cue metadata.
 use crate::{err, recorder::write_json, Exporter};
 use sirius_asset_admission::stages::Stage;
-use sirius_asset_core::Error;
+use sirius_asset_core::{log, Error};
 use sirius_asset_cri::{
     acb::{waveform_extension, Acb},
     hca::{is_hca, Hca},
@@ -27,6 +27,14 @@ impl Exporter {
             let _cpu = self.admission().cpu()?;
             Acb::parse(bytes)?
         };
+        if acb.cues_without_waveform() > 0 {
+            tracing::warn!(
+                target: log::EXPORT,
+                stage = "cue_without_waveform",
+                failed = acb.cues_without_waveform(),
+                "Cues of an ACB refer to waveforms that are streamed or missing; the others are exported"
+            );
+        }
         for (i, waveform) in acb.waveforms().into_iter().enumerate() {
             self.admission().check_cancelled()?;
             let hca_stage = self.admission().stage(Stage::Hca)?;

@@ -1,25 +1,36 @@
 //! CRI ACB sound banks, written by the encoder and the table writer of cridecoder.
+/// A value in a table of a [`CueSheet`].
+pub use cridecoder::acb::Value;
+
 use cridecoder::{
-    acb::{ColumnDef, Value},
-    AcbBuilder, AfsArchiveBuilder, HcaEncoder, HcaEncoderConfig, TrackInput, UtfTableBuilder,
+    acb::ColumnDef, AcbBuilder, AfsArchiveBuilder, HcaEncoder, HcaEncoderConfig, TrackInput,
+    UtfTableBuilder,
 };
 use std::{
     collections::{BTreeMap, HashMap},
     io::Cursor,
 };
 
-/// A bank with one cue, a synthesized 440 Hz tone in HCA with the encryption key `key`; 0 leaves
-/// it unencrypted. The name of the cue tries to leave the output directory.
+/// A bank with one cue, the tone of [`synthetic_hca`]. The name of the cue tries to leave the output
+/// directory.
 pub fn synthetic_acb(key: u64) -> Vec<u8> {
-    let samples: Vec<f32> = (0..4096)
+    bank("../../unsafe-cue", synthetic_hca(key, None))
+}
+
+/// A synthesized 440 Hz tone of [`HCA_SAMPLES`] samples in HCA. The encryption key 0 leaves it
+/// unencrypted. `looping` is the first sample of the part that repeats and the one after the last.
+pub fn synthetic_hca(key: u64, looping: Option<[u32; 2]>) -> Vec<u8> {
+    let samples: Vec<f32> = (0..HCA_SAMPLES)
         .map(|i| ((i as f32) * 440.0 * std::f32::consts::TAU / 48000.0).sin() * 0.25)
         .collect();
-    let config = HcaEncoderConfig::new(48000, 1).with_encryption(key);
+    let mut config = HcaEncoderConfig::new(48000, 1).with_encryption(key);
+    [config.loop_start, config.loop_end] = looping.map_or([None; 2], |region| region.map(Some));
     let mut hca = Cursor::new(Vec::new());
     let mut encoder = HcaEncoder::new(config).unwrap();
     encoder.encode(&samples, &mut hca).unwrap();
-    bank("../../unsafe-cue", hca.into_inner())
+    hca.into_inner()
 }
+pub const HCA_SAMPLES: u32 = 4096;
 
 /// A bank with one cue and its waveform, which is stored as it is.
 pub fn bank(cue: &str, waveform: Vec<u8>) -> Vec<u8> {
@@ -34,6 +45,8 @@ pub fn bank(cue: &str, waveform: Vec<u8>) -> Vec<u8> {
 pub struct CueSheet {
     /// Rows by the name of the table. All rows of a table have the columns of its first row.
     pub tables: BTreeMap<&'static str, Vec<HashMap<String, Value>>>,
+    /// Other columns of the header.
+    pub header: BTreeMap<&'static str, Value>,
     /// Stored bytes by the id in the AWB.
     pub waveforms: BTreeMap<u32, Vec<u8>>,
 }
@@ -113,6 +126,7 @@ impl CueSheet {
         ];
         Self {
             tables: tables.into(),
+            header: BTreeMap::new(),
             waveforms: (1..=5).map(|id| (id, vec![id as u8; 32])).collect(),
         }
     }
@@ -120,6 +134,12 @@ impl CueSheet {
     pub fn set(&mut self, table: &str, row: usize, column: &str, value: Value) {
         let cell = self.tables.get_mut(table).unwrap()[row].get_mut(column);
         *cell.unwrap() = value;
+    }
+    /// Gives every row of a table the same value in a column, which can be new.
+    pub fn set_all(&mut self, table: &str, column: &str, value: Value) {
+        for row in self.tables.get_mut(table).unwrap() {
+            row.insert(column.into(), value.clone());
+        }
     }
     pub fn bank(&self) -> Vec<u8> {
         let mut archive = AfsArchiveBuilder::new();
@@ -132,6 +152,8 @@ impl CueSheet {
         let mut header: HashMap<_, _> = tables
             .map(|(name, rows)| (String::from(*name), Value::Data(table(name, rows))))
             .collect();
+        let columns = self.header.iter();
+        header.extend(columns.map(|(name, value)| (String::from(*name), value.clone())));
         header.insert("AwbFile".into(), Value::Data(awb.into_inner()));
         table("Header", &[header])
     }

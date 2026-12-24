@@ -7,8 +7,11 @@ pub mod adx;
 mod adx_mask;
 mod block_cues;
 pub mod container;
+mod cue_table;
+mod direct_cues;
 mod error;
 pub mod hca;
+mod tables;
 #[cfg(test)]
 mod tests;
 pub mod usm;

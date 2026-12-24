@@ -1,5 +1,5 @@
 use super::message;
-use crate::{acb::Acb, block_cues::resolve};
+use crate::{acb::Acb, block_cues::resolve, cue_table::CueTable};
 use cridecoder::acb::{TrackList, UtfTable, Value};
 use sirius_asset_testkit::acb::{big_endian, CueSheet};
 use std::io::Cursor;
@@ -235,7 +235,8 @@ fn missing_or_unreadable_block_tables_keep_the_result_of_the_decoder() {
             bank.rows[0].extend(content);
         }
         let tracks = TrackList::new(&bank).unwrap().tracks;
-        let tracks = resolve(tracks, &bank, &stored).into_iter();
+        let cues = CueTable::read(&bank).unwrap();
+        let tracks = resolve(tracks, &cues, &bank, &stored).into_iter();
         tracks.map(|track| track.wav_id).collect::<Vec<_>>()
     };
     assert_eq!(resolved(None, None), [5, 1, 2, 4]);

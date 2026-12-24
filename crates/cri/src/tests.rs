@@ -2,6 +2,7 @@
 mod acb;
 mod adx;
 mod block_cues;
+mod direct_cues;
 mod hca;
 mod usm;
 

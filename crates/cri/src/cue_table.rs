@@ -1,0 +1,45 @@
+//! The cues of a sound bank: what they refer to and how they are called.
+use crate::tables::{number, table, text};
+use cridecoder::acb::UtfTable;
+
+/// `ReferenceType` of a cue whose reference is a row of the WaveformTable.
+pub(crate) const WAVEFORM: usize = 1;
+/// `ReferenceType` of a cue whose reference is a row of the BlockSequenceTable.
+pub(crate) const BLOCK_SEQUENCE: usize = 8;
+
+pub(crate) struct CueTable {
+    cues: UtfTable,
+    names: UtfTable,
+}
+impl CueTable {
+    pub(crate) fn read(bank: &UtfTable) -> Option<Self> {
+        Some(Self {
+            cues: table(bank, "CueTable")?,
+            names: table(bank, "CueNameTable")?,
+        })
+    }
+    /// Rows of the cues that refer to the given kind of thing.
+    pub(crate) fn referring_to(&self, kind: usize) -> Vec<usize> {
+        (0..self.cues.rows.len())
+            .filter(|&row| number(&self.cues, row, "ReferenceType") == Some(kind))
+            .collect()
+    }
+    /// The row that a cue refers to, in the table that belongs to its `ReferenceType`.
+    pub(crate) fn reference(&self, cue: usize) -> Option<usize> {
+        number(&self.cues, cue, "ReferenceIndex")
+    }
+    /// All names of a cue in the order of the name table.
+    pub(crate) fn names(&self, cue: usize) -> Vec<&str> {
+        (0..self.names.rows.len())
+            .filter(|&row| number(&self.names, row, "CueIndex") == Some(cue))
+            .map(|row| text(&self.names, row, "CueName").unwrap_or_default())
+            .collect()
+    }
+    /// The name of a cue without a name, and the last of several names, are those of cridecoder.
+    pub(crate) fn name(&self, cue: usize) -> String {
+        match self.names(cue).last() {
+            Some(name) if !name.is_empty() => (*name).to_owned(),
+            _ => format!("UNKNOWN-{cue}"),
+        }
+    }
+}

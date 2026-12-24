@@ -73,6 +73,8 @@ that plays a sequence of blocks (`ReferenceType` 8) names the tracks of its bloc
 blocks. When the tables of the blocks do not lead to tracks of the same ACB, such a cue keeps the names
 that cridecoder gives; these can belong to the tracks of another cue.
 
+A cue that refers to a waveform without a sequence (`ReferenceType` 1) names this waveform like any other.
+
 ### Contested keys
 
 Two outputs can ask for the same key, for example when two bundles contain objects of one container.

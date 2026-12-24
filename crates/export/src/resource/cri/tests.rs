@@ -11,8 +11,39 @@ use sirius_asset_journal::{
     options::{ContainerMode, CriExport},
     verify,
 };
-use sirius_asset_testkit::{acb::synthetic_acb, adx::synthetic_adx};
+use sirius_asset_testkit::{acb::synthetic_acb, adx::synthetic_adx, log::Logged};
 use std::collections::BTreeMap;
+
+mod direct_cues;
+
+/// The report of an ACB that is exported into the directory `name`.
+fn export_acb(export: &Exporter, root: &Path, name: &str, acb: &[u8], key: u64) -> ResourceReport {
+    let output = root.join(name);
+    fs::create_dir(&output).unwrap();
+    let mut report = ResourceReport::default();
+    export.acb(acb, &output, key, &mut report, &output).unwrap();
+    report
+}
+fn read(path: &Path) -> sonic_rs::Value {
+    sonic_rs::from_slice(&fs::read(path).unwrap()).unwrap()
+}
+fn files(report: &ResourceReport) -> Vec<(&str, &str)> {
+    let outputs = report.outputs.iter();
+    outputs
+        .map(|output| (output.path.as_str(), output.kind.as_str()))
+        .collect()
+}
+fn warning(message: &str, fields: &[(&str, &str)]) -> Logged {
+    Logged {
+        level: tracing::Level::WARN,
+        target: "sirius_asset_updater::export".into(),
+        message: message.into(),
+        fields: fields
+            .iter()
+            .map(|(name, value)| ((*name).into(), (*value).into()))
+            .collect(),
+    }
+}
 
 #[tokio::test]
 async fn cri_container_preservation_keeps_exact_bytes_and_rejects_decoded_completeness() {
