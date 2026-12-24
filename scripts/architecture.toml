@@ -92,5 +92,4 @@ owners = [
   "root -> opendal-http-transport-reqwest",
   "root -> reqsign-aws-v4",
   "root -> reqsign-core",
-  "root -> unity-rs-core",
 ]

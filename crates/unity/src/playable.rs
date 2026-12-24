@@ -1,11 +1,10 @@
 //! Merges the MonoBehaviours of a `.playable` container into one timeline JSON.
-use super::Object;
-use crate::{export::err, Error};
+use crate::{Object, UnityError};
 use serde::Serialize;
 use sirius_asset_journal::options::read_kinds::class_id;
 use sirius_asset_journal::report::ObjectIdentity;
 
-pub(in crate::export) struct PlayableObject {
+pub struct PlayableObject {
     name: String,
     index: usize,
     data: Vec<u8>,
@@ -13,7 +12,7 @@ pub(in crate::export) struct PlayableObject {
 }
 impl PlayableObject {
     /// `data` is the type tree JSON of the object.
-    pub(in crate::export) fn new(object: Object<'_>, data: Vec<u8>) -> Result<Self, Error> {
+    pub fn new(object: Object<'_>, data: Vec<u8>) -> Result<Self, UnityError> {
         Ok(Self {
             name: object
                 .native
@@ -41,14 +40,14 @@ struct PlayableExportObject {
 }
 /// One pretty JSON per container, objects ordered by name then bundle order; the output takes
 /// the first object's identity under the normalized container.
-pub(in crate::export) fn merge_playable(
+pub fn merge_playable(
     container: String,
     mut objects: Vec<PlayableObject>,
-) -> Result<(ObjectIdentity, Vec<u8>), Error> {
+) -> Result<(ObjectIdentity, Vec<u8>), UnityError> {
     objects.sort_by(|a, b| a.name.cmp(&b.name).then(a.index.cmp(&b.index)));
     let identity = ObjectIdentity {
         container: Some(container.clone()),
-        ..objects.first().ok_or(Error::AssetPath)?.identity.clone()
+        ..objects.first().ok_or(UnityError::Name)?.identity.clone()
     };
     let merged = PlayableExport {
         object_count: objects.len(),
@@ -58,16 +57,16 @@ pub(in crate::export) fn merge_playable(
                 Ok(PlayableExportObject {
                     name: o.name,
                     asset_type: "MonoBehaviour",
-                    data: sonic_rs::from_slice(&o.data).map_err(err)?,
+                    data: sonic_rs::from_slice(&o.data)?,
                 })
             })
-            .collect::<Result<_, Error>>()?,
+            .collect::<Result<_, UnityError>>()?,
         container,
     };
-    Ok((identity, sonic_rs::to_vec_pretty(&merged).map_err(err)?))
+    Ok((identity, sonic_rs::to_vec_pretty(&merged)?))
 }
 /// The normalized container of a MonoBehaviour that belongs to a `.playable` timeline.
-pub(in crate::export) fn playable_container(object: Object<'_>) -> Option<String> {
+pub fn playable_container(object: Object<'_>) -> Option<String> {
     let container = object
         .native
         .container()

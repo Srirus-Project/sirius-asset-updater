@@ -1,11 +1,8 @@
 //! Decodes textures, sprites and texture arrays to RGBA.
-use super::{unsupported::Unsupported, Object};
 use crate::{
-    export::{
-        err,
-        image::{Picture, RowOrder},
-    },
-    Error,
+    image::{Picture, RowOrder},
+    unsupported::Unsupported,
+    Object, UnityError,
 };
 use sirius_asset_journal::options::read_kinds::{class_id, Kind};
 use unity_rs_core::{
@@ -15,15 +12,15 @@ use unity_rs_core::{
 };
 
 /// The picture of a Texture2D or Sprite, or the fields of a texture without image data.
-pub(in crate::export) enum Texture {
+pub enum Texture {
     Image(Picture),
     Fields(Vec<u8>),
 }
-pub(in crate::export) fn decode_texture(
+pub fn decode_texture(
     object: Object<'_>,
     read_kind: Kind,
     limit: u64,
-) -> Result<Texture, Error> {
+) -> Result<Texture, UnityError> {
     let native = object.native;
     let (image, order) = if object.class_id() == class_id::TEXTURE_2D {
         match native.decode_texture_mip(0, TextureReadLimits::default()) {
@@ -36,12 +33,12 @@ pub(in crate::export) fn decode_texture(
             {
                 return object.read_type_tree_json(limit).map(Texture::Fields);
             }
-            Err(error) => return Err(err(error)),
+            Err(error) => return Err(UnityError::decoder(error)),
         }
     } else {
         let sprite = native
             .decode_sprite(SpriteReadLimits::default(), TextureReadLimits::default())
-            .map_err(err)?;
+            .map_err(UnityError::decoder)?;
         (sprite, RowOrder::TopDown)
     };
     Ok(Texture::Image(Picture::new(
@@ -52,12 +49,12 @@ pub(in crate::export) fn decode_texture(
     )))
 }
 
-pub(in crate::export) struct TextureArray {
+pub struct TextureArray {
     array: Texture2DArray,
     limits: TextureArrayReadLimits,
 }
 /// Reads a texture array whose decoded layers fit the output limit.
-pub(in crate::export) fn read_texture_array(object: Object<'_>) -> Result<TextureArray, Error> {
+pub fn read_texture_array(object: Object<'_>) -> Result<TextureArray, UnityError> {
     let limits = TextureArrayReadLimits::default();
     let array = read_texture2d_array(
         object.studio.collection(),
@@ -65,26 +62,26 @@ pub(in crate::export) fn read_texture_array(object: Object<'_>) -> Result<Textur
         object.native.object_index(),
         limits,
     )
-    .map_err(err)?;
+    .map_err(UnityError::decoder)?;
     let decoded_bytes = u64::from(array.width)
         .checked_mul(u64::from(array.height))
         .and_then(|n| n.checked_mul(4))
         .and_then(|n| n.checked_mul(u64::from(array.layer_count())))
-        .ok_or(Error::Size)?;
+        .ok_or(UnityError::Size)?;
     if decoded_bytes > limits.maximum_output_bytes {
-        return Err(Error::Size);
+        return Err(UnityError::Size);
     }
     Ok(TextureArray { array, limits })
 }
 impl TextureArray {
-    pub(in crate::export) fn layers(&self) -> u32 {
+    pub fn layers(&self) -> u32 {
         self.array.layer_count()
     }
-    pub(in crate::export) fn decode(&self, layer: u32) -> Result<Picture, Error> {
+    pub fn decode(&self, layer: u32) -> Result<Picture, UnityError> {
         let image = self
             .array
             .decode_layer_mip0_rgba8(layer, self.limits)
-            .map_err(err)?;
+            .map_err(UnityError::decoder)?;
         Ok(Picture::new(
             image.width,
             image.height,

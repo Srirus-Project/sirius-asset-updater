@@ -13,9 +13,11 @@ sirius-asset-core.workspace = true
 sirius-asset-journal.workspace = true
 serde.workspace = true
 sonic-rs.workspace = true
+thiserror.workspace = true
 unity-rs-core.workspace = true
 
 [dev-dependencies]
 sirius-asset-testkit.workspace = true
 png.workspace = true
 tempfile.workspace = true
+yaml_serde.workspace = true

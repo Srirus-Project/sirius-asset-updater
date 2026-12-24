@@ -1,5 +1,5 @@
 //! One bundle, the objects in it and the dependencies it is opened with.
-use crate::{export::err, Error};
+use crate::UnityError;
 use sirius_asset_journal::options::{
     read_kinds::{class_id, Kind, Policy},
     Selection,
@@ -12,39 +12,45 @@ use unity_rs_core::{
     studio::{Studio, StudioObject},
 };
 
-pub(in crate::export) struct Bundle(Studio);
+/// An opened bundle, perhaps together with its dependencies.
+pub struct Bundle(Studio);
 
 /// Files that make one bundle readable.
-pub(in crate::export) struct Files(Vec<(String, Region)>);
+pub struct Files(Vec<(String, Region)>);
+
+/// Size of a bundle and its dependencies together.
+const MAXIMUM_OPENED_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 
 /// One serialized object.
 #[derive(Clone, Copy)]
-pub(in crate::export) struct Object<'a> {
-    pub(super) studio: &'a Studio,
-    pub(super) native: StudioObject<'a>,
+pub struct Object<'a> {
+    pub(crate) studio: &'a Studio,
+    pub(crate) native: StudioObject<'a>,
     /// Position among all objects that were opened together.
-    pub(super) index: usize,
+    pub(crate) index: usize,
 }
 
 impl Bundle {
-    pub(in crate::export) fn open(path: &Path) -> Result<Self, Error> {
-        Studio::open(path).map(Self).map_err(err)
+    pub fn open(path: &Path) -> Result<Self, UnityError> {
+        Studio::open(path).map(Self).map_err(UnityError::decoder)
     }
-    pub(in crate::export) fn open_files(files: Files) -> Result<Self, Error> {
-        Studio::open_regions(files.0).map(Self).map_err(err)
+    pub fn open_files(files: Files) -> Result<Self, UnityError> {
+        Studio::open_regions(files.0)
+            .map(Self)
+            .map_err(UnityError::decoder)
     }
     /// What the reader left out, for the report of the resource.
-    pub(in crate::export) fn diagnostics(&self) -> impl Iterator<Item = &str> {
+    pub fn diagnostics(&self) -> impl Iterator<Item = &str> {
         self.0
             .load_diagnostics()
             .iter()
             .map(|diagnostic| diagnostic.message.as_str())
     }
     /// Paths of the serialized files, see `Object::source_path`.
-    pub(in crate::export) fn source_paths(&self) -> BTreeSet<String> {
+    pub fn source_paths(&self) -> BTreeSet<String> {
         self.0.files().map(|file| file.path().to_owned()).collect()
     }
-    pub(in crate::export) fn objects(&self) -> impl Iterator<Item = Object<'_>> {
+    pub fn objects(&self) -> impl Iterator<Item = Object<'_>> {
         self.0.objects().enumerate().map(|(index, native)| Object {
             studio: &self.0,
             native,
@@ -52,11 +58,7 @@ impl Bundle {
         })
     }
     /// Cross-bundle atlas and streamed media references use catalog dependency closure.
-    pub(in crate::export) fn reads_dependencies(
-        &self,
-        selection: &Selection,
-        read_kinds: &Policy,
-    ) -> bool {
+    pub fn reads_dependencies(&self, selection: &Selection, read_kinds: &Policy) -> bool {
         self.objects().any(|object| {
             matches!(
                 object.class_id(),
@@ -73,24 +75,24 @@ impl Bundle {
 }
 
 impl<'a> Object<'a> {
-    pub(in crate::export) fn class_id(&self) -> i32 {
+    pub fn class_id(&self) -> i32 {
         self.native.class_id()
     }
-    pub(in crate::export) fn path_id(&self) -> i64 {
+    pub fn path_id(&self) -> i64 {
         self.native.path_id()
     }
-    pub(in crate::export) fn source_path(&self) -> &str {
+    pub fn source_path(&self) -> &str {
         self.native.source_path()
     }
     /// Names the object uniquely among those that were opened together.
-    pub(in crate::export) fn stem(&self) -> String {
+    pub fn stem(&self) -> String {
         format!("{}_{}", self.native.file_index(), self.path_id())
     }
-    pub(in crate::export) fn identity(&self) -> Result<ObjectIdentity, Error> {
+    pub fn identity(&self) -> Result<ObjectIdentity, UnityError> {
         Ok(ObjectIdentity {
             source_file: Path::new(self.source_path())
                 .file_name()
-                .ok_or(Error::AssetPath)?
+                .ok_or(UnityError::Name)?
                 .to_string_lossy()
                 .into_owned(),
             path_id: self.path_id(),
@@ -100,53 +102,53 @@ impl<'a> Object<'a> {
         })
     }
     /// The serialized bytes.
-    pub(in crate::export) fn read_raw(&self, limit: u64) -> Result<Vec<u8>, Error> {
-        self.native.read_raw(limit).map_err(err)
+    pub fn read_raw(&self, limit: u64) -> Result<Vec<u8>, UnityError> {
+        self.native.read_raw(limit).map_err(UnityError::decoder)
     }
     /// All fields that the type tree describes, as JSON.
-    pub(in crate::export) fn read_type_tree_json(&self, limit: u64) -> Result<Vec<u8>, Error> {
+    pub fn read_type_tree_json(&self, limit: u64) -> Result<Vec<u8>, UnityError> {
         self.native
             .read_type_tree_json(false, limit as usize)
-            .map_err(err)
+            .map_err(UnityError::decoder)
     }
     /// Whether the type tree has opaque bytes, for which its JSON stores only an offset and a size.
-    pub(in crate::export) fn has_typeless_data(&self) -> Result<bool, Error> {
+    pub fn has_typeless_data(&self) -> Result<bool, UnityError> {
         let tree = self
             .file()
             .object_type_tree(self.native.object_index())
-            .map_err(err)?;
+            .map_err(UnityError::decoder)?;
         Ok(tree
             .nodes
             .iter()
             .any(|node| node.type_name == "TypelessData"))
     }
-    pub(super) fn file(&self) -> &'a SerializedFile {
+    pub(crate) fn file(&self) -> &'a SerializedFile {
         &self.studio.collection().serialized_files()[self.native.file_index()].file
     }
 }
 
 /// The bundle and its dependencies as one bounded set of files.
-pub(in crate::export) fn dependency_files(
+pub fn dependency_files(
     path: &Path,
     dependencies: &BTreeSet<String>,
     asset_root: &Path,
-) -> Result<Files, Error> {
+) -> Result<Files, UnityError> {
     let mut regions = vec![(
         path.to_string_lossy().into_owned(),
-        Region::from_file(path).map_err(err)?,
+        Region::from_file(path).map_err(UnityError::decoder)?,
     )];
-    let mut total = fs::metadata(path).map_err(err)?.len();
+    let mut total = fs::metadata(path)?.len();
     for dependency in dependencies {
         let p = asset_root.join(dependency);
         total = total
-            .checked_add(fs::metadata(&p).map_err(err)?.len())
-            .ok_or(Error::Size)?;
-        if total > 2 * 1024 * 1024 * 1024 {
-            return Err(Error::Size);
+            .checked_add(fs::metadata(&p)?.len())
+            .ok_or(UnityError::Size)?;
+        if total > MAXIMUM_OPENED_BYTES {
+            return Err(UnityError::Size);
         }
         regions.push((
             p.to_string_lossy().into_owned(),
-            Region::from_file(p).map_err(err)?,
+            Region::from_file(p).map_err(UnityError::decoder)?,
         ));
     }
     Ok(Files(regions))

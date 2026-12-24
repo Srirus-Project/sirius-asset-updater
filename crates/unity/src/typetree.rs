@@ -2,9 +2,9 @@
 use sonic_rs::{JsonContainerTrait, JsonValueTrait};
 use std::io::Write;
 
-pub(super) struct JsonBuffer {
-    pub(super) bytes: Vec<u8>,
-    pub(super) limit: usize,
+pub(crate) struct JsonBuffer {
+    pub(crate) bytes: Vec<u8>,
+    pub(crate) limit: usize,
 }
 impl Write for JsonBuffer {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
@@ -19,7 +19,7 @@ impl Write for JsonBuffer {
     }
 }
 
-pub(super) fn empty_mesh(value: &sonic_rs::Value) -> bool {
+pub(crate) fn empty_mesh(value: &sonic_rs::Value) -> bool {
     value
         .get("m_VertexData")
         .and_then(|v| v.get("m_VertexCount"))

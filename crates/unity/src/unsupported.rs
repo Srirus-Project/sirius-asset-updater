@@ -3,14 +3,14 @@
 use unity_rs_core::Error;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Unsupported {
+pub(crate) enum Unsupported {
     EmptyMesh,
     EmptyTexture,
     Other,
 }
 impl Unsupported {
     /// `None` when the object is broken or could not be read.
-    pub(super) fn of(error: &Error) -> Option<Self> {
+    pub(crate) fn of(error: &Error) -> Option<Self> {
         let Error::Unsupported(text) = error else {
             return None;
         };

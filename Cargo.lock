@@ -2939,7 +2939,9 @@ dependencies = [
  "sirius-asset-testkit",
  "sonic-rs",
  "tempfile",
+ "thiserror",
  "unity-rs-core",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2992,7 +2994,6 @@ dependencies = [
  "tokio",
  "tower",
  "tracing",
- "unity-rs-core",
  "uuid",
  "yaml_serde",
 ]

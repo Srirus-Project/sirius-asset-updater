@@ -1,5 +1,5 @@
 //! Tables and error texts that must agree with unity-rs.
-use super::{unsupported::Unsupported, Bundle};
+use crate::{unsupported::Unsupported, Bundle};
 use sirius_asset_journal::options::read_kinds::class_id;
 use sirius_asset_testkit::unity::{synthetic_empty_texture, synthetic_texture};
 use std::fs;

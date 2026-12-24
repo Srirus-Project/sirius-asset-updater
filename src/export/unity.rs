@@ -1,20 +1,6 @@
-//! Unity decoding without permits or output files.
-mod bundle;
-mod embedded_audio;
-mod limits;
-mod moc;
-mod object;
-mod playable;
-mod simple_media;
-#[cfg(test)]
-mod tests;
-mod texture;
-mod typetree;
-mod unsupported;
-
-pub(super) use bundle::{dependency_files, Bundle, Object};
-pub(super) use embedded_audio::{inline_acbs, join_chunks, split_chunks};
-pub(super) use object::decode_object;
-pub(super) use playable::{merge_playable, playable_container, PlayableObject};
-pub(super) use simple_media::read_media;
-pub(super) use texture::{decode_texture, read_texture_array, Texture};
+//! The Unity crate under the names that the export uses.
+pub(super) use sirius_asset_unity::{
+    decode_object, decode_texture, dependency_files, inline_acbs, join_chunks, merge_playable,
+    playable_container, read_media, read_texture_array, split_chunks, Bundle, Object,
+    PlayableObject, Texture,
+};

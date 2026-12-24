@@ -48,7 +48,6 @@ ipnet.workspace = true
 rustls.workspace = true
 axum-server.workspace = true
 axum.workspace = true
-unity-rs-core.workspace = true
 png.workspace = true
 futures-util.workspace = true
 aes.workspace = true
