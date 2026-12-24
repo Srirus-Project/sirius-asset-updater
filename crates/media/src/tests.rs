@@ -10,7 +10,7 @@ use {
         testing::{Trace, ATTEMPT},
     },
     sirius_asset_core::Error,
-    sirius_asset_testkit::log::Capture,
+    sirius_asset_testkit::{log::Capture, script},
     std::{sync::atomic::Ordering, time::Instant},
 };
 
@@ -72,17 +72,11 @@ pub(crate) fn wav(channels: u16, rate: u32, pcm: &[u8]) -> Vec<u8> {
     .concat()
 }
 
-/// An FFmpeg that runs `script`. Its last argument is `$target`.
+/// An FFmpeg that runs `body`. Its last argument is `$target`.
 #[cfg(unix)]
-pub(crate) fn program(directory: &std::path::Path, script: &str) -> PathBuf {
-    use std::os::unix::fs::PermissionsExt;
+pub(crate) fn program(directory: &std::path::Path, body: &str) -> PathBuf {
     let path = directory.join("ffmpeg");
-    std::fs::write(
-        &path,
-        format!("#!/bin/sh\nfor target do :; done\n{script}\n"),
-    )
-    .unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
+    script::write(&path, &format!("for target do :; done\n{body}"));
     path
 }
 

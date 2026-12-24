@@ -71,18 +71,15 @@ pub(super) fn real_ffmpeg(args: &[std::ffi::OsString]) {
 /// FFmpeg that only counts: every movie has the number of frames that `frames` prints.
 #[cfg(unix)]
 pub(super) fn counting_ffmpeg(directory: &Path, frames: &str) -> std::path::PathBuf {
-    use std::os::unix::fs::PermissionsExt;
     let path = directory.join("counting-ffmpeg");
-    std::fs::write(
+    sirius_asset_testkit::script::write(
         &path,
-        format!(
-            "#!/bin/sh\nfor target do\n\
+        &format!(
+            "for target do\n\
              [ \"$last\" = -progress ] && echo \"frame=$({frames})\" > \"$target\"\n\
              last=$target\ndone\n\
-             [ \"$target\" = - ] || echo made > \"$target\"\n"
+             [ \"$target\" = - ] || echo made > \"$target\""
         ),
-    )
-    .unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
+    );
     path
 }

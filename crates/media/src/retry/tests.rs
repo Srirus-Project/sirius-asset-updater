@@ -1,23 +1,21 @@
 use super::*;
 use crate::{backend::Encoding, tests::Setup};
 use sirius_asset_core::Error;
+use sirius_asset_testkit::script;
 use std::path::PathBuf;
 
 /// Fake FFmpeg: counts invocations, fails the first `fails` with `failure` on stderr after
 /// writing a partial output, refuses to overwrite an existing output, then succeeds.
 fn flaky_media_tool(directory: &Path, fails: usize, failure: &str) -> (PathBuf, PathBuf) {
-    use std::os::unix::fs::PermissionsExt;
     let script = directory.join(format!("flaky-media-{fails}"));
     let count = directory.join(format!("flaky-count-{fails}"));
-    fs::write(
+    script::write(
         &script,
-        format!(
-            "#!/bin/sh\nn=$(cat '{count}' 2>/dev/null || echo 0)\nn=$((n+1))\necho $n > '{count}'\nfor target do :; done\nif [ -e \"$target\" ]; then echo 'output already exists' >&2; exit 1; fi\nif [ $n -le {fails} ]; then printf partial > \"$target\"; {failure}; fi\nprintf complete > \"$target\"\n",
+        &format!(
+            "n=$(cat '{count}' 2>/dev/null || echo 0)\nn=$((n+1))\necho $n > '{count}'\nfor target do :; done\nif [ -e \"$target\" ]; then echo 'output already exists' >&2; exit 1; fi\nif [ $n -le {fails} ]; then printf partial > \"$target\"; {failure}; fi\nprintf complete > \"$target\"",
             count = count.display(),
         ),
-    )
-    .unwrap();
-    fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+    );
     (script, count)
 }
 

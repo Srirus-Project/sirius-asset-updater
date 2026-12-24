@@ -21,6 +21,8 @@ pub mod http;
 pub mod log;
 pub mod publication;
 pub mod s3;
+#[cfg(unix)]
+pub mod script;
 pub mod snapshot;
 pub mod sts;
 pub mod tls;

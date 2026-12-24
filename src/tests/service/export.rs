@@ -226,7 +226,6 @@ async fn job_publishes_partially_only_when_the_stable_layout_allows_it() {
         service::{Profile, Service, ServiceConfig},
     };
     use sonic_rs::JsonValueTrait;
-    use std::os::unix::fs::PermissionsExt;
     let directory = tempfile::tempdir().unwrap();
     let publication = publication::complete(
         &directory.path().join("input"),
@@ -241,8 +240,7 @@ async fn job_publishes_partially_only_when_the_stable_layout_allows_it() {
     std::env::set_var(&key, "305419896");
     // WAV export needs no media tool; the exporter only checks that one is configured.
     let ffmpeg = directory.path().join("ffmpeg");
-    std::fs::write(&ffmpeg, "#!/bin/sh\nexit 0\n").unwrap();
-    std::fs::set_permissions(&ffmpeg, std::fs::Permissions::from_mode(0o755)).unwrap();
+    sirius_asset_testkit::script::write(&ffmpeg, "exit 0");
     let export = directory.path().join("export.yaml");
     std::fs::write(
         &export,

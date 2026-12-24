@@ -164,21 +164,14 @@ fn auto_video_timing_fallback_cleans_partial_output_and_matches_cli() {
 #[cfg(unix)]
 #[test]
 fn encoder_stage_deadlines_prevent_spawn_and_recover_without_cross_stage_blocking() {
-    use std::os::unix::fs::PermissionsExt;
     let root = tempfile::tempdir().unwrap();
-    let mut cfg = Setup::new(root.path().join("encoder"));
+    let mut cfg = Setup::new(program(root.path(), "printf started > \"$target\""));
     cfg.limits.stage_limits.auto_tune = true;
     cfg.limits.detected_cpus = 2;
     cfg.limits.cpu.budget_ratio = 0.5;
     cfg.limits.stage_limits.audio_encode = Some(64);
     cfg.limits.stage_limits.video_encode = Some(64);
     cfg.timeout = std::time::Duration::from_secs(1);
-    fs::write(
-        &cfg.ffmpeg,
-        "#!/bin/sh\nfor target do :; done\nprintf started > \"$target\"\n",
-    )
-    .unwrap();
-    fs::set_permissions(&cfg.ffmpeg, fs::Permissions::from_mode(0o700)).unwrap();
     let marker = root.path().join("started");
     let input = root.path().join("input");
     let output = root.path().join("output");

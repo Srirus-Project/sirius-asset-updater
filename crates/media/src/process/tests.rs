@@ -109,21 +109,16 @@ fn no_attempt_sees_the_decryption_key() {
 #[cfg(unix)]
 #[test]
 fn service_media_gate_bounds_independent_exports_and_releases_cancelled_waiters() {
-    use std::os::unix::fs::PermissionsExt;
     use std::sync::Arc;
     let directory = tempfile::tempdir().unwrap();
-    let script = directory.path().join("shared-media-fixture");
     let log = directory.path().join("shared-events");
-    fs::write(
-        &script,
-        format!(
-            "#!/bin/sh\necho start >> '{}'\nsleep 0.05\necho end >> '{}'\n",
-            log.display(),
+    let script = program(
+        directory.path(),
+        &format!(
+            "echo start >> '{0}'\nsleep 0.05\necho end >> '{0}'",
             log.display()
         ),
-    )
-    .unwrap();
-    fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+    );
     let shared = Arc::new(Gate::default());
     let configs: Vec<_> = (0..2)
         .map(|_| {
@@ -193,20 +188,15 @@ fn service_media_gate_bounds_independent_exports_and_releases_cancelled_waiters(
 #[cfg(unix)]
 #[test]
 fn media_process_gate_bounds_children_and_cancels_or_times_out_before_spawn() {
-    use std::os::unix::fs::PermissionsExt;
     let directory = tempfile::tempdir().unwrap();
-    let script = directory.path().join("media-fixture");
     let log = directory.path().join("events");
-    fs::write(
-        &script,
-        format!(
-            "#!/bin/sh\necho start >> '{}'\nsleep 0.1\necho end >> '{}'\n",
-            log.display(),
+    let script = program(
+        directory.path(),
+        &format!(
+            "echo start >> '{0}'\nsleep 0.1\necho end >> '{0}'",
             log.display()
         ),
-    )
-    .unwrap();
-    fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+    );
     for limit in [1, 2] {
         let mut cfg = Setup::new(script.clone());
         cfg.limits.media_concurrency = limit;
@@ -287,21 +277,14 @@ fn media_process_gate_bounds_children_and_cancels_or_times_out_before_spawn() {
 #[cfg(unix)]
 #[test]
 fn cancelled_or_timed_out_media_process_is_killed_and_reaped() {
-    use std::os::unix::fs::PermissionsExt;
     for cancel_requested in [true, false] {
         let root = tempfile::tempdir().unwrap();
-        let executable = root.path().join("media-fixture");
         let pid_file = root.path().join("pid");
         // exec preserves the PID, so the test observes the actual long-running child.
-        fs::write(
-            &executable,
-            format!(
-                "#!/bin/sh\necho $$ > '{}'\nexec /bin/sleep 60\n",
-                pid_file.display()
-            ),
-        )
-        .unwrap();
-        fs::set_permissions(&executable, fs::Permissions::from_mode(0o700)).unwrap();
+        let executable = program(
+            root.path(),
+            &format!("echo $$ > '{}'\nexec /bin/sleep 60", pid_file.display()),
+        );
         let mut cfg = Setup::new(executable);
         // Parallel suites may delay shell startup past one second. Leave room
         // for its PID marker, while remaining far below the 60-second child.
@@ -309,7 +292,9 @@ fn cancelled_or_timed_out_media_process_is_killed_and_reaped() {
         let cancel = cfg.limits.cancel.clone();
         let started = Instant::now();
         let worker = std::thread::spawn(move || cfg.media().run(&[]));
-        while !pid_file.exists() {
+        // The shell creates the file before it writes the line.
+        let written = || fs::read_to_string(&pid_file).is_ok_and(|text| text.ends_with('\n'));
+        while !written() {
             if worker.is_finished() {
                 panic!(
                     "media child returned before readiness marker: {:?}",
