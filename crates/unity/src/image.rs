@@ -35,7 +35,7 @@ impl Picture {
     }
 }
 
-/// Fails when the encoded file would be larger than `limit` bytes.
+/// Fails when the encoded file would be larger than `limit` bytes. For WebP and JPEG the pixels must fit, too.
 pub fn encode(picture: &Picture, format: &ImageExport, limit: u64) -> Result<Vec<u8>, UnityError> {
     format.validate().map_err(|_| UnityError::Options)?;
     let mut options = ImageEncodeOptions {
