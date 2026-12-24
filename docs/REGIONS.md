@@ -8,9 +8,9 @@ one protocol family and cannot switch regions or account identity.
 | Region | Game selection | Area ID | Default platform | Protocol family | Current capability |
 | --- | --- | --- | --- | --- | --- |
 | `jp` | Japan | Not inferred | `iOS` | JP 1.0.4 | Existing JP proxy and verified download/export pipeline |
-| `hk` | TW/HK/MO | 2 | `Android` | Global 1.0.1 | Server discovery, anonymous version query and asset download/verification/export (schema-3 snapshots); full catalog verified live |
-| `en` | EN Region | 3 | `Android` | Global 1.0.1 | Server discovery, anonymous version query and asset download/verification/export (schema-3 snapshots); selection verified live |
-| `kr` | Korea | 4 | `Android` | Global 1.0.1 | Server discovery, anonymous version query and asset download/verification/export (schema-3 snapshots); selection verified live |
+| `hk` | TW/HK/MO | 2 | `Android` | Global 1.0.3 | Server discovery, anonymous version query and asset download/verification/export (schema-3 snapshots); full catalog verified live |
+| `en` | EN Region | 3 | `Android` | Global 1.0.3 | Server discovery, anonymous version query and asset download/verification/export (schema-3 snapshots); selection verified live |
+| `kr` | Korea | 4 | `Android` | Global 1.0.3 | Server discovery, anonymous version query and asset download/verification/export (schema-3 snapshots); selection verified live |
 | `cn` | Reserved | Unknown | Not operational | Not supplied | Configuration is recognized but startup/check rejects it |
 
 `global` is not a region. HK, EN and KR have distinct API roots and Master versions. EN and KR
@@ -22,9 +22,10 @@ never paste the whole list into an endpoint. No automatic endpoint switching is 
 ## API proxy
 
 Omitting `region` preserves JP behavior. `platform` accepts exactly `iOS` or `Android`; when omitted
-it follows the table. A Global instance selects `protocol/global/1.0.1` by default; an explicit
-protocol path must have the matching family. The JP default path is `protocol/sirius/1.0.4`, but
-older proxies default to 1.0.3: the updater's `protocol_version` must be the one the proxy uses.
+it follows the table. A Global instance selects `protocol/global/1.0.3` by default; an explicit
+protocol path must have the matching family. The JP default path is `protocol/sirius/1.0.4`. Older
+proxies default to 1.0.3 for JP and 1.0.1 for Global: the updater's `protocol_version` must be the one
+the proxy uses.
 Both bundles generate native prost/pbjson codecs at build time. Exact fingerprints select native
 codecs; compatible changed definitions use dynamic startup/reload.
 
@@ -42,8 +43,9 @@ Global automatic Master storage is rejected until that pipeline is verified.
 ## Asset updater
 
 Configure the same region, platform, client version and protocol version as the proxy.
-`protocol_version` defaults to 1.0.4 for JP (1.0.3 before updater 1.2.7) and 1.0.1 for HK/EN/KR; it can be pinned explicitly
-when deploying a new verified bundle. `cdn_roots` matches the entire HTTPS base URL, including
+`protocol_version` defaults to 1.0.4 for JP (1.0.3 before updater 1.2.7) and 1.0.3 for HK/EN/KR
+(1.0.1 up to updater 1.2.9). Pin it when the proxy uses another bundle, for example an older proxy
+that still reports 1.0.1. `cdn_roots` matches the entire HTTPS base URL, including
 its path. Each root states its `authorization`: `basic` (the default, required for JP) with
 username/password environment references that belong only to that base URL, or `none` (HK/EN/KR
 only, see [Global assets](#global-assets-hkenkr)). Redirects remain disabled and unknown

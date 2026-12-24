@@ -2,12 +2,12 @@
 {
   "region": "kr",
   "platform": "Android",
-  "protocol_version": "1.0.1",
+  "protocol_version": "1.0.3",
   "game_api_root": "http://127.0.0.1:9999",
   "internal_token_env": "SIRIUS_KR_INTERNAL_TOKEN",
   "refresh_token_env": "SIRIUS_KR_API_TOKEN",
   "environment": "release",
-  "client_version": "1.0.1",
+  "client_version": "1.0.3",
   "output": "./downloads/kr/catalogs",
   "cdn_roots": {
     "https://l14-prod-sg-patch-sirius.bilibiligame.net/prod/kr_461b4e9a7c2385f0e2d966a1b73c8f52": {

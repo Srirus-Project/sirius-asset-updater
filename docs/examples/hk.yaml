@@ -2,12 +2,12 @@
 {
   "region": "hk",
   "platform": "Android",
-  "protocol_version": "1.0.1",
+  "protocol_version": "1.0.3",
   "game_api_root": "http://127.0.0.1:9999",
   "internal_token_env": "SIRIUS_HK_INTERNAL_TOKEN",
   "refresh_token_env": "SIRIUS_HK_API_TOKEN",
   "environment": "release",
-  "client_version": "1.0.1",
+  "client_version": "1.0.3",
   "output": "./downloads/hk/catalogs",
   "cdn_roots": {
     "https://l14-prod-hk-patch-sirius.gamerfusiontech.com/prod/hk_27f3c91e8b62d6056c7a19f2e83b6d10": {

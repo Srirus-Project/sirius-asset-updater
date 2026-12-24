@@ -28,7 +28,7 @@ fn legacy_tw_inputs_and_snapshots_are_read_as_hk_and_never_emitted() {
     // Download config (YAML), API snapshot and receipt all accept the alias.
     let yaml = format!(
         "region: tw\ngame_api_root: http://127.0.0.1:9999\ninternal_token_env: T\n\
-         environment: release\nclient_version: 1.0.1\noutput: out\n\
+         environment: release\nclient_version: 1.0.1\nprotocol_version: 1.0.1\noutput: out\n\
          cdn_roots:\n  {base}:\n    username_env: U\n    credential_env: P\n"
     );
     let cfg: Config = yaml_serde::from_str(&yaml).unwrap();

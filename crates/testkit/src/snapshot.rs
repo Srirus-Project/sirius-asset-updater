@@ -68,7 +68,7 @@ impl Snapshot {
             schema_version: 3,
             platform: "Android".into(),
             client_version: "1.0.1".into(),
-            protocol_version: "1.0.1".into(),
+            protocol_version: "1.0.3".into(),
             resource_version: "1.0.0.104".into(),
             platform_hash: GLOBAL_HASH.into(),
             credential_ref: String::new(),

@@ -2,12 +2,12 @@
 {
   "region": "en",
   "platform": "Android",
-  "protocol_version": "1.0.1",
+  "protocol_version": "1.0.3",
   "game_api_root": "http://127.0.0.1:9999",
   "internal_token_env": "SIRIUS_EN_INTERNAL_TOKEN",
   "refresh_token_env": "SIRIUS_EN_API_TOKEN",
   "environment": "release",
-  "client_version": "1.0.1",
+  "client_version": "1.0.3",
   "output": "./downloads/en/catalogs",
   "cdn_roots": {
     "https://l14-prod-sg-patch-sirius.bilibiligame.net/prod/en_3e8a72c5f1d9066b9a37c2e85f619db0": {

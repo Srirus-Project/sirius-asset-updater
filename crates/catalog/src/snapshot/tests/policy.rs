@@ -48,7 +48,7 @@ fn global_expected(region: Region, root: &str) -> Expected<'_> {
         region,
         platform: Platform::Android,
         client_version: "1.0.1",
-        protocol_version: "1.0.1",
+        protocol_version: "1.0.3",
         cdn_roots: BTreeMap::from([(root, ANONYMOUS)]),
         ..jp_expected()
     }
@@ -110,7 +110,7 @@ fn regional_snapshots_require_explicit_identity_and_keep_cdn_prefixes() {
     s.snapshot.region = Some(Region::En);
     s.snapshot.platform = "Android".into();
     s.snapshot.client_version = "1.0.1".into();
-    s.snapshot.protocol_version = "1.0.1".into();
+    s.snapshot.protocol_version = "1.0.3".into();
     s.snapshot.credential_ref = "P".into();
     // Global snapshots must state the Global layout (schema 3); schema 2 is JP layout only.
     assert_eq!(s.snapshot.schema_version, 2);

@@ -113,7 +113,7 @@ fn snapshots_must_agree_with_every_configured_identity() {
     assert_eq!(expected.region, Region::Kr);
     assert_eq!(expected.platform, Platform::Android);
     assert_eq!(expected.client_version, "1.0.1");
-    assert_eq!(expected.protocol_version, "1.0.1");
+    assert_eq!(expected.protocol_version, "1.0.3");
     assert_eq!(expected.locale, Some("ko"));
     let access = expected.cdn_roots["https://cdn.example/prod/kr_fixture"];
     assert_eq!(access.authorization, CdnAuthorization::None);

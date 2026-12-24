@@ -71,7 +71,7 @@ impl Region {
         match self {
             Self::Jp => "1.0.4",
             Self::Cn => "",
-            _ => "1.0.1",
+            _ => "1.0.3",
         }
     }
     pub fn matches_known_service(self, host: &str, path: &str) -> bool {
@@ -180,6 +180,15 @@ mod tests {
         LEGACY_HK_WARNED.store(false, Ordering::SeqCst);
         tracing::subscriber::with_default(subscriber, f);
         count.load(Ordering::SeqCst)
+    }
+
+    #[test]
+    fn protocol_defaults_are_the_ones_of_the_api_proxy() {
+        assert_eq!(Region::Jp.protocol_version(), "1.0.4");
+        for region in [Region::Hk, Region::En, Region::Kr] {
+            assert_eq!(region.protocol_version(), "1.0.3");
+        }
+        assert_eq!(Region::Cn.protocol_version(), "");
     }
 
     #[test]
