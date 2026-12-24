@@ -1,4 +1,4 @@
-# Verified export storage (1.2.0 development)
+# Verified export storage
 
 Publish an existing retained export with `sirius-asset-updater publish publish-config.yaml`.
 The command takes `input`, the expected `region`, and a `storage` configuration. See
@@ -7,19 +7,19 @@ The command takes `input`, the expected `region`, and a `storage` configuration.
 [storage-config.example.yaml](../storage-config.example.yaml). It requires `export_config` with
 `retain_outputs: true`; validation-only exports cannot be published. Verify-only jobs do not upload.
 
-OpenDAL 0.58.2 provides local filesystem and S3-compatible backends. All configured destinations
-are required. Names must be unique and providers are processed in order; per-provider object
-concurrency is bounded. Credentials use explicit environment references or the shared-file source below. S3 requires
-HTTPS, except literal loopback IPs for local testing. `backend.path_style` defaults to true for
-existing configurations (`https://endpoint/bucket/key`). Set it to false for virtual-host-style
-requests (`https://bucket.endpoint/key`), including signing against that request target. Virtual-host
-mode requires a DNS endpoint and a bucket without dots, matching the backend/TLS constraints. It
-disables implicit AWS configuration/metadata credentials and proxy discovery, and never follows
-redirects. No credentials, endpoints or signed requests appear in publication receipts or errors.
-Local destination roots must not overlap the export tree. Both trees must be owned by the updater
-and immutable to other writers; these checks are not a filesystem security boundary. A local
-destination stages each object under `<directory>/.staging` before moving it into place; object
-keys and publication prefixes are `/`-separated on every platform, including Windows.
+OpenDAL provides local filesystem and S3-compatible backends. All configured destinations are
+required. Names must be unique and providers are processed in order; per-provider object concurrency
+is bounded. Credentials use explicit environment references or the shared-file source below. S3
+requires HTTPS, except literal loopback IPs for local testing. `backend.path_style` defaults to true
+for existing configurations (`https://endpoint/bucket/key`). Set it to false for virtual-host-style
+requests (`https://bucket.endpoint/key`), including signing against that request target.
+Virtual-host mode requires a DNS endpoint and a bucket without dots, matching the backend/TLS
+constraints. It disables implicit AWS configuration/metadata credentials and proxy discovery, and
+never follows redirects. No credentials, endpoints or signed requests appear in publication receipts
+or errors. Local destination roots must not overlap the export tree. Both trees must be owned by the
+updater and immutable to other writers; these checks are not a filesystem security boundary. A local
+destination stages each object under `<directory>/.staging` before moving it into place; object keys
+and publication prefixes are `/`-separated on every platform, including Windows.
 
 ## Target preview and public URLs
 
@@ -31,99 +31,39 @@ its `example_publication_id` is illustrative, not a reserved ID or a verified pu
 It reports provider names, region-scoped key prefixes and optional public URLs, without backend
 credentials, origin endpoints or local directory paths. Reserved CN fails before planning.
 
-Each provider may set `public_base_url`, an HTTPS URL rooted at its bucket/filesystem root as
-served by your CDN. It supports a path prefix and rejects userinfo, query strings and fragments.
-The publication's provider receipt then includes `public_url`, formed by appending the complete
-`PREFIX/REGION/publications/UUID/` key prefix to that base. The trailing slash allows consumers
-to append URL-encoded relative object paths (including `complete.json`). Omitted configuration
-omits the field. For example, base `https://cdn.example/storage/` with prefix `assets` produces
+Each provider may set `public_base_url`, an HTTPS URL rooted at its bucket/filesystem root as served
+by your CDN. It supports a path prefix and rejects userinfo, query strings and fragments. The
+publication's provider receipt then includes `public_url`, formed by appending the complete key
+prefix to that base: `PREFIX/REGION/publications/UUID/`, or `PREFIX/` for a [stable
+layout](STABLE_LAYOUT.md). The trailing slash allows consumers to append URL-encoded relative object
+paths (including `complete.json`). Omitted configuration omits the field. For example, base
+`https://cdn.example/storage/` with prefix `assets` produces
 `https://cdn.example/storage/assets/jp/publications/UUID/`.
 
-This URL is configured routing information, not proof of anonymous availability. No CDN probe
-or public-access change is performed; configure matching CDN paths and ACL/bucket policies.
-Sirius profiles may use the region templates described below. The region is always added to
-the immutable publication key by the updater. The original updater has no publication
-registry, `latest` pointer or publication notification: it overwrites exported files at stable
-`prefix/relative-path` keys (`Haruki-Sekai-Asset-Updater@3d33ed03:src/core/storage.rs:96-181`,
-`:234-245`), and its only other mutable state object is the incremental download record
+This URL is configured routing information, not proof of anonymous availability. No CDN probe or
+public-access change is performed; configure matching CDN paths and ACL/bucket policies. Sirius
+profiles may use the region templates described below. The updater always adds the region to the key
+of a versioned publication. The original updater has no publication registry, `latest` pointer or
+publication notification: it overwrites exported files at stable `prefix/relative-path` keys
+(`Haruki-Sekai-Asset-Updater@3d33ed03:src/core/storage.rs:96-181`, `:234-245`), and its only other
+mutable state object is the incremental download record
 (`Haruki-Sekai-Asset-Updater@3d33ed03:src/core/download_records.rs:96-130`; see
-[HARUKI_CONFIG_AUDIT.md](HARUKI_CONFIG_AUDIT.md)). Its chart-hash Git sync is Sekai-specific and
-not applicable. There is therefore nothing to restore here. Sirius adds its own
-[completion notifications](JOB_SERVICE.md#completion-notifications) for verified jobs; a
-consumer-facing master registry belongs to the API requirements in
-[RESTORATION_1_2.md](RESTORATION_1_2.md), not to the updater.
+[HARUKI_CONFIG_AUDIT.md](HARUKI_CONFIG_AUDIT.md)). Its chart-hash Git sync is Sekai-specific and not
+applicable. There is therefore nothing to restore here. Sirius adds its own [completion
+notifications](JOB_SERVICE.md#completion-notifications) for verified jobs. The updater keeps no
+registry of publications; a consumer-facing master registry belongs to the API.
 
 ## Stable readable layout
 
-`layout: {type: stable}` on a provider publishes the same verified files under readable keys
-that are updated in place, like the original updater's `export.by_category` output
-(`Haruki-Sekai-Asset-Updater@3d33ed03:crates/sekai-asset-pipeline/src/export/paths.rs`). There
-are no `REGION/publications/UUID` segments and no numbered resource directories:
-
-```yaml
-providers:
-  - name: garage
-    prefix: hk            # keys are hk/<path>; {region} templates still work
-    layout:
-      type: stable
-      strip_prefixes: [Assets/AddressableResources]   # default
-      lowercase: true                                  # default
-      prune: false                                     # default
-      max_failed_resources: 0                          # default; see Partial publication
-    backend: {type: s3, ...}
-```
-
-Key rules (the export itself keeps numbered local directories; game names only become keys):
-
-| Output | Key |
-| --- | --- |
-| Unity object | container without the first matching `strip_prefixes` entry, output extension: `Assets/AddressableResources/Adv/Chat/back.png` → `adv/chat/back.png` |
-| Other objects of that container | `<container stem>.assets/<type dir>/<object name>.<ext>` (`sprite`, `gameobject`, `transform`, `recttransform`, `monobehaviour`, `mesh_renderer`, …) |
-| Flat exceptions | MonoBehaviour named like its container; the single Texture2D named like its container; fonts next to the container; AudioClip, VideoClip, SpriteAtlas |
-| TextAsset | container file name; `x.bytes` → `x`, `x.acb.bytes` → `x.acb`. Several TextAssets in one container that are not named like it go to `<stem>.assets/text_asset/<name>.bytes` |
-| MonoBehaviours of a `.playable` container | merged into one file at the container path: `timeline/x.playable` → `timeline/x.json`, `{container, object_count, objects: [{name, asset_type, data}]}` sorted by name, then bundle order (the original's `payload/playable.rs`) |
-| Texture2DArray | `<container stem>.assets/texture2d_array/<name>/layer_0000.png`, one image per layer |
-| ACB embedded in a Unity object | `<object key without extension>/<cue>.wav` and `<cue>.cues.json` |
-| Unnamed object | `<Type>_<n>`, numbered per container and type in catalog order (the original's `_#` would start a URL fragment) |
-| Object without container | `_bundles/<bundle>/<type dir>/<name>.<ext>` |
-| CRI ACB (`x_assets_x/dir/name_<hash>`) | `x/dir/name/<cue>.wav` and `<cue>.cues.json`, named by the first cue of each track; a track played by several cues is also published under each further cue name (same content, as the original wrote one file per cue); tracks without a cue keep their index (`00001.wav`). Non-HCA tracks (ADX and others) are published as stored (`.adx`/`.bin`) |
-| CRI USM | `x/dir/name/name.mkv`, `name.ivf`/`name.m2v`, `name.wav`, `name.usm.json`, `name.container-mask.json`; the alpha stream of a masked movie is `name.alpha.<ext>` |
-
-Object names are sanitized like the original (`<>:"/\|?*`, plus `#` and `%`, and control
-characters become `_`; repeated `(Clone)` becomes `__cloneN`; stems over 220 characters are
-truncated). Container components keep only normal path segments. Collisions resolve in catalog
-order: byte-identical content is written once, different content gets `__dup2`, `__dup3`, …
-Keys are compared case-insensitively.
-
-Each publication reads the previous `_sirius/files.jsonl`, uploads only new or changed files
-(same key, size and SHA-256 are skipped), and then writes `_sirius/files.jsonl` (one line per key:
-`path`, `bytes`, `sha256`, `source`, `kind` and the Unity `class_id`, `container`, `name`),
-`_sirius/summary.json` (the export summary) and finally `_sirius/version.json` (publication ID,
-the job's resource version, platform hash and catalog SHA-256, counts, completion time and the
-verification report). Consumers read `version.json` first. Files the export no longer produces
-stay published unless `prune: true`, which deletes only keys listed in the previous manifest.
-Unlike the versioned layout, a stable prefix changes in place: while a publication runs, readers
-can see a mix of old and new files, as with the original.
+By default every publication gets a new `PREFIX/REGION/publications/UUID/` tree. A provider with
+`layout: {type: stable}` publishes readable keys instead and updates them in place.
+[STABLE_LAYOUT.md](STABLE_LAYOUT.md) has its configuration, the key rules and the `_sirius/` files.
+Backends, credentials, limits, content types and S3 policies on this page apply to both layouts.
 
 ### Partial publication
 
-By default one failed resource fails the job and nothing is published, so a single broken bundle
-holds back a whole resource version. The original updater logged failed objects and published
-the rest. `max_failed_resources: N` (stable layout only, default `0`) restores that for up to `N`
-failed resources per export:
-
-- The export must have finished: every resource either succeeded or failed, at least one
-  succeeded, and at most `N` failed. Anything else (cancellation, a failed download or catalog
-  check, more failures) still publishes nothing.
-- A failed resource contributes no new files. Its keys from the previous manifest stay in storage
-  and are carried into the new `_sirius/files.jsonl` (so `prune` keeps them), unless another
-  resource's new output now claims the same key.
-- `_sirius/version.json` records `failed_resources` (count) and `carried_forward`, and
-  `verification.failed_resources` lists the failed sources. The job completes; its
-  `outcome.export.failed` is the count (omitted when zero), and the application log has a
-  warning. The export cache has no entry for a failed resource, so the next job retries only it.
-- Every provider of the storage configuration must allow partial publication: with a versioned
-  provider (or any `0`) the limit is `0`, because an immutable publication tree cannot be partial.
+Only a stable layout can publish an export with failed resources, up to `max_failed_resources`. See
+[partial publication](STABLE_LAYOUT.md#partial-publication).
 
 ## Content types
 
@@ -136,14 +76,15 @@ manifests record it, so objects published before 1.2.4 without one are uploaded 
 
 ## S3 public-read policy
 
-S3 providers accept `public_read` (default false), `public_read_include` and
-`public_read_exclude` (default empty lists). A file receives `x-amz-acl: public-read` when
-public_read is true or any include regex matches, unless an exclude regex matches.
-A public default ACL also selects all paths, subject to the same exclusions (see below).
-Exclusions always win, including over the provider-wide flag. Match paths relative to the
-export root, with forward slashes and without bucket/publication prefixes. The same rules
-apply to `summary.json`, `resources.jsonl` and `complete.json`; include those explicitly if
-anonymous consumers need the publication receipts. Local providers reject these S3-only fields.
+S3 providers accept `public_read` (default false), `public_read_include` and `public_read_exclude`
+(default empty lists). A file receives `x-amz-acl: public-read` when public_read is true or any
+include regex matches, unless an exclude regex matches. A public default ACL also selects all paths,
+subject to the same exclusions (see below). Exclusions always win, including over the provider-wide
+flag. Match paths relative to the export root, with forward slashes and without bucket/publication
+prefixes; with a stable layout match the readable key below `prefix`. The same rules apply to
+`summary.json`, `resources.jsonl` and `complete.json`, and to the `_sirius/` files of a stable
+layout; include those explicitly if anonymous consumers need the publication receipts. Local
+providers reject these S3-only fields.
 
 Rules are compiled before publishing: each list has at most 128 nonempty patterns, each
 at most 4096 bytes with a 1 MiB regex compilation limit. Invalid rules fail configuration.
@@ -158,6 +99,11 @@ Unlike the original Haruki provider-wide flag, Sirius exclusions can override pu
 move original global file patterns into each selected S3 provider's include/exclude lists.
 
 ## Publication contract
+
+These steps describe the versioned layout. A stable layout verifies the export and reads back every
+object it uploads in the same way, but it skips unchanged files, updates its keys in place and has
+`_sirius/version.json` as its marker; see [what a publication
+writes](STABLE_LAYOUT.md#what-a-publication-writes).
 
 1. Independently verify the retained export and create a bounded, disk-backed object allowlist.
 2. For each provider, upload every declared output plus `summary.json` and `resources.jsonl` to
@@ -184,8 +130,8 @@ only the completed job/outcome indicates a successful publication. Short phases 
 persisted snapshots. Failed/cancelled jobs retain their last persisted progress, not invented totals.
 A progress persistence failure cancels and drains active uploads before failing the job.
 
-Each invocation uses a new UUID; previous publications are never replaced. There is no mutable
-`latest` pointer. Different stores cannot commit atomically: if a later completion-marker write
+Each invocation uses a new UUID; a versioned publication never replaces an earlier one. There is no
+mutable `latest` pointer. Different stores cannot commit atomically: if a later completion-marker write
 fails, earlier stores may already expose a complete publication, but local outputs remain.
 A job retry creates a fresh publication; it does not reuse a failed remote prefix. Failed or
 cancelled attempts can leave incomplete prefixes, and failed/broken multipart aborts can leave
@@ -214,8 +160,8 @@ Do not delete prefixes merely because an active transfer has not written a marke
   export. Once verified cleanup begins it runs to completion without cancellation; a filesystem
   deletion error can leave a partially removed local tree, while all remote copies are complete.
 
-This restores the local/S3 publication path. Mutable registries,
-notifications, scheduling and production storage acceptance remain in the restoration audit.
+The updater deliberately has no mutable registry of publications and starts none on a schedule; see
+[update triggers](UPDATE_TRIGGERS.md).
 
 ## S3 write policy migration
 
@@ -233,13 +179,13 @@ including public-read uploads. The same verified-readback publication contract s
 classes that make new objects unavailable for immediate reads cannot complete publication.
 KMS access must permit both writes and verification reads. A failed verification retains local
 exports and does not report a completed publication. Tests observe actual signed S3 requests
-and complete a multipart publication against a local fixture; cloud bucket/KMS acceptance
-remains a deployment test.
+and complete a multipart publication against a local fixture. Check cloud bucket and KMS permissions
+when you deploy.
 
 This restores specific generic options, not arbitrary OpenDAL option passthrough. Endpoint,
-credentials, addressing and ACLs retain their explicit typed fields. Other original scalar options are mapped or ruled out in the option table below; unsupported fields fail instead of being silently
+credentials, addressing and ACLs retain their explicit typed fields. Other original scalar options
+are mapped or ruled out in the option table below; unsupported fields fail instead of being silently
 ignored. Supported region-template migration is described below.
-
 
 ### Requester Pays and upload checksums
 
@@ -260,8 +206,7 @@ can require multipart uploads, Sirius rejects `md5` at configuration validation 
 failing halfway through a large publication. Other algorithms also fail explicitly. Destinations
 must support CRC32C multipart/checksum semantics; unsupported/denied requests fail rather than
 silently retrying without checksums. Local fixture tests check actual request bodies with an
-independent CRC32C implementation; acceptance against the deployed object store remains required.
-
+independent CRC32C implementation. Check a deployed object store with a small publication first.
 
 ## Sirius region templates
 
@@ -288,10 +233,11 @@ providers:
       directory: ./published/{region}
 ```
 
-An EN publication is placed under `./published/en/assets/en/publications/UUID/` and its public
-URL starts with `https://cdn-en.example.invalid/assets/en/publications/UUID/`. The mandatory
-`REGION/publications/UUID` suffix is always appended, even when `prefix` itself contains a region
-template; templates do not disable immutable region isolation or change existing literal paths.
+An EN publication is placed under `./published/en/assets/en/publications/UUID/` and its public URL
+starts with `https://cdn-en.example.invalid/assets/en/publications/UUID/`. The versioned layout
+always appends the `REGION/publications/UUID` suffix, even when `prefix` itself contains a region
+template; templates do not disable immutable region isolation or change existing literal paths. A
+stable layout appends nothing, so there the template is what separates the regions.
 
 S3 deployments can similarly use `bucket: sirius-{region}`. Credential variable names/values,
 S3 `backend.region`, provider names, ACL regexes and encryption options are not interpolated.
@@ -313,21 +259,21 @@ retain the key needed to read each publication. S3 endpoints require HTTPS excep
 literal-loopback fixtures. The configured storage service receives the customer key as required
 by SSE-C, on both uploads and verification reads. Missing/wrong keys or unsupported encryption
 fail publication without a fallback to unencrypted writes. Local test fixtures verify headers,
-not server-side cryptography; deployed storage acceptance is still required.
+not server-side cryptography.
 
 ## Remaining OpenDAL option audit
 
 The original scalar option map could configure the backend beyond the operations used by the
 updater. Sirius exposes explicit fields and rejects unknown options. This audit distinguishes
-implemented mappings from operations the immutable publication pipeline does not perform:
+implemented mappings from operations the publication pipeline does not perform:
 
 | Original S3 option | Sirius mapping or applicability |
 | --- | --- |
-| root | Provider `prefix`, with mandatory region/publication suffix; local root uses `backend.directory` |
+| root | Provider `prefix`, followed by the region/publication suffix in the versioned layout; local root uses `backend.directory` |
 | bucket / endpoint / region | Explicit backend fields; signing region stays independent of game region |
 | access_key_id / secret_access_key / session_token | Environment-referenced credentials, including externally refreshed temporary credentials |
 | enable_virtual_host_style | Inverse of `path_style` |
-| default_acl | `write_options.default_acl` plus the per-path public-read policy documented below |
+| default_acl | `write_options.default_acl` plus the per-path public-read policy, see [Default S3 object ACL](#default-s3-object-acl) |
 | default_storage_class / server_side_encryption / server_side_encryption_aws_kms_key_id | Typed write policy documented above |
 | server_side_encryption_customer_* | Validated SSE-C environment reference documented above |
 | checksum_algorithm / aws_checksum_algorithm | CRC32C; multipart-incompatible MD5 fails validation |
@@ -336,16 +282,15 @@ implemented mappings from operations the immutable publication pipeline does not
 | role_arn / external_id / role_session_name / assume_role_duration_seconds | `backend.assume_role`, with environment-referenced external ID and explicit STS region, documented below |
 | profile | Explicit `credentials_file.path/profile` selects a shared static-key section; no ambient discovery, process or SSO provider chain |
 | assume_role_session_tags | The original scalar-only option parser rejected nested maps; no tag-map migration is claimed |
-| enable_versioning | No version-list/get/delete API is used; server bucket versioning continues to operate independently |
-| batch_max_operations / delete_max_size | No remote deletion or batch-delete operation is performed; failed prefixes require bucket lifecycle/operator cleanup |
+| enable_versioning | No version-list or version-get API is used; server bucket versioning continues to operate independently |
+| batch_max_operations / delete_max_size | No batch delete. The versioned layout deletes nothing, so failed prefixes require bucket lifecycle/operator cleanup; a stable layout with `prune: true` deletes stale keys one at a time |
 | disable_stat_with_override | Deprecated backend compatibility flag; publication uses authenticated full-byte GET verification |
-| disable_write_with_if_match | Deprecated flag; immutable UUID publications do not perform conditional overwrite |
-| enable_write_with_append | No append operation: complete objects and multipart parts are written under fresh publication prefixes |
+| disable_write_with_if_match | Deprecated flag; no conditional write is performed, and a stable layout overwrites its keys unconditionally |
+| enable_write_with_append | No append operation: every write sends the complete object, with multipart parts for a large one |
 | skip_signature / allow_anonymous | Not exposed: publication and read-back require configured authenticated storage; public-read ACLs do not disable signing |
 
-General AWS SDK provider-chain parity is not claimed: process/SSO/metadata discovery is not
-exposed. Production acceptance is not completed by this mapping. Do not pass original options unchanged or assume unsupported keys are ignored.
-
+General AWS SDK provider-chain parity is not claimed: process/SSO/metadata discovery is not exposed.
+Do not pass original options unchanged or assume unsupported keys are ignored.
 
 ### Default S3 object ACL
 
@@ -371,9 +316,7 @@ used explicitly as requested; the uploader never promotes a read-only setting to
 The policy applies at PUT/multipart initiation, including markers; no separate mutation follows
 successful upload. Destinations with ACLs disabled can reject any ACL header, including private.
 Backend denials preserve local exports and never trigger a retry with the ACL removed. Tests
-verify actual request headers and failure behavior; effective cloud permissions require deployed
-bucket acceptance.
-
+verify actual request headers and failure behavior, not the effective permissions of a cloud bucket.
 
 ## Explicit STS AssumeRole
 
@@ -418,8 +361,7 @@ operators and reads source credentials again.
 Local tests cover expiration-aware refresh, concurrent single acquisition, malformed/expired/
 oversized/redirect/denied responses, actual S3 temporary-identity publication and a stalled STS
 request bounded by a one-second object attempt. They do not prove deployed IAM trust policies
-or cloud permissions; those remain part of production storage acceptance.
-
+or cloud permissions.
 
 ## Explicit shared credential files
 
@@ -459,4 +401,4 @@ For AssumeRole, already-issued valid role credentials retain their own lifetime.
 rotation is consumed on the next STS acquisition; it is not immediate revocation of an existing
 role session. Environment-backed sources retain their previous operator-lifetime behavior.
 Tests verify live source rotation and malformed-file recovery in one cached signer, direct S3
-publication and file-backed STS acquisition; deployed credential rotation is still an acceptance gate.
+publication and file-backed STS acquisition.
