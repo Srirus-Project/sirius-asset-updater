@@ -9,13 +9,13 @@ license.workspace = true
 publish.workspace = true
 
 [features]
-media-ffi = ["dep:hex", "dep:rsmpeg", "dep:sha2"]
+media-ffi = ["dep:hex", "dep:libc", "dep:rsmpeg", "dep:sha2"]
 
 [dependencies]
 sirius-asset-core.workspace = true
 sirius-asset-admission.workspace = true
 hex = { workspace = true, optional = true }
-libc.workspace = true
+libc = { workspace = true, optional = true }
 rsmpeg = { workspace = true, optional = true }
 sha2 = { workspace = true, optional = true }
 tempfile.workspace = true
@@ -27,3 +27,6 @@ sirius-asset-admission = { workspace = true, features = ["testing"] }
 sirius-asset-testkit.workspace = true
 serde.workspace = true
 sonic-rs.workspace = true
+
+[target.'cfg(unix)'.dev-dependencies]
+libc.workspace = true

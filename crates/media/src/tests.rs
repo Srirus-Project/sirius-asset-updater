@@ -73,7 +73,7 @@ pub(crate) fn wav(channels: u16, rate: u32, pcm: &[u8]) -> Vec<u8> {
 
 /// An FFmpeg that runs `script`. Its last argument is `$target`.
 #[cfg(unix)]
-fn program(directory: &std::path::Path, script: &str) -> PathBuf {
+pub(crate) fn program(directory: &std::path::Path, script: &str) -> PathBuf {
     use std::os::unix::fs::PermissionsExt;
     let path = directory.join("ffmpeg");
     std::fs::write(

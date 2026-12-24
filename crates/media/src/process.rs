@@ -1,6 +1,10 @@
 //! One FFmpeg child process and the classification of its failure.
 use crate::{FfmpegError, Media};
-use std::process::{Command, Stdio};
+use std::{
+    ffi::OsString,
+    process::{Child, Command, ExitStatus, Stdio},
+    time::{Duration, Instant},
+};
 
 /// Why one attempt failed: only `Transient` failures are eligible for another one.
 pub(crate) enum AttemptError {
@@ -15,21 +19,17 @@ impl<E: Into<FfmpegError>> From<E> for AttemptError {
 /// Spawn errors the original updater retried (`sekai-asset-pipeline/src/media.rs:517-535`).
 fn transient_spawn_error(error: &std::io::Error) -> bool {
     use std::io::ErrorKind;
-    #[cfg(unix)]
-    let executable_busy = error.raw_os_error() == Some(libc::ETXTBSY);
-    #[cfg(not(unix))]
-    let executable_busy = false;
-    executable_busy
-        || matches!(
-            error.kind(),
-            ErrorKind::Interrupted
-                | ErrorKind::TimedOut
-                | ErrorKind::WouldBlock
-                | ErrorKind::BrokenPipe
-                | ErrorKind::ConnectionReset
-                | ErrorKind::ConnectionAborted
-                | ErrorKind::ConnectionRefused
-        )
+    matches!(
+        error.kind(),
+        ErrorKind::ExecutableFileBusy
+            | ErrorKind::Interrupted
+            | ErrorKind::TimedOut
+            | ErrorKind::WouldBlock
+            | ErrorKind::BrokenPipe
+            | ErrorKind::ConnectionReset
+            | ErrorKind::ConnectionAborted
+            | ErrorKind::ConnectionRefused
+    )
 }
 /// Exit status or diagnostic markers the original treated as transient
 /// (`sekai-asset-pipeline/src/media.rs:537-555`); deterministic decode/codec errors fail at once.
@@ -51,19 +51,13 @@ fn transient_media_failure(status: &str, diagnostic: &str) -> bool {
     MARKERS.iter().any(|marker| haystack.contains(marker))
 }
 impl Media<'_> {
-    pub(crate) fn attempt(
-        &self,
-        args: &[std::ffi::OsString],
-        deadline: std::time::Instant,
-    ) -> Result<(), AttemptError> {
+    /// Runs the program once, with a media slot and CPU until its process is gone.
+    pub(crate) fn attempt(&self, args: &[OsString], deadline: Instant) -> Result<(), AttemptError> {
         let _permit = self.admission.media_until(deadline)?;
         let _cpu = self.admission.cpu_until(deadline)?;
         let stderr = tempfile::tempfile()?;
-        let mut child = Command::new(self.ffmpeg)
-            .env_remove(self.key_env)
-            .args(["-v", "error", "-nostdin"])
-            .args(args)
-            .stdout(Stdio::null())
+        let mut child = self
+            .command(args)
             .stderr(stderr.try_clone()?)
             .spawn()
             .map_err(|e| {
@@ -73,17 +67,7 @@ impl Media<'_> {
                     AttemptError::Final(e.into())
                 }
             })?;
-        let status = loop {
-            if let Some(status) = child.try_wait()? {
-                break status;
-            }
-            if self.admission.is_cancelled() || std::time::Instant::now() >= deadline {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err(FfmpegError::Stopped.into());
-            }
-            std::thread::sleep(std::time::Duration::from_millis(20));
-        };
+        let status = self.wait(&mut child, deadline)?;
         use std::io::{Read, Seek, SeekFrom};
         let mut stderr = stderr;
         stderr.seek(SeekFrom::Start(0))?;
@@ -100,7 +84,32 @@ impl Media<'_> {
         }
         Ok(())
     }
+    /// The program with `args`, reporting nothing but errors, and without the decryption key.
+    fn command(&self, args: &[OsString]) -> Command {
+        let mut command = Command::new(self.ffmpeg);
+        command
+            .env_remove(self.key_env)
+            .args(["-v", "error", "-nostdin"])
+            .args(args)
+            .stdout(Stdio::null());
+        command
+    }
+    /// Waits for the end of the child. Cancellation and the deadline end it, and its process is gone
+    /// before they are reported.
+    fn wait(&self, child: &mut Child, deadline: Instant) -> Result<ExitStatus, FfmpegError> {
+        loop {
+            if let Some(status) = child.try_wait()? {
+                return Ok(status);
+            }
+            if self.admission.is_cancelled() || Instant::now() >= deadline {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(FfmpegError::Stopped);
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests;

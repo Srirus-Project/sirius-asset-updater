@@ -1,13 +1,116 @@
 use super::*;
 use crate::tests::Setup;
-use sirius_asset_admission::gate::Gate;
-use sirius_asset_core::Error;
-use std::fs;
+use sirius_asset_testkit::child;
+use std::{fs, sync::atomic::Ordering};
+#[cfg(unix)]
+use {
+    crate::tests::program, sirius_asset_admission::gate::Gate, sirius_asset_core::Error,
+    sirius_asset_testkit::env::Variable,
+};
 
+/// Runs on every platform, so the child is this test instead of a script.
+#[test]
+fn child_is_gone_when_cancellation_or_the_deadline_stops_it() {
+    const READY: &str = "SIRIUS_TEST_CHILD_READY";
+    if let Some(ready) = std::env::var_os(READY) {
+        fs::write(ready, "").unwrap();
+        std::thread::sleep(Duration::from_secs(60));
+        return;
+    }
+    let directory = tempfile::tempdir().unwrap();
+    for cancelled in [true, false] {
+        let ready = directory.path().join(format!("ready-{cancelled}"));
+        let mut child = child::command(
+            module_path!(),
+            "child_is_gone_when_cancellation_or_the_deadline_stops_it",
+        )
+        .env(READY, &ready)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+        let started = Instant::now();
+        while !ready.exists() {
+            assert!(child.try_wait().unwrap().is_none(), "the child never ran");
+            assert!(started.elapsed() < Duration::from_secs(30));
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let cfg = Setup::new("unused");
+        cfg.limits.cancel.store(cancelled, Ordering::Relaxed);
+        let left = Duration::from_millis(if cancelled { 60_000 } else { 50 });
+        let result = cfg.media().wait(&mut child, Instant::now() + left);
+        assert!(matches!(result, Err(FfmpegError::Stopped)), "{result:?}");
+        // Only a child that was waited for has a status at once.
+        let status = child.try_wait().unwrap().expect("the child is gone");
+        assert!(!status.success());
+        assert!(started.elapsed() < Duration::from_secs(50));
+    }
+}
+
+#[test]
+fn command_reports_only_errors_and_leaves_out_the_key() {
+    let cfg = Setup::new("ffmpeg");
+    let command = cfg.media().command(&["-i".into(), "in".into()]);
+    assert_eq!(command.get_program(), "ffmpeg");
+    let args: Vec<_> = command.get_args().collect();
+    assert_eq!(args, ["-v", "error", "-nostdin", "-i", "in"]);
+    let removed: Vec<_> = command.get_envs().collect();
+    assert_eq!(removed, [("UNUSED_TEST_KEY".as_ref(), None)]);
+}
+
+/// An FFmpeg that is being replaced or a system that is short of something can recover; a missing or
+/// forbidden program cannot.
+#[cfg(unix)]
+#[test]
+fn only_passing_reasons_not_to_start_are_worth_another_attempt() {
+    for (code, transient) in [
+        (libc::ETXTBSY, true),
+        (libc::EINTR, true),
+        (libc::EAGAIN, true),
+        (libc::ENOENT, false),
+        (libc::EACCES, false),
+        (libc::ENOMEM, false),
+    ] {
+        let error = std::io::Error::from_raw_os_error(code);
+        assert_eq!(transient_spawn_error(&error), transient, "{error}");
+    }
+}
+
+/// Every attempt starts without the key. All else in the environment reaches FFmpeg.
+#[cfg(unix)]
+#[test]
+fn no_attempt_sees_the_decryption_key() {
+    let directory = tempfile::tempdir().unwrap();
+    let log = directory.path().join("environment");
+    let mut cfg = Setup::new(program(
+        directory.path(),
+        &format!(
+            "echo attempt >> '{0}'; env >> '{0}'; echo 'timed out' >&2; exit 1",
+            log.display()
+        ),
+    ));
+    cfg.retry.attempts = 2;
+    cfg.retry.delay_ms = 0;
+    let key = Variable::new("KEY", "305419896");
+    let other = Variable::new("OTHER", "kept");
+    let media = Media {
+        key_env: key.name(),
+        ..cfg.media()
+    };
+    media.run(&[]).unwrap_err();
+    let seen = fs::read_to_string(log).unwrap();
+    let lines = |line: &str| seen.lines().filter(|seen| *seen == line).count();
+    assert_eq!(lines("attempt"), 2);
+    assert_eq!(lines(&format!("{}=kept", other.name())), 2);
+    assert!(!seen.contains(key.name()) && !seen.contains("305419896"));
+}
+
+#[cfg(unix)]
 #[test]
 fn service_media_gate_bounds_independent_exports_and_releases_cancelled_waiters() {
     use std::os::unix::fs::PermissionsExt;
-    use std::sync::{atomic::Ordering, Arc};
+    use std::sync::Arc;
     let directory = tempfile::tempdir().unwrap();
     let script = directory.path().join("shared-media-fixture");
     let log = directory.path().join("shared-events");
@@ -87,10 +190,10 @@ fn service_media_gate_bounds_independent_exports_and_releases_cancelled_waiters(
     assert_eq!(fs::read_to_string(log).unwrap(), "start\nend\n");
 }
 
+#[cfg(unix)]
 #[test]
 fn media_process_gate_bounds_children_and_cancels_or_times_out_before_spawn() {
     use std::os::unix::fs::PermissionsExt;
-    use std::sync::atomic::Ordering;
     let directory = tempfile::tempdir().unwrap();
     let script = directory.path().join("media-fixture");
     let log = directory.path().join("events");
@@ -181,13 +284,10 @@ fn media_process_gate_bounds_children_and_cancels_or_times_out_before_spawn() {
     assert_eq!(fs::read_to_string(log).unwrap(), "start\nend\n");
 }
 
+#[cfg(unix)]
 #[test]
 fn cancelled_or_timed_out_media_process_is_killed_and_reaped() {
-    use std::{
-        os::unix::fs::PermissionsExt,
-        sync::atomic::Ordering,
-        time::{Duration, Instant},
-    };
+    use std::os::unix::fs::PermissionsExt;
     for cancel_requested in [true, false] {
         let root = tempfile::tempdir().unwrap();
         let executable = root.path().join("media-fixture");
