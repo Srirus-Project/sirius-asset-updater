@@ -95,9 +95,9 @@ hash: `SHA256(seed || UTF8(basename))[:8]`. AES-128-CTR uses this nonce followed
 bundles must start with `UnityFS`; this is a header check, not a full Unity parse. CRI files stay
 byte for byte as they were downloaded.
 
-Transport failures, HTTP 429 and 5xx get three attempts by default with exponential backoff;
-deadlines and retry policies are [configurable](NETWORK.md). A retry restarts its unpublished file,
-and there is no HTTP Range append. 401/403, redirects, malformed catalogs, size violations and
+Transport failures, HTTP 429, 5xx and files of another length than the catalog names get three attempts
+by default with exponential backoff; deadlines and retry policies are [configurable](NETWORK.md). A
+retry restarts its unpublished file, and there is no HTTP Range append. 401/403, redirects, malformed catalogs, size violations and
 decryption failures are terminal. Credentials are scoped to their origin and never written to
 receipts.
 
@@ -109,10 +109,12 @@ Without it another caller must keep the observations of the Game API fresh. Main
 refresh or a changed identity stops the run.
 
 The optional cache keeps the downloaded bytes, including ciphertext, across failed and cancelled
-runs. Its identity includes the CDN and version URL, the catalog SHA-256, the relative path and the
-provider. Every hit is checked for size and hash and copied into the new staging directory;
-decryption never changes cached bytes. An entry is committed only after the provider validation, and
-a writer lock serializes the users of one cache.
+runs and across resource versions. Its identity is the content that the catalog names for a file (hash,
+CRC and size) together with region, environment, platform, CDN root, relative path and provider; a file
+without a reliable description belongs to the catalog URL and SHA-256 instead. Every hit is checked for
+size and hash and copied into the new staging directory. A hit that cannot be decrypted is downloaded
+once and replaced; decryption never changes cached bytes. An entry is committed only after the provider
+validation, and a writer lock serializes the users of one cache.
 
 ### Export
 
@@ -153,7 +155,7 @@ start leaves behind, so changing it changes behavior.
 | State | Written by | Format |
 | --- | --- | --- |
 | `receipt.json`, `locations.json`, `catalog_main.bin` | `client` | types of `catalog` |
-| Download cache | `client` | internal to it |
+| Download cache | `client` | identity in `crates/client/src/cache/identity.rs` |
 | `resources.jsonl`, `summary.json` | `export` | types of `journal` |
 | `export-verification.json` | `app`, from the verification in `journal` | types of `journal` |
 | Decoded-output cache | `export` | identity in `crates/export/src/cache/scope.rs` |

@@ -1,7 +1,10 @@
-//! Version/catalog-scoped ciphertext cache. Cache entries are never publications.
+//! The cache of downloaded files, before their decryption. Cache entries are never publications.
+mod identity;
+
+pub(crate) use identity::Scope;
+
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
-use sirius_asset_core::{provider::Provider, Error};
+use sirius_asset_core::Error;
 use sirius_asset_files::{copy, digest::Digested, lock::Guard, staged, FileError};
 use std::path::{Path, PathBuf};
 use tokio::io::AsyncReadExt;
@@ -10,28 +13,6 @@ use tokio::io::AsyncReadExt;
 struct Metadata {
     bytes: u64,
     sha256: String,
-}
-pub(crate) fn identity(
-    catalog_url: &str,
-    catalog_sha256: &str,
-    relative: &str,
-    provider: Provider,
-) -> String {
-    let mut hash = Sha256::new();
-    for value in [
-        catalog_url,
-        catalog_sha256,
-        relative,
-        match provider {
-            Provider::EncryptedBundle => "encrypted",
-            Provider::UnityBundle => "unity",
-            Provider::Cri => "cri",
-        },
-    ] {
-        hash.update(value.as_bytes());
-        hash.update([0]);
-    }
-    hex::encode(hash.finalize())
 }
 pub(crate) async fn restore(
     root: &Path,

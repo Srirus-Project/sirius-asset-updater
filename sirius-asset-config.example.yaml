@@ -25,7 +25,7 @@ cdn_roots:
 #     exclude: [] # excludes roots, never required dependencies
 #     priority: [] # ordered regex over remote relative paths
 #   concurrency: 4 # range: 1–16
-#   cache_directory: ./downloads/cache
+#   cache_directory: ./downloads/cache # unchanged files are not downloaded again; see docs/NETWORK.md
 #   max_file_bytes: 536870912
 #   max_total_bytes: 17179869184
 #   # Omit decrypt to retain encrypted bundles as downloaded.

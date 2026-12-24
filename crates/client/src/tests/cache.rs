@@ -1,7 +1,7 @@
 //! The download cache: identity, reuse, repair and its writer lock.
 use super::{files, upstream::Upstream};
-use crate::cache;
-use sirius_asset_catalog::Receipt;
+use crate::cache::{self, Scope};
+use sirius_asset_catalog::{Asset, Content, Receipt};
 use sirius_asset_core::{provider::Provider, region::Region, Error};
 use sirius_asset_files::{digest, lock::Guard};
 use sirius_asset_testkit::{
@@ -10,11 +10,31 @@ use sirius_asset_testkit::{
     snapshot::JP_BUNDLES,
 };
 
-/// The entry of a resource in the cache of a JP download.
+/// A JP download from the CDN `root` with this digest of its catalog.
+fn scope(root: &str, catalog_sha256: &str) -> Scope {
+    Scope {
+        region: "jp",
+        environment: "release".into(),
+        platform: "iOS",
+        cdn_root: root.into(),
+        catalog_url: format!("{root}{JP_BUNDLES}/catalog_main.bin"),
+        catalog_sha256: catalog_sha256.into(),
+    }
+}
+
+/// A resource whose content is unknown unless its catalog describes it.
+fn asset(relative: &str, provider: Provider, content: Option<Content>) -> Asset {
+    Asset {
+        relative_path: relative.into(),
+        provider,
+        locations: Vec::new(),
+        content,
+    }
+}
+
+/// The entry of a resource without a content in the cache of a JP download.
 fn entry(upstream: &Upstream, catalog: &[u8], relative: &str, provider: Provider) -> String {
-    let root = upstream.cdn.root();
-    let scope = format!("jp:release:iOS:{root}{JP_BUNDLES}/catalog_main.bin");
-    cache::identity(&scope, &digest::sha256(catalog), relative, provider)
+    scope(upstream.cdn.root(), &digest::sha256(catalog)).entry(&asset(relative, provider, None))
 }
 
 #[tokio::test]
@@ -96,8 +116,7 @@ async fn encrypted_cache_preserves_ciphertext_and_can_be_redecrypted_on_rerun() 
 /// The names of the entries are a stored format: with other names an upgrade downloads everything again.
 #[test]
 fn cache_identity_of_earlier_versions_is_kept() {
-    let scope = "jp:release:iOS:https://static.example/asset/r1/iOS/h1/catalog_main.bin";
-    let catalog = "a".repeat(64);
+    let scope = scope("https://static.example", &"a".repeat(64));
     for (provider, id) in [
         (
             Provider::Cri,
@@ -112,7 +131,7 @@ fn cache_identity_of_earlier_versions_is_kept() {
             "9df713469ab356dbc0ee2776d2e34d418f3bd949cc4f51dc95853cac18632a3e",
         ),
     ] {
-        let name = cache::identity(scope, &catalog, "sound/voice.acb", provider);
+        let name = scope.entry(&asset("sound/voice.acb", provider, None));
         assert_eq!(name, id);
     }
 }
@@ -147,47 +166,67 @@ async fn entries_of_earlier_versions_are_used_and_new_ones_have_the_same_files()
     assert_eq!(files(&entry), expected.into());
 }
 
+const HASH: [u8; 16] = [
+    0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff,
+];
+
+/// The names were calculated outside of this project from the values in the comments.
+#[test]
+fn names_that_follow_the_content_are_a_stored_format_too() {
+    // content-1, jp, release, iOS, https://static.example, path, cri, hash, 0, 4660
+    let voice = Content {
+        hash: HASH,
+        crc: 0,
+        bytes: 4660,
+    };
+    let path = "sound/voice_00112233445566778899aabbccddeeff";
+    assert_eq!(
+        scope("https://static.example", "unused").entry(&asset(path, Provider::Cri, Some(voice))),
+        "7df3f869d304c53a56dec86d86ccffb972d78c43ab0032c89fc5d7152c3ca523"
+    );
+    // content-1, hk, release, Android, https://static.example/prod/hk_1, path, encrypted, hash,
+    // 4294967295, 4096
+    let chat = Content {
+        hash: HASH,
+        crc: u32::MAX,
+        bytes: 4096,
+    };
+    let path = "chat/a_00112233445566778899aabbccddeeff.bundle";
+    let global = Scope {
+        region: "hk",
+        platform: "Android",
+        ..scope("https://static.example/prod/hk_1", "unused")
+    };
+    assert_eq!(
+        global.entry(&asset(path, Provider::EncryptedBundle, Some(chat))),
+        "df90277ddd17149dc1b94513c06152885fa53f5325177e4af924c6ab012e6270"
+    );
+}
+
 #[test]
 fn cache_identity_isolated_by_origin_catalog_version_path_and_provider_and_lock_excludes_writers() {
-    let id = cache::identity(
-        "https://one/asset/r1/iOS/h1/catalog_main.bin",
-        "hash1",
-        "a",
-        Provider::Cri,
-    );
-    for (url, hash, path, provider) in [
+    let name = |root: &str, directory: &str, hash: &str, path: &str, provider| {
+        let scope = Scope {
+            catalog_url: format!("{root}/asset/{directory}/catalog_main.bin"),
+            ..scope(root, hash)
+        };
+        scope.entry(&asset(path, provider, None))
+    };
+    let id = name("https://one", "r1/iOS/h1", "hash1", "a", Provider::Cri);
+    for (root, directory, hash, path, provider) in [
+        ("https://two", "r1/iOS/h1", "hash1", "a", Provider::Cri),
+        ("https://one", "r2/iOS/h1", "hash1", "a", Provider::Cri),
+        ("https://one", "r1/iOS/h1", "hash2", "a", Provider::Cri),
+        ("https://one", "r1/iOS/h1", "hash1", "b", Provider::Cri),
         (
-            "https://two/asset/r1/iOS/h1/catalog_main.bin",
-            "hash1",
-            "a",
-            Provider::Cri,
-        ),
-        (
-            "https://one/asset/r2/iOS/h1/catalog_main.bin",
-            "hash1",
-            "a",
-            Provider::Cri,
-        ),
-        (
-            "https://one/asset/r1/iOS/h1/catalog_main.bin",
-            "hash2",
-            "a",
-            Provider::Cri,
-        ),
-        (
-            "https://one/asset/r1/iOS/h1/catalog_main.bin",
-            "hash1",
-            "b",
-            Provider::Cri,
-        ),
-        (
-            "https://one/asset/r1/iOS/h1/catalog_main.bin",
+            "https://one",
+            "r1/iOS/h1",
             "hash1",
             "a",
             Provider::EncryptedBundle,
         ),
     ] {
-        assert_ne!(id, cache::identity(url, hash, path, provider));
+        assert_ne!(id, name(root, directory, hash, path, provider));
     }
     let cache = tempfile::tempdir().unwrap();
     let guard = Guard::acquire(cache.path()).unwrap();
@@ -198,19 +237,77 @@ fn cache_identity_isolated_by_origin_catalog_version_path_and_provider_and_lock_
 
 #[test]
 fn cache_identity_separates_regions_even_with_shared_cdn_and_catalog() {
-    let id = cache::identity(
-        "en:release:Android:https://shared/catalog",
-        "same",
-        "a",
-        Provider::Cri,
-    );
-    for scope in [
-        "kr:release:Android:https://shared/catalog",
-        "en:review:Android:https://shared/catalog",
-        "en:release:iOS:https://shared/catalog",
-    ] {
-        assert_ne!(id, cache::identity(scope, "same", "a", Provider::Cri));
+    let content = Content {
+        hash: HASH,
+        crc: 1,
+        bytes: 2,
+    };
+    // Iff the content is known, the name follows it instead of the catalog.
+    for content in [None, Some(content)] {
+        let asset = asset("a", Provider::Cri, content);
+        let shared = |region, environment: &str, platform| Scope {
+            region,
+            environment: environment.into(),
+            platform,
+            cdn_root: "https://shared".into(),
+            catalog_url: "https://shared/catalog".into(),
+            catalog_sha256: "same".into(),
+        };
+        let scope = shared("en", "release", "Android");
+        let id = scope.entry(&asset);
+        for other in [
+            shared("kr", "release", "Android"),
+            shared("en", "review", "Android"),
+            shared("en", "release", "iOS"),
+        ] {
+            assert_ne!(id, other.entry(&asset));
+        }
+        let next = Scope {
+            catalog_url: "https://shared/next/catalog".into(),
+            catalog_sha256: "other".into(),
+            ..scope
+        };
+        assert_eq!(id == next.entry(&asset), content.is_some());
+        let other_root = Scope {
+            cdn_root: "https://other".into(),
+            catalog_url: "https://other/catalog".into(),
+            ..next
+        };
+        assert_ne!(id, other_root.entry(&asset));
     }
+}
+
+#[test]
+fn every_value_that_describes_a_file_is_part_of_its_name() {
+    let scope = scope("https://static.example", "unused");
+    let content = Content {
+        hash: HASH,
+        crc: 1,
+        bytes: 2,
+    };
+    let name = |path: &str, provider, content| scope.entry(&asset(path, provider, Some(content)));
+    let mut hash = HASH;
+    hash[15] = 0;
+    let names = [
+        name("a", Provider::Cri, content),
+        name("b", Provider::Cri, content),
+        name("a", Provider::UnityBundle, content),
+        name("a", Provider::EncryptedBundle, content),
+        name("a", Provider::Cri, Content { hash, ..content }),
+        name("a", Provider::Cri, Content { crc: 2, ..content }),
+        name(
+            "a",
+            Provider::Cri,
+            Content {
+                bytes: 1,
+                ..content
+            },
+        ),
+        scope.entry(&asset("a", Provider::Cri, None)),
+    ];
+    let different: std::collections::BTreeSet<_> = names.iter().collect();
+    assert_eq!(different.len(), names.len());
+    assert!(names.iter().all(|name| digest::is_sha256(name)));
 }
 
 #[tokio::test]

@@ -62,18 +62,21 @@ before, a version that changes during a download ends it, and a regionless legac
 protocol 1.0.3. Each download logs the versions it uses and stores them in its receipt. They are part
 of the export cache identity, so the first export after a client update decodes everything again.
 
-`cdn_roots` matches the entire HTTPS base URL, including its path. Each root states its `authorization`: `basic` (the default, required for JP) with
-username/password environment references that belong only to that base URL, or `none` (HK/EN/KR
-only, see [Global assets](#global-assets-hkenkr)). Redirects remain disabled and unknown
-roots/references are rejected before CDN requests.
+`cdn_roots` matches the entire HTTPS base URL, including its path. Each root states its
+`authorization`: `basic` (the default, required for JP) with username/password environment references
+that belong only to that base URL, or `none` (HK/EN/KR only, see
+[Global assets](#global-assets-hkenkr)). Redirects remain disabled and unknown roots/references are
+rejected before CDN requests.
 
 JP snapshots use schema version 2 (a schema-3 snapshot with `catalog_layout: jp` is also
-accepted) and Global snapshots schema version 3; both require explicit region identity. A regionless schema-1 snapshot is accepted only for legacy
-JP/iOS/protocol-1.0.3, so it needs a profile that pins `protocol_version: 1.0.3`. A missing region, or a region, platform,
-environment, client or protocol version that does not agree with the configuration, fails before any CDN request.
+accepted) and Global snapshots schema version 3; both require explicit region identity. A regionless
+schema-1 snapshot is accepted only for legacy JP/iOS/protocol-1.0.3, so it needs a profile that pins
+`protocol_version: 1.0.3`. A missing region, or a region, platform, environment, client or protocol
+version that does not agree with the configuration, fails before any CDN request.
 Publication names contain region and platform; receipts and export summaries retain identity.
-Cache keys additionally include region, environment and platform, even for shared CDN URLs.
-Old ciphertext caches are not deleted but use a different namespace and may be downloaded again.
+Cache keys additionally include region, environment, platform and CDN root, even where files are equal.
+The [download cache](NETWORK.md#download-cache) keeps unchanged files from one resource version to the
+next. Entries of older updaters are not deleted, but most of them are downloaded again.
 
 The updater refuses to manufacture hashes or substitute an iOS/JP snapshot. Keep separate
 output, cache and export directories for each region. Real credentials and keys are never
@@ -104,8 +107,9 @@ client layout is:
 - **Catalog locale.** The base catalog is identical across HK/EN/KR and is the default. Set
   `catalog_locale` to `en`, `zh-Hant`, `zh-Hans` or `ko` in a profile's download configuration
   to download the localized catalog instead (HK uses `zh-Hant`, EN `en`, KR `ko`). It is
-  rejected for JP. The receipt records it, and the cache identity follows the catalog URL, so
-  each locale is cached separately. Use one profile per locale.
+  rejected for JP. The receipt records it. Use one profile per locale. Profiles of one region that
+  share a cache directory download the files their catalogs have in common only once, but they cannot
+  run at the same time.
 - **Catalog hash.** Before the catalog, the updater reads the catalog's `.hash`. For the base
   catalog it must equal the snapshot's `platform_hash`. After the assets (and API
   revalidation), it reads the `.hash` again and fails without publishing if it changed. This

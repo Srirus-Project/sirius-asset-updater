@@ -23,7 +23,8 @@ The connection timeout applies to every request. These are per-attempt bounds;
 the job service's `timeout_seconds` separately bounds the complete operation.
 
 Each retry policy allows 1–8 total attempts, including the first request.
-Only transport errors, HTTP 429 and HTTP 5xx are retried. Backoff doubles from
+Only transport errors, HTTP 429, HTTP 5xx and resources of a wrong length are retried; a
+resource has a wrong length when its catalog names another one. Backoff doubles from
 `delay_ms`, capped by `max_delay_ms`. The initial delay must be 1–10,000 ms;
 the cap must be at least that delay and at most 30,000 ms. Setting attempts to
 1 disables retries. Policies do not interpret Retry-After or add jitter.
@@ -42,6 +43,30 @@ is mandatory regardless of this setting. Version refresh still requires the
 separate `refresh_token_env`; snapshot reads always use the internal token.
 Credentials remain scoped to their original API or CDN origins, with redirects
 disabled.
+
+## Download cache
+
+`assets.cache_directory` keeps every downloaded file as the CDN sent it, so encrypted bundles stay
+encrypted. The catalogs of the game name a hash, a CRC and a size for each file. The cache follows
+these values: a new resource version requests only the files that changed, and an older version
+finds its files again. Region, environment, platform, CDN root, path and provider belong to the
+identity of an entry as well, so none of them ever shares a file with another.
+
+- **Other catalogs.** The values count only when the size is not zero and the file name ends with the
+  same hash, as Addressables names bundles, and when all rows of the file agree. Any other file keeps
+  the rule of updater 1.2.9: its entry belongs to one catalog of one version.
+- **CRI files** have no CRC in the catalogs. Their entries rely on the hash and the size.
+- **Changed keys.** The identity does not contain the bundle key. When a cached file cannot be
+  decrypted, or is not what the catalog describes, the updater logs `cache_entry_refused`, downloads
+  the file once more and replaces the entry.
+- **Work that remains.** The cache saves requests. Every run still copies, hashes and verifies all
+  files of its selection.
+- **Space.** Entries are never removed automatically. The entries of updater 1.2.9 and earlier are not
+  used for files with a known content: the first run after the update downloads them again, about 8 GB
+  for a full catalog. To free the space of the old entries, delete the cache directory before that run,
+  unless something else is stored in it.
+
+One updater at a time can use a cache directory; another one ends with `cache_busy`.
 
 ## Explicit API and CDN forward proxies
 

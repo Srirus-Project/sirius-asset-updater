@@ -67,7 +67,8 @@ Set `assets.decrypt` to decrypt bundle prefixes using a 16-byte key and 8-byte n
 provided as hexadecimal environment variables. No real game keys are distributed.
 Concurrency defaults to 4 (range 1–16); per-file and total byte limits bound downloads.
 See [request policy](docs/NETWORK.md) for configurable deadlines and retries.
-Cache and published resources occupy separate space, and old cache versions are not removed automatically.
+With `assets.cache_directory` a new resource version downloads only [changed files](docs/NETWORK.md#download-cache).
+Cache and published resources occupy separate space, and old cache entries are not removed automatically.
 
 Each published directory contains `catalog_main.bin`, `receipt.json`, a resource plan and,
 when enabled, an `assets/` tree. `verify` checks files, stored hashes, provider identities and
