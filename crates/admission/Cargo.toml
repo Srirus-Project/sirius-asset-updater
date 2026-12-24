@@ -8,6 +8,10 @@ repository.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+# Lets the tests of other crates watch the permits. Only a dev-dependency may turn it on.
+testing = []
+
 [dependencies]
 sirius-asset-core.workspace = true
 serde.workspace = true

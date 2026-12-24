@@ -175,7 +175,7 @@ An opt-in test uses a bounded child process with two busy threads to check the a
 `/proc` sampler and admission policy, including deadline, cancellation and recovery:
 
 ```sh
-cargo test --release --locked --lib cpu_throttle::tests::linux_real_child_load_blocks_cancels_and_recovers -- --exact --ignored --nocapture
+cargo test --release --locked -p sirius-asset-admission --lib cpu_throttle::tests::linux_real_child_load_blocks_cancels_and_recovers -- --exact --ignored --nocapture
 ```
 
 Run this only in an isolated Linux execution budget with at least two CPU cores available.

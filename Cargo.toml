@@ -74,6 +74,7 @@ codegen-units = 1
 strip = true
 
 [dev-dependencies]
+sirius-asset-admission = { workspace = true, features = ["testing"] }
 sirius-asset-testkit.workspace = true
 reqwest.workspace = true
 tower.workspace = true
