@@ -1,4 +1,6 @@
 //! CRI ACB sound banks, written by the encoder and the table writer of cridecoder.
+mod sequence;
+
 /// A value in a table of a [`CueSheet`].
 pub use cridecoder::acb::Value;
 
@@ -192,8 +194,8 @@ fn bank_is_reproducible_and_depends_on_the_key() {
     assert!(bank.starts_with(b"@UTF"));
     assert_eq!(bank, synthetic_acb(0x12345678));
     assert_ne!(bank, synthetic_acb(0));
-    assert_eq!(
-        CueSheet::with_blocks().bank(),
-        CueSheet::with_blocks().bank()
-    );
+    let sheets: [fn() -> CueSheet; 2] = [CueSheet::with_blocks, || CueSheet::with_sequence(0)];
+    for sheet in sheets {
+        assert_eq!(sheet().bank(), sheet().bank());
+    }
 }

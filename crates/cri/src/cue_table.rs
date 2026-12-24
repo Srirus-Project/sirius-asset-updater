@@ -24,6 +24,11 @@ impl CueTable {
             .filter(|&row| number(&self.cues, row, "ReferenceType") == Some(kind))
             .collect()
     }
+    /// The id that the game uses.
+    pub(crate) fn id(&self, cue: usize) -> u32 {
+        let id = number(&self.cues, cue, "CueId").and_then(|id| u32::try_from(id).ok());
+        id.unwrap_or_default()
+    }
     /// The row that a cue refers to, in the table that belongs to its `ReferenceType`.
     pub(crate) fn reference(&self, cue: usize) -> Option<usize> {
         number(&self.cues, cue, "ReferenceIndex")

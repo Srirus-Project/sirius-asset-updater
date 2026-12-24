@@ -100,8 +100,10 @@ dependencies, filtered catalog scope, cache reuse, journal verification and loca
 `crates/testkit/src/acb.rs` builds an ACB with one HCA track, a 440 Hz sine tone of 4096 samples that
 the encoder of cridecoder encodes and optionally encrypts with an invented key. Its cue name tries to
 leave the output directory. The same file writes a bank from its tables, with two plain cues, a cue that
-plays two blocks, and five waveforms of counted bytes. Its names, ids and row numbers are invented; the
-columns and the track commands are those of the format. `crates/testkit/src/adx.rs` writes a 48 kHz mono
+plays two blocks, and five waveforms of counted bytes. `crates/testkit/src/acb/sequence.rs` gives it all
+columns of a real sound bank, a volume, names for the blocks and waveforms with the tone above, one of
+them with a loop. Names, ids, lengths, volumes and row numbers are invented; the columns, their neutral
+values and the commands are those of the format. `crates/testkit/src/adx.rs` writes a 48 kHz mono
 ADX stream with four blocks of silence byte by byte. `crates/cri/src/tests` builds banks with other
 archives, and movies with ADX or an alpha track, from the table writers of cridecoder, counted bytes and
 text markers.

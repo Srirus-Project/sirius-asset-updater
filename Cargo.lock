@@ -2651,6 +2651,7 @@ name = "sirius-asset-cri"
 version = "0.0.0"
 dependencies = [
  "cridecoder",
+ "serde",
  "sirius-asset-core",
  "sirius-asset-testkit",
  "sonic-rs",

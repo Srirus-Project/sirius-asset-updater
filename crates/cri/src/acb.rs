@@ -1,5 +1,11 @@
 //! ACB sound banks with an embedded AWB: their waveforms and the cues that play them.
-use crate::{block_cues, cue_table::CueTable, direct_cues, CriError};
+use crate::{
+    block_cues,
+    cue_table::CueTable,
+    direct_cues,
+    sequence::{self, BlockCue},
+    CriError,
+};
 use cridecoder::acb::{AfsArchive, AfsFileEntry, Track, TrackList, UtfTable, Value};
 use std::{collections::HashSet, io::Cursor};
 
@@ -8,6 +14,7 @@ pub struct Acb {
     waveforms: AfsArchive<Cursor<Vec<u8>>>,
     tracks: Vec<Track>,
     cues_without_waveform: usize,
+    block_cues: Vec<BlockCue>,
 }
 /// One stored waveform of an ACB.
 #[derive(Clone, Copy)]
@@ -61,6 +68,7 @@ impl Acb {
             waveforms,
             tracks,
             cues_without_waveform,
+            block_cues: sequence::block_cues(&cues, &table, &stored),
         })
     }
     /// Number of cues that refer to a waveform which the bank does not have, and are not in
@@ -68,6 +76,10 @@ impl Acb {
     /// waveform directly; one with a sequence that needs an absent waveform cannot.
     pub fn cues_without_waveform(&self) -> usize {
         self.cues_without_waveform
+    }
+    /// The cues that play a sequence of blocks, with its structure as far as it is understood.
+    pub fn block_cues(&self) -> &[BlockCue] {
+        &self.block_cues
     }
     /// In the order of the AWB.
     pub fn waveforms(&self) -> Vec<Waveform> {

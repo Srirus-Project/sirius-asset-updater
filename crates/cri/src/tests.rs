@@ -4,6 +4,7 @@ mod adx;
 mod block_cues;
 mod direct_cues;
 mod hca;
+mod sequence;
 mod usm;
 
 use crate::{container::Container, CriError};
