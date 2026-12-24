@@ -1,5 +1,6 @@
 //! The planned files of one export.
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 
 /// One file to publish: the verified local export path and its stable key.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -31,4 +32,6 @@ pub struct Plan {
     pub renamed: usize,
     /// Sources of failed resources left out under `max_failed_resources`, in the same order.
     pub failed_sources: Vec<String>,
+    /// Their locations without the content hash, except those of which another version succeeded.
+    pub(crate) failed_locations: HashSet<String>,
 }

@@ -136,16 +136,9 @@ pub(super) fn partial(provider: Provider, prune: bool, max: usize) -> Provider {
 /// Turn resource `dir` of a fixture into a failed one, as the exporter records it: the report
 /// keeps the outputs it declared, the directory is never renamed into place.
 pub(super) fn fail_resource(root: &Path, dir: &str) {
-    let journal = std::fs::read_to_string(root.join("resources.jsonl")).unwrap();
-    let mut lines = Vec::new();
-    for line in journal.lines() {
-        let mut report: sonic_rs::Value = sonic_rs::from_str(line).unwrap();
-        if report["output_directory"].as_str() == Some(dir) {
-            report["errors"] = sonic_rs::json!(["object 3 class 1: synthetic failure"]);
-        }
-        lines.push(sonic_rs::to_string(&report).unwrap());
-    }
-    std::fs::write(root.join("resources.jsonl"), lines.join("\n") + "\n").unwrap();
+    change_report(root, dir, |report| {
+        report["errors"] = sonic_rs::json!(["object 3 class 1: synthetic failure"]);
+    });
     std::fs::remove_dir_all(root.join(dir)).unwrap();
     let mut summary: ExportSummary =
         sonic_rs::from_slice(&std::fs::read(root.join("summary.json")).unwrap()).unwrap();
@@ -157,4 +150,20 @@ pub(super) fn fail_resource(root: &Path, dir: &str) {
         sonic_rs::to_vec(&summary).unwrap(),
     )
     .unwrap();
+}
+/// Give resource `dir` of a fixture another source path.
+pub(super) fn set_source(root: &Path, dir: &str, source: &str) {
+    change_report(root, dir, |report| report["source"] = source.into());
+}
+fn change_report(root: &Path, dir: &str, change: impl Fn(&mut sonic_rs::Value)) {
+    let journal = std::fs::read_to_string(root.join("resources.jsonl")).unwrap();
+    let mut lines = Vec::new();
+    for line in journal.lines() {
+        let mut report: sonic_rs::Value = sonic_rs::from_str(line).unwrap();
+        if report["output_directory"].as_str() == Some(dir) {
+            change(&mut report);
+        }
+        lines.push(sonic_rs::to_string(&report).unwrap());
+    }
+    std::fs::write(root.join("resources.jsonl"), lines.join("\n") + "\n").unwrap();
 }

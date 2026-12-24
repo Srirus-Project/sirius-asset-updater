@@ -4,22 +4,6 @@ use super::*;
 const PREFAB: &str = "Assets/AddressableResources/Ui/Panel.prefab";
 const ASSET: &str = "Assets/AddressableResources/Ui/Theme.asset";
 
-/// `<location>_<hash>.bundle` with a hash of one repeated digit.
-fn bundle(
-    location: &str,
-    digit: &str,
-    directory: &str,
-    outputs: Vec<OutputRecord>,
-) -> ResourceReport {
-    let source = format!("{location}_{}.bundle", digit.repeat(32));
-    let mut resource = res(&source, directory, outputs);
-    for output in &mut resource.outputs {
-        if let Some(object) = &mut output.object {
-            object.source_file = format!("{source}::CAB");
-        }
-    }
-    resource
-}
 fn theme(sha: &str) -> OutputRecord {
     out(
         "0_1.json",

@@ -1,6 +1,7 @@
 use super::{class_names::snake_case, *};
 use sirius_asset_journal::report::{ObjectIdentity, OutputRecord, ResourceReport};
 
+mod carried;
 mod order;
 mod raw_bundles;
 mod sequence_files;
@@ -39,6 +40,22 @@ fn res(source: &str, dir: &str, outputs: Vec<OutputRecord>) -> ResourceReport {
         outputs,
         ..Default::default()
     }
+}
+/// `<location>_<hash>.bundle` with a hash of one repeated digit.
+fn bundle(
+    location: &str,
+    digit: &str,
+    directory: &str,
+    outputs: Vec<OutputRecord>,
+) -> ResourceReport {
+    let source = format!("{location}_{}.bundle", digit.repeat(32));
+    let mut resource = res(&source, directory, outputs);
+    for output in &mut resource.outputs {
+        if let Some(object) = &mut output.object {
+            object.source_file = format!("{source}::CAB");
+        }
+    }
+    resource
 }
 /// The cue files of an export: (path inside the export, cue names).
 fn cues<'a>(files: &'a [(&'a str, &'a [&'a str])]) -> impl Fn(&str) -> Vec<String> + 'a {

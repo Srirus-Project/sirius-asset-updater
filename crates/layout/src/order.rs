@@ -11,7 +11,7 @@ pub(super) fn claim_order(resources: &[ResourceReport]) -> Vec<&ResourceReport> 
     ordered
 }
 
-/// `dir/name_<32 hex>.bundle` -> `dir/name`.
-fn location(source: &str) -> &str {
+/// `dir/name_<32 hex>.bundle` -> `dir/name`, the same for every version of a resource.
+pub(super) fn location(source: &str) -> &str {
     without_hash(source.strip_suffix(".bundle").unwrap_or(source))
 }

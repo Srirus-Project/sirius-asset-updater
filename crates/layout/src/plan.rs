@@ -6,13 +6,14 @@ use crate::{
     names::{file_name, join_ext, split_ext},
     object_keys::ObjectKeys,
     options::Options,
-    order::claim_order,
+    order::{claim_order, location},
 };
 use sirius_asset_core::Error;
 use sirius_asset_journal::{
     raw_bundles,
     report::{ObjectIdentity, OutputRecord, ResourceReport},
 };
+use std::collections::HashSet;
 
 /// Plan stable keys for the records of a verified export. The order of the records has no influence.
 /// Nothing is read from disk here: `cue_names` supplies the content of the cue files.
@@ -45,7 +46,19 @@ pub fn plan_resources(
             }
         }
     }
+    claims.plan.failed_locations = failed_locations(resources);
     Ok(claims.plan)
+}
+
+/// The locations of which every version failed.
+fn failed_locations(resources: &[ResourceReport]) -> HashSet<String> {
+    let (failed, succeeded): (Vec<_>, Vec<_>) =
+        resources.iter().partition(|r| !r.errors.is_empty());
+    let mut locations: HashSet<_> = failed.iter().map(|r| location(&r.source)).collect();
+    for resource in succeeded {
+        locations.remove(location(&resource.source));
+    }
+    locations.into_iter().map(str::to_owned).collect()
 }
 
 /// One primary key per output; ACB tracks referenced by several cues get one alias key

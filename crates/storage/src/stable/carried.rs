@@ -8,7 +8,7 @@ use crate::{
 };
 use sirius_asset_core::Error;
 use sirius_asset_layout::{Entry, Plan};
-use std::{borrow::Cow, collections::HashSet};
+use std::borrow::Cow;
 use tokio::sync::watch;
 
 impl Publisher<'_> {
@@ -25,7 +25,7 @@ impl Publisher<'_> {
         stop: &mut watch::Receiver<bool>,
     ) -> Result<Vec<Cow<'a, Entry>>, Error> {
         let mut carried = Vec::new();
-        for entry in of_failed_resources(plan, previous) {
+        for entry in plan.carried(previous.values()) {
             if !pending.contains(&entry.path) {
                 carried.push(Cow::Borrowed(entry));
             } else if let Some((bytes, sha256)) =
@@ -57,20 +57,4 @@ impl Publisher<'_> {
         let sha256 = controlled(remote_digest(op, &key, bytes), stop, deadline).await?;
         Ok(Some((bytes, sha256)))
     }
-}
-
-/// A failed resource keeps what it published before, unless a key now belongs to another resource's
-/// new output.
-fn of_failed_resources<'a>(plan: &Plan, previous: &'a Manifest) -> Vec<&'a Entry> {
-    if plan.failed_sources.is_empty() {
-        return Vec::new();
-    }
-    let failed: HashSet<&str> = plan.failed_sources.iter().map(String::as_str).collect();
-    let claimed: HashSet<String> = plan.entries.iter().map(|e| e.path.to_lowercase()).collect();
-    let mut entries: Vec<_> = previous
-        .values()
-        .filter(|e| failed.contains(e.source.as_str()) && !claimed.contains(&e.path.to_lowercase()))
-        .collect();
-    entries.sort_by(|a, b| a.path.cmp(&b.path));
-    entries
 }

@@ -189,6 +189,10 @@ resources per export:
   and are carried into the new `_sirius/files.jsonl` (so `prune` keeps them), unless another
   resource's new output now claims the same key. After an [interrupted
   publication](#interrupted-publications) their entries are checked against the stored files.
+- What failed is usually a new version of a published bundle, so its path has another content hash than the
+  published one. The two are therefore compared without the hash, as for [contested keys](#contested-keys).
+  A carried entry keeps the `source` of the old version. If the export has another version of the same bundle
+  that did not fail, only entries with exactly the failed path are carried.
 - `_sirius/version.json` records `failed_resources` (count) and `carried_forward`, and
   `verification.failed_resources` lists the failed sources. The job completes; its
   `outcome.export.failed` is the count (omitted when zero), and the application log has a warning.

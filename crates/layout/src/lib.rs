@@ -23,6 +23,7 @@
 //!
 //! Planning is a pure function of the export records and the cue names. This crate does no IO: the
 //! caller reads both from the export directory.
+mod carried;
 mod census;
 mod claim;
 mod class_names;

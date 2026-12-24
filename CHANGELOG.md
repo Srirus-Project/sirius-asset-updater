@@ -145,6 +145,10 @@
     may stay below `jp`.
   - The `publish` command refuses such a document too (`storage_target_overlap`), and a dry run
     reports it as `storage_config_invalid`. `plan-storage` works as before.
+- Stable layout with `max_failed_resources`: the published files of a failed bundle now also stay when its
+  new version has another content hash in its name, which is the usual case. Before, they were looked up by
+  the whole name, so they left `_sirius/files.jsonl`, and `prune: true` deleted them. See
+  `docs/STABLE_LAYOUT.md#partial-publication`.
 - A stable publication refuses a tree whose `_sirius/version.json` names another region or is
   unreadable, before it changes anything, with the new code `storage_region_mismatch`. `tw` counts
   as `hk`, and a tree without the file is published as before. The credentials must be able to read
