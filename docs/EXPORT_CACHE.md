@@ -26,11 +26,13 @@ Configured SplitAcb secret references must resolve even if the selected resource
 do not eventually use that decoder. Without caching they retain lazy resolution.
 
 Catalog version changes alone do not invalidate unchanged resources. A dependency
-change does invalidate its users. Concurrency, output directory and source order
-do not affect identity. Replacing either executable invalidates entries. Set
-`cache_revision` (up to 256 bytes) to a new deployment-specific value after changing
-external shared libraries or decoder runtime settings without changing those
-executables. The revision requires a configured cache.
+change does invalidate its users. So does the arrival of a dependency that [the CDN did not
+have](NETWORK.md#missing-files) before: the entry of a bundle that was exported without it says so.
+Concurrency, output directory and source order do not affect identity. Replacing
+either executable invalidates entries. Set `cache_revision` (up to 256 bytes) to a
+new deployment-specific value after changing external shared libraries or decoder
+runtime settings without changing those executables. The revision requires a
+configured cache.
 
 On a hit, the exporter verifies the entry report checksum and every output's size
 and SHA-256 while copying into a private staging directory. Symlinks, unsafe paths,

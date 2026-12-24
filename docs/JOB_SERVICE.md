@@ -89,11 +89,17 @@ the same shape. It has no job `id` and cannot be polled:
 job can work with higher versions than the plan names; its [`target`](#target-versions) has the real
 ones.
 
+`download.max_missing_files` appears only when the document allows [missing
+files](NETWORK.md#missing-files).
+
 `issues` uses stable codes: `download_config_invalid`, `download_secrets_not_ready`,
 `export_config_invalid`, `export_secrets_not_ready` and `storage_config_invalid`; a section
-whose document is invalid is omitted. Like job status, the plan contains no filesystem paths,
-URLs, storage prefixes, environment variable names or secret values (only counts and static
-field names). Use the operator-side `check` and `plan-storage` commands for full detail.
+whose document is invalid is omitted. `max_missing_files_too_high` is about valid documents that do not
+fit together: the download may leave out more files than resources of the export may fail.
+
+Like job status, the plan contains no filesystem paths, URLs, storage prefixes, environment variable
+names or secret values (only counts and static field names). Use the operator-side `check` and
+`plan-storage` commands for full detail.
 
 `Idempotency-Key` is rejected with 400 on a dry run (including malformed or duplicate headers):
 a preview neither looks up, reserves nor replays a key, so the same key remains available for
@@ -103,12 +109,14 @@ begins; both return 503. An abandoned configuration read has no side effects.
 Successful new jobs include an `outcome` saved in the same ledger transaction as `completed`:
 
 - `verification`: verified catalog SHA-256, receipt environment/resource version/platform hash,
-  region/platform, full-catalog scope and verified input counters.
+  region/platform, full-catalog scope and verified input counters. `asset_files_missing` (omitted when
+  zero) counts the files that the CDN did not have; see [missing files](NETWORK.md#missing-files).
 - `export`: null when no export ran; otherwise full-export scope, final local-retention state,
   output file count and output bytes. Validation-only export is not retained publication.
   `failed` (omitted when zero) counts resources left out of a
-  [partial publication](STABLE_LAYOUT.md#partial-publication); `full_export` still describes the
-  selection, so a consumer that needs every file must also check `failed`.
+  [partial publication](STABLE_LAYOUT.md#partial-publication), including missing files;
+  `full_export` still describes the selection, so a consumer that needs every file must also check
+  `failed`.
 - `publication_id`: null when no storage publication ran; otherwise the UUID of the verified
   storage publication described by the job's `publication.json`.
 
@@ -138,9 +146,10 @@ catalog-only; a catalog-only result cannot pass a requested full export.
 
 A job reads and checks all documents of its operation once, when it starts: before it creates its
 directory and before it contacts any server. An invalid export or storage document therefore fails an
-`update` at once and not after the download. A document that changes while a job runs counts for the
-next job only. `verify` reads no documents. Secrets are read by the step that uses them; a dry run
-reports missing ones in advance.
+`update` at once and not after the download. So does a download document that allows more [missing
+files](NETWORK.md#missing-files) than the storage document allows failed resources. A document that
+changes while a job runs counts for the next job only. `verify` reads no documents. Secrets are read by
+the step that uses them; a dry run reports missing ones in advance.
 
 The ledger is persisted before submission is acknowledged. Queue overflow returns 429; only one
 job per region executes at once, with a configurable total execution limit. A running cancellation
@@ -149,7 +158,8 @@ and bounded media subprocesses; it is not an immediate process kill. Never remov
 while cancellation is pending. Download progress is sampled once per second after catalog selection:
 `total` counts selected remote resources, `completed` counts fully downloaded/cache-restored and
 validated batches, and `bytes` counts their input bytes (including cache hits). These are not
-wire-transfer bytes or partial-file percentages; the catalog itself is excluded. Before a valid
+wire-transfer bytes or partial-file percentages; the catalog itself is excluded. `failed` counts the
+[missing files](NETWORK.md#missing-files), which are known when all others are there. Before a valid
 plan exists, total remains unknown. Each attempt resets counters, and progress does not imply
 publication: final version validation and atomic publication must still succeed.
 Export progress is read from its summary once per second; final counts are persisted even for
@@ -225,7 +235,7 @@ versions of the [`target`](#target-versions).
 
 | Code | Meaning |
 | --- | --- |
-| `invalid_config` | A document of the profile is invalid; a [dry run](#dry-run-planning) names it. During `export`: FFmpeg does not work |
+| `invalid_config` | A document of the profile is invalid, or two of them do not fit together; a [dry run](#dry-run-planning) names the reason. During `export`: FFmpeg does not work |
 | `preflight_failed` | A secret of the download document is missing or malformed |
 | `secret_unavailable` | Another secret, such as the CRI key or a storage credential, is missing or malformed |
 | `upstream_unavailable` | The Game API reports maintenance |

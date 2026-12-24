@@ -13,6 +13,14 @@ unlisted files/directories, missing files, malformed or truncated records, and i
 resource/object/type/cache-hit/file/byte totals. Receipt hashes are rechecked before success.
 A resource may have zero selected outputs; its empty resource directory is still required.
 
+A publication to a stable layout can allow [failed
+resources](STABLE_LAYOUT.md#partial-publication); `verify-export` itself allows none. The result then lists
+their sources as `failed_resources`. A file that [the CDN did not have](NETWORK.md#missing-files) is one of
+them, and `missing_resources` lists these files again. Its record has `"missing":true`, the reason in
+`errors` and an empty `source_sha256`, and it must not have anything else. Every other record needs a
+digest. `missing` in the summary is the number of these records. Without a missing file none of these fields
+exists. `verify-export` and `publish` of version 1.2.9 and earlier refuse an export with one.
+
 The result includes receipt hashes and verified resource/file/byte totals. `full_catalog` and
 `full_export` are scope declarations from the receipt; this command does not reopen the original
 catalog or prove source authenticity. A deliberately altered receipt with corresponding altered

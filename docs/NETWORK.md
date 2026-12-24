@@ -100,6 +100,56 @@ at most 1,000,000, and they need a `cache_directory`. Without them nothing is ev
   complete nevertheless, and the next run tries again. A run that is cancelled at this point has
   published its download already, so the directory stays although the run ends as cancelled.
 
+## Missing files
+
+A catalog can name a file that the CDN does not have. By default this ends the download: nothing is
+published, and every further run of the same version ends in the same way. With a limit, a run may leave
+out a few such files:
+
+```yaml
+assets:
+  max_missing_files: 3 # default 0
+```
+
+An answer of 403 or 404 does not prove that a file is missing, because a CDN also refuses everything when the
+credentials are wrong. The updater therefore decides in these steps:
+
+1. A file that gets one of these answers waits, and the others are downloaded. As soon as more files
+   wait than the limit allows, the run ends.
+2. When there is nothing else left, the CDN is asked again for each of them. A file that arrives now is an
+   ordinary one.
+3. The updater then asks the CDN for a file that it has sent in this run: the first, the middle and the last
+   one, until it sends one of them. Their content is not read. If the cache had all other files, three
+   of these take their place.
+4. If the CDN sends one, the files that were refused twice are missing. If it sends none, the run ends.
+
+A run that ends here fails with `upstream_http_status` and the status of a refused file, and it publishes
+nothing. Any other failure, such as an exhausted retry, a wrong length or a file that cannot be decrypted,
+ends the run as before, whatever the limit is.
+
+`receipt.json` lists the missing files as `missing`, each with the last status, and `verify` demands that
+the files that are there and the missing ones together are exactly the plan. Its result and the outcome of
+a job have their number as `asset_files_missing`; `full_catalog` still describes the selection alone. The log
+has a warning with the stage `missing_files`, or `missing_files_unconfirmed` when the CDN sent none of
+the files in step 3. Without a missing file nothing of this appears.
+
+- **Export.** Each missing file is a failed resource of the export. A bundle that needs one is exported
+  without it: it fails if it cannot be decoded, and then counts as well. The [decoded
+  cache](EXPORT_CACHE.md) keeps the two cases apart.
+- **Publication.** Only a stable layout can publish such an export, within its
+  [`max_failed_resources`](STABLE_LAYOUT.md#partial-publication). What an earlier version of a
+  missing file published stays, although that version has another hash in its name. A profile whose
+  `max_missing_files` is higher than the limit is refused at the start of a job and in a dry run. The limit
+  is 0 with a versioned layout and for an export without storage. Leave room for the bundles that need a
+  missing file.
+- **Files that appear later.** Nothing remembers that a file was missing, so every run asks for it again.
+  But nobody starts that run: for the API proxy a completed job settles the resource version, and it does
+  not submit that version again. When the file is there, start the `update` yourself, with a new
+  `Idempotency-Key` or none. With both caches it downloads and exports only what has changed.
+
+Versions up to 1.2.9 do not know the option, and they refuse to verify or export a download with missing
+files.
+
 ## Explicit API and CDN forward proxies
 
 API version refresh/snapshot requests and CDN catalog/asset requests use separate clients:

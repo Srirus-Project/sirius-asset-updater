@@ -12,7 +12,7 @@ A crate uses only crates of lower layers, never one of its own layer. The exact 
 
 | Layer | Crate | Responsibility |
 | --- | --- | --- |
-| 0 | `core` | Errors, regions, providers, cancellation, secret variables, patterns, log targets, program identity. No file or network I/O |
+| 0 | `core` | Errors, regions, providers, cancellation, secret variables, patterns, log targets, program identity, the form of stored fields. No file or network I/O |
 | 1 | `files` | Digests, bounded copies, staged writes, locks, cache limits and named path rules. The only place that hashes file streams |
 | 1 | `config` | YAML documents with `SIRIUS_*` environment overrides |
 | 1 | `admission` | Gates, byte budgets, stage limits, CPU policy and throttle |
@@ -99,9 +99,14 @@ byte for byte as they were downloaded.
 
 Transport failures, HTTP 429, 5xx and files of another length than the catalog names get three attempts
 by default with exponential backoff; deadlines and retry policies are [configurable](NETWORK.md). A
-retry restarts its unpublished file, and there is no HTTP Range append. 401/403, redirects, malformed
+retry restarts its unpublished file, and there is no HTTP Range append. 401/403/404, redirects, malformed
 catalogs, size violations and decryption failures are terminal. Credentials are scoped to their origin
 and never written to receipts.
+
+With `max_missing_files` a run may finish without a few files that the CDN does not have. It decides that
+at the end: a file is [missing](NETWORK.md#missing-files) if the CDN refuses it a second time and still
+serves one of the others. The receipt names the missing files, so that every later step can count them. The
+default is 0, and then the first refusal ends the run.
 
 After all files are ready, the client reads the snapshot again. It must be fresh and match the
 original resource version, platform hash, CDN and credential reference. With `refresh_token_env` the
@@ -125,6 +130,8 @@ An export first verifies the complete download. It then exports Unity objects, r
 and SplitAcb audio, decodes physical AWB waveforms and demuxes the color and alpha tracks of USM
 files. Video is remuxed and fully decoded, and its frame count is checked. Only successful resources
 are kept, each with an atomic rename; the summary stays incomplete when any selected resource fails.
+A file that the download had to leave out is a failed resource from the start, and the bundles that need it are
+decoded without it.
 Validation mode does the same work and removes the outputs of a resource after recording their
 digests. See [the export contract](EXPORT.md) for formats and limits, and [incremental
 export](EXPORT_CACHE.md) for the decoded-output cache.

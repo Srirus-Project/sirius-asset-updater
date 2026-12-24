@@ -82,7 +82,8 @@ Embedded RuntimePath resources are recorded but are not downloaded from the CDN.
 
 Unknown providers, unsafe paths, mismatched versions, stale observations and unknown credentials
 fail closed. CDN requests do not follow redirects. Transient failures have bounded retries;
-401/403 and validation failures are terminal. Failed/cancelled updates preserve previous publications.
+401/403/404 and validation failures are terminal, unless you allow a few [missing
+files](docs/NETWORK.md#missing-files). Failed/cancelled updates preserve previous publications.
 Verified complete cache entries survive interruption; partial files restart from byte zero.
 Download cache metadata is committed per validated resource, so completed resources remain reusable
 even when a later resource fails. Startup removes abandoned generated download staging entries

@@ -193,6 +193,10 @@ resources per export:
   published one. The two are therefore compared without the hash, as for [contested keys](#contested-keys).
   A carried entry keeps the `source` of the old version. If the export has another version of the same bundle
   that did not fail, only entries with exactly the failed path are carried.
+- A file that [the CDN did not have](NETWORK.md#missing-files) is a failed resource like any other, and so is
+  each bundle that cannot be decoded without it. A job that may leave out more files than `N` does
+  not start. `verification.missing_resources` lists the missing files once more; the field is omitted
+  when there are none.
 - `_sirius/version.json` records `failed_resources` (count) and `carried_forward`, and
   `verification.failed_resources` lists the failed sources. The job completes; its
   `outcome.export.failed` is the count (omitted when zero), and the application log has a warning.

@@ -158,6 +158,20 @@
   or is cancelled: `target: {resource_version, client_version, protocol_version}`. The log event
   `Job ended` has the same fields. Older records load as they are, and an older program can read the
   new ledger. See `docs/JOB_SERVICE.md#target-versions`.
+- New download option `assets.max_missing_files`: a run may finish without a few files that its catalog names
+  and the CDN does not have. Without the option one such file ends every run of the version, as before. A file
+  counts as missing only if the CDN answers 403 or 404 twice and still sends one of up to three
+  other files of the run, so wrong credentials are not taken for missing files. See
+  `docs/NETWORK.md#missing-files`.
+  - A missing file is a failed resource of the export. A stable layout publishes the rest within
+    `max_failed_resources` and keeps the files it already has; a versioned layout refuses. A job
+    whose `max_missing_files` is higher than this limit does not start, and its dry run reports
+    `max_missing_files_too_high`.
+  - `receipt.json`, `resources.jsonl` and the verification reports name or count the missing files; without one
+    they are unchanged. The job outcome has `verification.asset_files_missing`.
+  - The API proxy does not submit a completed version again. Start a job yourself when a missing file has
+    appeared; it downloads and exports only what has changed.
+  - Versions up to 1.2.9 refuse a download or an export with missing files.
 
 ## 1.2.9
 

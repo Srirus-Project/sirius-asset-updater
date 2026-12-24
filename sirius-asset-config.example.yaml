@@ -31,6 +31,9 @@ cdn_roots:
 #   # cache_max_entries: 100000
 #   max_file_bytes: 536870912
 #   max_total_bytes: 17179869184
+#   # How many files may be missing on the CDN; by default one ends the run. See docs/NETWORK.md#missing-files.
+#   # A job with storage needs at least the same max_failed_resources there.
+#   # max_missing_files: 3
 #   # Omit decrypt to retain encrypted bundles as downloaded.
 #   decrypt:
 #     key_hex_env: SIRIUS_BUNDLE_KEY_HEX

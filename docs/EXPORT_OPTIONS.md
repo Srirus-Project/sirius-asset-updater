@@ -467,6 +467,8 @@ raw_bundles:
 - Every dependency has to be part of the export. If the download [selection](SELECTION.md), `paths` or
   `selection.providers` leaves one out, the export fails before its first resource with the code
   `invalid_selection`, and its message names this bundle and the one that needs it.
+- A dependency that [the CDN did not have](NETWORK.md#missing-files) is no reason to stop. It is a failed
+  resource of the export, and the bundles that need it are copied.
 - Bundles inside of the application itself are not on the CDN and never part of a download, so nothing is
   said about them. In the investigated catalogs these are some shaders and fonts and
   `shared_monoscripts.bundle`, which most assets need. Standalone CRI resources are not copied either.

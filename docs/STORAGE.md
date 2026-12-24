@@ -102,7 +102,9 @@ know that it is right for this region, deleting that one file is enough.
 ### Partial publication
 
 Only a stable layout can publish an export with failed resources, up to `max_failed_resources`. See
-[partial publication](STABLE_LAYOUT.md#partial-publication).
+[partial publication](STABLE_LAYOUT.md#partial-publication). Files that [the CDN did not
+have](NETWORK.md#missing-files) count as failed resources too, so a versioned layout refuses an export without
+them.
 
 ## Content types
 
