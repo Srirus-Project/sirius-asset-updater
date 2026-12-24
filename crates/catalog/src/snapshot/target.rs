@@ -1,5 +1,7 @@
 //! Checks a snapshot against the local configuration and derives every address of the download.
-use super::{CatalogLayout, CdnAuthorization, SnapshotResponse, GLOBAL_REMOTE_PLACEHOLDER};
+use super::{
+    CatalogLayout, CdnAuthorization, SnapshotResponse, VersionPolicy, GLOBAL_REMOTE_PLACEHOLDER,
+};
 use chrono::{DateTime, Utc};
 use sirius_asset_core::{
     region::{Platform, Region},
@@ -16,6 +18,8 @@ pub struct Expected<'a> {
     pub environment: &'a str,
     pub client_version: &'a str,
     pub protocol_version: &'a str,
+    /// Applies to the client and the protocol version, and to nothing else.
+    pub version_policy: VersionPolicy,
     pub cdn_roots: BTreeMap<&'a str, CdnAccess<'a>>,
     /// Global only: the localized catalog to download instead of the base catalog.
     pub locale: Option<&'a str>,
@@ -110,8 +114,12 @@ impl SnapshotResponse {
                 .all(|present| *present == (s.schema_version == 3))
             && s.environment == expected.environment
             && s.platform == expected.platform.name()
-            && s.client_version == expected.client_version
-            && s.protocol_version == expected.protocol_version
+            && expected
+                .version_policy
+                .accepts(expected.client_version, &s.client_version)
+            && expected
+                .version_policy
+                .accepts(expected.protocol_version, &s.protocol_version)
             && s.source == "remote"
             && is_release_name(&s.resource_version)
             && is_release_name(&s.platform_hash)

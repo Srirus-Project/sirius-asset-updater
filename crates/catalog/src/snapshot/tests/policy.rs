@@ -1,6 +1,7 @@
 //! What a snapshot must agree with before a download, and the addresses derived from it.
 use crate::{
-    CatalogLayout, CdnAccess, CdnAuthorization, Expected, SnapshotResponse, CATALOG_LOCALES,
+    CatalogLayout, CdnAccess, CdnAuthorization, Expected, SnapshotResponse, VersionPolicy,
+    CATALOG_LOCALES,
 };
 use chrono::{Duration, Utc};
 use sirius_asset_core::{
@@ -37,6 +38,7 @@ fn jp_expected() -> Expected<'static> {
         environment: "release",
         client_version: "1.0.4",
         protocol_version: "1.0.4",
+        version_policy: VersionPolicy::Exact,
         cdn_roots: BTreeMap::from([(JP_ROOT, basic("PASSWORD"))]),
         locale: None,
     }
@@ -247,4 +249,76 @@ fn jp_snapshots_keep_their_layout_in_every_schema() {
     assert!(two.target(&jp_expected(), now).is_ok());
     two.snapshot.catalog_layout = Some(CatalogLayout::Jp);
     assert!(two.target(&jp_expected(), now).is_err());
+}
+
+#[test]
+fn newer_versions_need_the_at_least_policy_and_nothing_else_becomes_optional() {
+    let now = Utc::now();
+    let snapshot = |client: &str, protocol: &str| {
+        let mut answer = answer(&Snapshot::global("kr", JP_ROOT));
+        answer.snapshot.client_version = client.into();
+        answer.snapshot.protocol_version = protocol.into();
+        answer
+    };
+    let exact = global_expected(Region::Kr, JP_ROOT);
+    assert_eq!(exact.version_policy, VersionPolicy::default());
+    let at_least = Expected {
+        version_policy: VersionPolicy::AtLeast,
+        ..exact.clone()
+    };
+    // Both policies accept the configured versions, client 1.0.1 with protocol 1.0.3.
+    for (client, protocol, newer) in [
+        ("1.0.1", "1.0.3", false),
+        ("1.3.0", "1.0.3", true),
+        ("1.0.1", "1.0.10", true),
+        ("2.0", "1.1", true),
+    ] {
+        let snapshot = snapshot(client, protocol);
+        assert!(snapshot.target(&at_least, now).is_ok(), "{client}");
+        assert_eq!(snapshot.target(&exact, now).is_err(), newer, "{client}");
+    }
+    for (client, protocol) in [
+        ("1.0.0", "1.0.3"),
+        ("1.3.0", "1.0.2"),
+        ("1.3.0-beta", "1.0.3"),
+        ("1.3.0", ""),
+        ("../1.3.0", "1.0.3"),
+    ] {
+        let result = snapshot(client, protocol).target(&at_least, now);
+        assert!(matches!(result, Err(Error::Snapshot)), "{client}");
+    }
+    for case in 0..6 {
+        let mut other = snapshot("1.3.0", "1.0.3");
+        match case {
+            0 => other.snapshot.region = Some(Region::En),
+            1 => other.snapshot.platform = "iOS".into(),
+            2 => other.snapshot.environment = "review".into(),
+            3 => other.snapshot.schema_version = 2,
+            4 => other.snapshot.catalog_layout = Some(CatalogLayout::Jp),
+            _ => other.snapshot.effective_cdn_root = "https://other.example".into(),
+        }
+        assert!(other.target(&at_least, now).is_err(), "case {case}");
+    }
+}
+
+#[test]
+fn legacy_snapshots_stay_at_their_protocol_under_every_policy() {
+    let now = Utc::now();
+    let mut legacy = answer(&Snapshot::jp(JP_ROOT));
+    legacy.snapshot.schema_version = 1;
+    legacy.snapshot.region = None;
+    let mut expected = jp_expected();
+    expected.version_policy = VersionPolicy::AtLeast;
+    // The default JP protocol is 1.0.4, so a legacy snapshot is too old for it.
+    for (configured, reported, accepted) in [
+        ("1.0.4", "1.0.3", false),
+        ("1.0.4", "1.0.4", false),
+        ("1.0.3", "1.0.4", false),
+        ("1.0.3", "1.0.3", true),
+    ] {
+        expected.protocol_version = configured;
+        legacy.snapshot.protocol_version = reported.into();
+        let result = legacy.target(&expected, now);
+        assert_eq!(result.is_ok(), accepted, "{configured} {reported}");
+    }
 }

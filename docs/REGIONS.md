@@ -45,16 +45,32 @@ Global automatic Master storage is rejected until that pipeline is verified.
 Configure the same region, platform, client version and protocol version as the proxy.
 `protocol_version` defaults to 1.0.4 for JP (1.0.3 before updater 1.2.7) and 1.0.3 for HK/EN/KR
 (1.0.1 up to updater 1.2.9). Pin it when the proxy uses another bundle, for example an older proxy
-that still reports 1.0.1. `cdn_roots` matches the entire HTTPS base URL, including
-its path. Each root states its `authorization`: `basic` (the default, required for JP) with
+that still reports 1.0.1.
+
+`version_policy` says how the two versions of a snapshot must agree with the configured ones:
+
+| Value | Accepted snapshots |
+| --- | --- |
+| `exact` (default) | Exactly the configured client and protocol version |
+| `at_least` | Neither version is lower than the configured one |
+
+With `at_least` the proxy can follow a client update without a change of every updater
+configuration. All versions must then be up to eight decimal numbers separated by dots; `1.0.10` is
+newer than `1.0.9`, and a version with other characters is refused, also in the configuration. The
+policy covers these two versions only: region, platform, environment, layout and CDN must agree as
+before, a version that changes during a download ends it, and a regionless legacy snapshot stays at
+protocol 1.0.3. Each download logs the versions it uses and stores them in its receipt. They are part
+of the export cache identity, so the first export after a client update decodes everything again.
+
+`cdn_roots` matches the entire HTTPS base URL, including its path. Each root states its `authorization`: `basic` (the default, required for JP) with
 username/password environment references that belong only to that base URL, or `none` (HK/EN/KR
 only, see [Global assets](#global-assets-hkenkr)). Redirects remain disabled and unknown
 roots/references are rejected before CDN requests.
 
 JP snapshots use schema version 2 (a schema-3 snapshot with `catalog_layout: jp` is also
 accepted) and Global snapshots schema version 3; both require explicit region identity. A regionless schema-1 snapshot is accepted only for legacy
-JP/iOS/protocol-1.0.3, so it needs a profile that pins `protocol_version: 1.0.3`. A mismatched or missing region, platform, environment, client or protocol
-version fails before any CDN request.
+JP/iOS/protocol-1.0.3, so it needs a profile that pins `protocol_version: 1.0.3`. A missing region, or a region, platform,
+environment, client or protocol version that does not agree with the configuration, fails before any CDN request.
 Publication names contain region and platform; receipts and export summaries retain identity.
 Cache keys additionally include region, environment and platform, even for shared CDN URLs.
 Old ciphertext caches are not deleted but use a different namespace and may be downloaded again.

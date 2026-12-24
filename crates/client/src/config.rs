@@ -6,7 +6,7 @@ pub use assets::{AssetConfig, DecryptConfig};
 use crate::network::Network;
 use reqwest::Url;
 use serde::Deserialize;
-use sirius_asset_catalog::{CdnAccess, CdnAuthorization, Expected, CATALOG_LOCALES};
+use sirius_asset_catalog::{CdnAccess, CdnAuthorization, Expected, VersionPolicy, CATALOG_LOCALES};
 use sirius_asset_core::{
     region::{Platform, Region},
     Error,
@@ -36,6 +36,9 @@ pub struct Config {
     pub refresh_token_env: Option<String>,
     pub environment: String,
     pub client_version: String,
+    /// `at_least` also accepts snapshots with a newer client or protocol version.
+    #[serde(default)]
+    pub version_policy: VersionPolicy,
     pub output: PathBuf,
     pub cdn_roots: BTreeMap<String, CdnAuth>,
     #[serde(default)]
@@ -97,6 +100,7 @@ impl Config {
             environment: &self.environment,
             client_version: &self.client_version,
             protocol_version: self.protocol_version(),
+            version_policy: self.version_policy,
             cdn_roots: self
                 .cdn_roots
                 .iter()
@@ -152,6 +156,8 @@ impl Config {
             || !is_release_name(&self.environment)
             || !is_release_name(&self.client_version)
             || !is_release_name(self.protocol_version())
+            || !self.version_policy.supports(&self.client_version)
+            || !self.version_policy.supports(self.protocol_version())
             || self.output.as_os_str().is_empty()
             || self.cdn_roots.is_empty()
             || self.cdn_roots.keys().any(|s| !is_cdn_root(s))

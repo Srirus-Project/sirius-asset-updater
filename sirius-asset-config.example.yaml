@@ -9,6 +9,8 @@ refresh_token_env: SIRIUS_API_TOKEN
 environment: release
 client_version: 1.0.4
 protocol_version: 1.0.4
+# Optional: at_least also accepts snapshots with a newer client or protocol version. See docs/REGIONS.md.
+# version_policy: exact
 output: ./downloads/catalogs
 cdn_roots:
   https://static.bang-dream-on.jp:

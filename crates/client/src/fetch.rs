@@ -6,7 +6,7 @@ use crate::{
     CatalogClient,
 };
 use chrono::Utc;
-use sirius_asset_catalog::{Catalog, CatalogTarget, Receipt, SnapshotResponse};
+use sirius_asset_catalog::{Catalog, CatalogTarget, Receipt, SnapshotResponse, VersionPolicy};
 use sirius_asset_core::{log, Error};
 use std::path::{Path, PathBuf};
 
@@ -32,6 +32,17 @@ impl CatalogClient {
     }
     async fn download(&self, snapshot: SnapshotResponse) -> Result<PathBuf, Error> {
         let target = snapshot.target(&self.config.expected(), Utc::now())?;
+        if self.config.version_policy != VersionPolicy::Exact {
+            // Under the exact policy the configuration names them already.
+            tracing::info!(
+                target: log::ROOT,
+                stage = "snapshot_versions",
+                region = self.config.region.name(),
+                client_version = snapshot.snapshot.client_version,
+                protocol_version = snapshot.snapshot.protocol_version,
+                "Versions of this download"
+            );
+        }
         let credentials = self.cdn_credentials(&snapshot.snapshot.effective_cdn_root)?;
         let catalog_hash = self.pin_catalog(&snapshot, &target, &credentials).await?;
         self.log_stage("catalog_download");

@@ -1,7 +1,9 @@
 //! What the Game API reports about the published version.
 mod target;
+mod version;
 
 pub use target::{CatalogTarget, CdnAccess, Expected};
+pub use version::VersionPolicy;
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

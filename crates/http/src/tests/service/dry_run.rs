@@ -75,6 +75,7 @@ async fn dry_run_returns_offline_plan_without_jobs_state_or_network() {
     assert_eq!(steps, ["download", "verify"]);
     assert_eq!(plan["download"]["environment"].as_str(), Some("release"));
     assert_eq!(plan["download"]["client_version"].as_str(), Some("1.0.3"));
+    assert!(plan["download"].get("version_policy").is_none());
     assert_eq!(plan["download"]["catalog_only"].as_bool(), Some(true));
     assert_eq!(plan["download"]["missing_secrets"].as_u64(), Some(0));
     assert!(plan.get("export").is_none() && plan.get("storage").is_none());
@@ -183,6 +184,22 @@ async fn dry_run_returns_offline_plan_without_jobs_state_or_network() {
     );
     assert_eq!(service.engine.list().await.len(), 2);
     assert_eq!(f.hits(), 0);
+}
+
+#[tokio::test]
+async fn dry_run_names_a_version_policy_that_accepts_newer_versions() {
+    use sonic_rs::JsonValueTrait;
+    let (f, service) = fixture(30).await;
+    let download = f.config.profiles["download"].download_config.as_ref();
+    let document = std::fs::read_to_string(download.unwrap()).unwrap();
+    let document = document.replacen('{', r#"{"version_policy":"at_least","#, 1);
+    std::fs::write(download.unwrap(), document).unwrap();
+    let update = r#"{"region":"jp","profile":"download","operation":"update","dry_run":true}"#;
+    let (status, body) = post_job(&service, update, true, &[]).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let plan: sonic_rs::Value = sonic_rs::from_str(&body).unwrap();
+    let policy = &plan["download"]["version_policy"];
+    assert_eq!(policy.as_str(), Some("at_least"));
 }
 
 #[cfg(unix)]

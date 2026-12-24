@@ -1,6 +1,7 @@
 //! Offline preview of a submission: what would run, and what a worker would fail on.
 use crate::{documents, profiles::Profile};
 use serde::Serialize;
+use sirius_asset_catalog::VersionPolicy;
 use sirius_asset_core::{cancel::cancelled, log, region::Platform, Error};
 use sirius_asset_jobs::{Operation, Request};
 use std::{path::Path, time::Duration};
@@ -37,6 +38,9 @@ struct DownloadPlan {
     platform: Platform,
     client_version: String,
     protocol_version: String,
+    /// Absent for the default, which accepts exactly the two versions above.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    version_policy: Option<VersionPolicy>,
     refresh_enabled: bool,
     catalog_only: bool,
     decryption_enabled: bool,
@@ -154,6 +158,7 @@ fn read_download(profile: &Profile) -> Result<(DownloadPlan, bool), Error> {
     let plan = DownloadPlan {
         platform: c.platform(),
         protocol_version: c.protocol_version().into(),
+        version_policy: Some(c.version_policy).filter(|policy| *policy != VersionPolicy::Exact),
         refresh_enabled: report.refresh_enabled,
         catalog_only: !report.assets_enabled,
         decryption_enabled: report.decryption_enabled,

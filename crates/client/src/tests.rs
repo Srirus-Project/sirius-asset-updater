@@ -20,6 +20,7 @@ mod publication;
 mod refresh;
 mod testkit;
 mod upstream;
+mod versions;
 
 /// All files below `directory` by their relative path.
 fn files(directory: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
@@ -53,6 +54,7 @@ fn config() -> Config {
         refresh_token_env: None,
         environment: "release".into(),
         client_version: "1.0.4".into(),
+        version_policy: Default::default(),
         output: PathBuf::from("unused"),
         assets: None,
         catalog_locale: None,
