@@ -17,14 +17,13 @@ LOG = "pub const ROOT: &str = \"sirius_asset_updater\";\npub const EXPORT: &str 
 
 
 class Workspace(unittest.TestCase):
-    """A complete workspace without exceptions; every test breaks one rule."""
+    """A complete workspace; every test breaks one rule."""
 
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.repo = Path(directory.name)
         self.rules = copy.deepcopy(RULES)
-        self.rules["exceptions"] = {}
         self.manifests = {}
         for short, edges in RULES["edges"].items():
             name = ROOT if short == "root" else RULES["workspace"]["prefix"] + short
@@ -40,7 +39,7 @@ class Workspace(unittest.TestCase):
         (self.repo / name).parent.mkdir(parents=True, exist_ok=True)
         (self.repo / name).write_text(text, encoding="utf-8")
 
-    def problems(self, baseline=None):
+    def problems(self):
         for short, manifest in self.manifests.items():
             lines = ["[package]", f'name = "{manifest["name"]}"', 'version = "0.0.0"']
             for table in ("dependencies", "dev-dependencies"):
@@ -53,7 +52,7 @@ class Workspace(unittest.TestCase):
                 lines += ["[workspace]", 'members = ["crates/*"]', "[workspace.dependencies]"]
                 lines += [f'{m["name"]} = {{ path = "crates/{s}" }}' for s, m in self.manifests.items() if s != "root"]
             self.write(self.path(short, "Cargo.toml"), "\n".join(lines) + "\n")
-        return architecture.check(self.repo, self.rules, baseline)[0]
+        return architecture.check(self.repo, self.rules)[0]
 
     def expect(self, *parts):
         problems = self.problems()
@@ -61,7 +60,7 @@ class Workspace(unittest.TestCase):
         for part in parts:
             self.assertIn(part, problems[0])
 
-    def test_complete_workspace_needs_no_exception(self):
+    def test_complete_workspace_has_no_problems(self):
         self.manifests["client"]["dev-dependencies"] += ["export", "testkit"]
         self.manifests["storage"]["dev-dependencies"] += ["testkit"]
         self.assertEqual(self.problems(), [])
@@ -174,17 +173,6 @@ class Workspace(unittest.TestCase):
         self.write("crates/core/src/log.rs", LOG + 'pub const CLIENT: &str = "sirius_asset_client";\n')
         self.expect("crates/core/src/log.rs", "CLIENT")
 
-    def test_literal_targets_are_a_temporary_right_of_one_package(self):
-        self.rules["exceptions"] = {"literal_targets": ["root"], "default_targets": {"src/lib.rs": 1}}
-        literal = "const T: &str = \"sirius_asset_updater::export\";\nfn f() { info!(target: T, \"a\"); }\n"
-        literal += "fn g() { info!(target: \"sirius_asset_updater\", \"a\"); }\n"
-        self.write("src/lib.rs", literal + "fn h() { info!(\"a\"); }\n")
-        self.assertEqual(self.problems(), [])
-        self.write("src/lib.rs", "fn h() { info!(\"a\"); }\n")
-        self.assertEqual(self.problems(), [])  # the event may still move and get its literal then
-        self.write("src/lib.rs", "")
-        self.assertEqual(len(self.problems()), 2)
-
     def test_file_size_leaves_tests_out(self):
         limit = self.rules["files"]["max_lines"]
         product = "fn f() {}\n" * (limit - 1)
@@ -243,46 +231,12 @@ class Workspace(unittest.TestCase):
         )
         self.assertEqual(self.problems(), [])
 
-    def test_exceptions_excuse_exactly_what_they_name(self):
+    def test_every_problem_is_reported_and_none_can_be_excused(self):
         self.manifests["root"]["dependencies"] += ["files", "axum"]
         self.write("src/lib.rs", "fn f() { info!(\"a\"); }\n" + "fn f() {}\n" * 600)
         self.assertEqual(len(self.problems()), 4)
-        self.rules["exceptions"] = {
-            "edges": ["root -> files"],
-            "owners": ["root -> axum"],
-            "default_targets": {"src/lib.rs": 1},
-            "long_files": {"src/lib.rs": 601},
-        }
-        self.assertEqual(self.problems(), [])
-        self.rules["exceptions"]["long_files"]["src/lib.rs"] = 600
-        self.expect("src/lib.rs", "601 lines")
-
-    def test_exceptions_only_shrink(self):
-        self.rules["exceptions"] = {"owners": ["root -> axum"], "long_files": {"src/lib.rs": 700}}
-        self.assertEqual(sum("no longer needed" in line for line in self.problems()), 2)
-        self.manifests["root"]["dependencies"].append("axum")
-        self.write("src/lib.rs", "fn f() {}\n" * 600)
-        self.assertEqual(self.problems(copy.deepcopy(self.rules)), [])
-        self.assertEqual(self.problems({"exceptions": {"owners": ["root -> axum"], "long_files": {"src/lib.rs": 800}}}), [])
-        for older in ({"owners": ["root -> axum"], "long_files": {"src/lib.rs": 650}}, {"long_files": {"src/lib.rs": 700}}):
-            with self.subTest(older):
-                problems = self.problems({"exceptions": older})
-                self.assertEqual(len(problems), 1)
-                self.assertIn("new or larger", problems[0])
-
-    def test_rules_may_have_no_exceptions_at_all(self):
-        del self.rules["exceptions"]
-        self.assertEqual(self.problems(RULES), [])
-        self.manifests["root"]["dependencies"].append("axum")
-        self.expect("Cargo.toml", "axum belongs to http and testkit, not to root")
-
-    def test_single_package_has_no_graph(self):
-        self.rules["exceptions"] = {"edges": ["root -> files"]}
-        self.write("Cargo.toml", f'[package]\nname = "{ROOT}"\n')
-        for short in RULES["edges"].keys() - {"root"}:
-            for path in (self.repo / "crates" / short).rglob("*.rs"):
-                path.unlink()
-        self.assertEqual(architecture.check(self.repo, self.rules)[0], [])
+        self.rules["exceptions"] = {"edges": ["root -> files"], "long_files": {"src/lib.rs": 700}}
+        self.assertEqual(len(self.problems()), 4)
 
 
 if __name__ == "__main__":

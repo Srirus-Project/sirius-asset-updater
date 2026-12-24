@@ -30,20 +30,8 @@ jobs:
       - name: Test the check itself
         run: python3 scripts/test_check_architecture.py
 
-      # The exceptions of the commit this change starts from are the upper bound, so the list can only shrink.
       - name: Check crate borders and source rules
-        shell: bash
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
-        run: |
-          rules=scripts/architecture.toml
-          git cat-file -e "$BASE^{commit}"
-          if [ -n "$(git ls-tree --name-only "$BASE" "$rules")" ]; then
-            git show "$BASE:$rules" > "$RUNNER_TEMP/baseline.toml"
-            python3 scripts/check-architecture.py --baseline "$RUNNER_TEMP/baseline.toml"
-          else
-            python3 scripts/check-architecture.py
-          fi
+        run: python3 scripts/check-architecture.py
 
   rust:
     name: Rust checks

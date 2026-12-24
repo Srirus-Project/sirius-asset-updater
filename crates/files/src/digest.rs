@@ -114,7 +114,7 @@ pub async fn file(path: &Path, expect: Expect) -> Result<Digested, FileError> {
     Ok(digested)
 }
 
-/// [`file`] for blocking code. It ends soon after `cancel` is raised.
+/// [`file`](fn@file) for blocking code. It ends soon after `cancel` is raised.
 pub fn file_blocking(
     path: &Path,
     expect: Expect,

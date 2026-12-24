@@ -70,5 +70,3 @@ targets = [
 # Lines per source file without its test items.
 [files]
 max_lines = 500
-
-[exceptions]

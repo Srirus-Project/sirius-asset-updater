@@ -3,7 +3,6 @@
 
 Reads manifests and sources only, without cargo or git, so a plain copy of the tree is enough.
 """
-import argparse
 from fnmatch import fnmatchcase
 import os
 from pathlib import Path
@@ -69,51 +68,31 @@ class Package:
         return [self.manifest.get("lib", {}), *self.manifest.get("bin", [])]
 
 
-class Report:
-    """Collects problems and which exceptions the code still needs."""
-
-    def __init__(self, exceptions):
-        self.problems, self.exceptions, self.used = [], exceptions, set()
+class Report(list):
+    """Problems in the order in which they were found, each of them once."""
 
     def problem(self, place, message):
-        if (line := f"{place}: {message}") not in self.problems:
-            self.problems.append(line)
-
-    def excused(self, kind, key):
-        self.used.add((kind, key))
-        return key in self.exceptions.get(kind, [])
-
-    def limit(self, kind, source, count, limit, message):
-        """An exception raises the limit for one file."""
-        if count > limit:
-            self.used.add((kind, source.name))
-            if count > self.exceptions.get(kind, {}).get(source.name, limit):
-                self.problem(source.name, message)
-
-    def unused(self):
-        for kind, entries in self.exceptions.items():
-            for key in entries:
-                if (kind, key) not in self.used:
-                    self.problem("scripts/architecture.toml", f"exception {kind} '{key}' is no longer needed, delete it")
+        if (line := f"{place}: {message}") not in self:
+            self.append(line)
 
 
-def load(repo, rules):
-    """All packages by short name, and the problems of the workspace definition itself."""
+def load(repo, rules, report):
+    """All packages by short name, and the dependencies they share."""
     root = tomllib.loads((repo / "Cargo.toml").read_text(encoding="utf-8"))
     workspace, prefix = root.get("workspace", {}), rules["workspace"]["prefix"]
-    shared, sources, problems = workspace.get("dependencies", {}), {}, []
+    shared, sources = workspace.get("dependencies", {}), {}
     members = {path.resolve() for pattern in workspace.get("members", []) if pattern != "." for path in repo.glob(pattern)}
     members = {path for path in members if (path / "Cargo.toml").is_file()} - {repo}
     packages = {"root": Package(repo, repo, "root", shared, sources)}
     for directory in sorted(members | {path.parent for path in repo.glob("crates/*/Cargo.toml")}):
         package = packages[directory.name] = Package(repo, directory, directory.name, shared, sources)
         if directory not in members:
-            problems.append(f"{package.file}: not in the members of the workspace, so --workspace skips it")
+            report.problem(package.file, "not in the members of the workspace, so --workspace skips it")
         if directory.parent != repo / "crates" or package.name != prefix + directory.name:
-            problems.append(f"{package.file}: expected package {prefix}{directory.name} in crates/{directory.name}")
+            report.problem(package.file, f"expected package {prefix}{directory.name} in crates/{directory.name}")
     if packages["root"].name != rules["workspace"]["root"]:
-        problems.append(f"Cargo.toml: expected package {rules['workspace']['root']}")
-    return packages, shared, problems
+        report.problem("Cargo.toml", f"expected package {rules['workspace']['root']}")
+    return packages, shared
 
 
 def check_edges(packages, rules, report):
@@ -127,8 +106,7 @@ def check_edges(packages, rules, report):
         wanted = set(rules["edges"][short])
         normal = {names[name] for dev, name in package.dependencies if not dev and name in names}
         for other in sorted(normal - wanted):
-            if not report.excused("edges", f"{short} -> {other}"):
-                report.problem(package.file, f"{short} must not depend on {other}")
+            report.problem(package.file, f"{short} must not depend on {other}")
         for other in sorted(wanted - normal):
             report.problem(package.file, f"{short} does not depend on {other} as [edges] says")
         extra = {names[name] for dev, name in package.dependencies if dev and name in names} - normal
@@ -144,8 +122,7 @@ def check_dependencies(packages, shared, rules, report):
             report.problem(file, f"{name} is banned")
         for pattern, owners in rules["owners"].items():
             if short and fnmatchcase(name, pattern) and short not in owners:
-                if not report.excused("owners", f"{short} -> {name}"):
-                    report.problem(file, f"{name} belongs to {' and '.join(owners)}, not to {short}")
+                report.problem(file, f"{name} belongs to {' and '.join(owners)}, not to {short}")
 
 
 def check_pure(packages, rules, report):
@@ -177,80 +154,53 @@ def check_log_targets(repo, packages, rules, report):
     for name, value in constants.items():
         if value not in known:
             report.problem(rules["log"]["constants"], f"{name} is not one of the known log targets")
-    for short, package in packages.items():
-        own = {name for source in package.product for name, value in source.constants().items() if value in known}
+    for package in packages.values():
         for source in package.product:
             default = []
             for line, target in source.log_events():
-                place = f"{source.name}:{line}"
                 if target is None:
                     default.append(line)
-                    # Moved events get a literal first, so the right to use literals lasts as long as these.
-                    report.used.add(("literal_targets", short))
                     continue
                 path = [token for token in target if token != "::"]
                 path = [*source.imports.get(path[0], path[:1]), *path[1:]]
                 if path[-2:-1] == [file.stem] and path[-1] in constants:
                     continue
+                message = f"the log target must be a constant from {rules['log']['constants']}"
                 if is_literal(path[-1]) and literal(path[-1]) not in known:
-                    report.problem(place, f"unknown log target {path[-1]}")
-                elif not (is_literal(path[-1]) or path[-1] in own) or not report.excused("literal_targets", short):
-                    report.problem(place, f"the log target must be a constant from {rules['log']['constants']}")
-            message = f"log events without target: in lines {', '.join(map(str, default))}"
-            report.limit("default_targets", source, len(default), 0, message)
+                    message = f"unknown log target {path[-1]}"
+                report.problem(f"{source.name}:{line}", message)
+            if default:
+                report.problem(source.name, f"log events without target: in lines {', '.join(map(str, default))}")
 
 
 def check_sizes(packages, rules, report):
     limit = rules["files"]["max_lines"]
     for package in packages.values():
         for source in package.product:
-            message = f"{source.length} lines without tests, at most {limit} allowed"
-            report.limit("long_files", source, source.length, limit, message)
+            if source.length > limit:
+                report.problem(source.name, f"{source.length} lines without tests, at most {limit} allowed")
 
 
-def check_baseline(rules, baseline, report):
-    """Exceptions may disappear or get smaller, compared with an older architecture.toml."""
-    for kind, entries in rules.get("exceptions", {}).items():
-        old = baseline.get("exceptions", {}).get(kind, {})
-        for key in entries:
-            if key not in old or isinstance(entries, dict) and entries[key] > old[key]:
-                report.problem("scripts/architecture.toml", f"exception {kind} '{key}' is new or larger than before")
-
-
-def check(repo, rules, baseline=None):
-    repo = repo.resolve()
-    packages, shared, problems = load(repo, rules)
-    exceptions = dict(rules.get("exceptions", {}))
-    if len(packages) == 1:  # nothing has moved into a crate yet, so there is no graph to compare
-        exceptions.pop("edges", None)
-    report = Report(exceptions)
-    report.problems += problems
-    if len(packages) > 1:
-        check_edges(packages, rules, report)
+def check(repo, rules):
+    repo, report = repo.resolve(), Report()
+    packages, shared = load(repo, rules, report)
+    check_edges(packages, rules, report)
     check_dependencies(packages, shared, rules, report)
     check_pure(packages, rules, report)
     check_identity(packages, rules, report)
     check_log_targets(repo, packages, rules, report)
     check_sizes(packages, rules, report)
-    report.unused()
-    if baseline is not None:
-        check_baseline(rules, baseline, report)
-    return report.problems, packages
+    return report, packages
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--baseline", type=Path, help="older architecture.toml whose exceptions are the upper bound")
-    arguments = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
     rules = tomllib.loads((repo / "scripts/architecture.toml").read_text(encoding="utf-8"))
-    baseline = tomllib.loads(arguments.baseline.read_text(encoding="utf-8")) if arguments.baseline else None
-    problems, packages = check(repo, rules, baseline)
+    problems, packages = check(repo, rules)
     for problem in problems:
         print(problem, file=sys.stderr)
     files = sum(len(package.product) for package in packages.values())
-    left = sum(len(entries) for entries in rules.get("exceptions", {}).values())
-    print(f"{len(packages)} packages, {files} product files, {left} exceptions, {len(problems)} problems")
+    print(f"{len(packages)} packages, {files} product files, {len(problems)} problems")
     return 1 if problems else 0
 
 
