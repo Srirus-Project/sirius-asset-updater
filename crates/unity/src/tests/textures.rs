@@ -74,6 +74,21 @@ fn astc_blocks_are_cut_at_the_edges_of_the_texture() {
     assert_eq!(pixels(&picture), (8, 5, row.concat().repeat(5)));
 }
 
+/// The colors are half floats. Each is rounded to the nearest of 256 steps.
+#[test]
+fn astc_blocks_of_hdr_textures_are_rounded() {
+    const ASTC_HDR_4X4: i32 = 66;
+    let data = astc_block(0xff, [0x34d1, 0x399c, 0x2e76, 0x3802]);
+    let bundle = open(&synthetic_encoded_texture(ASTC_HDR_4X4, 4, 4, &data));
+    let texture = decode_texture(object(&bundle, 7), Kind::Auto, LIMIT).unwrap();
+    let Texture::Image(picture) = texture else {
+        panic!("a texture with data has a picture");
+    };
+    // 76.8, 178.8, 25.8 and 127.7
+    let expected = [77, 179, 26, 128].repeat(16);
+    assert_eq!(pixels(&picture), (4, 4, expected));
+}
+
 #[test]
 fn a_sprite_is_cut_out_of_its_texture() {
     let bundle = open(&synthetic_sprite());

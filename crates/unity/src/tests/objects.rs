@@ -2,7 +2,7 @@ use super::{object, open, LIMIT};
 use crate::{decode_object, read_media, UnityError};
 use sirius_asset_journal::options::read_kinds::Kind;
 use sirius_asset_testkit::unity::{
-    described::{synthetic_described_objects, text_asset, Described, Value},
+    described::{reference, synthetic_described_objects, text_asset, Described, Value},
     synthetic_texture, synthetic_typed_object, synthetic_unity_media,
 };
 
@@ -81,6 +81,70 @@ fn typeless_bytes_appear_in_the_fields_as_offset_and_size() {
     );
     let raw = object.read_raw(LIMIT).unwrap();
     assert_eq!(&raw[8..17], b"synthetic");
+}
+
+/// unity-rs keeps arrays of bytes in another form than other arrays.
+#[test]
+fn arrays_of_bytes_appear_in_the_fields_as_numbers() {
+    let every: Vec<u8> = (0..=255).collect();
+    let bundle = open(&synthetic_described_objects(&[Described {
+        class: 12345,
+        path_id: 5,
+        fields: vec![
+            ("every", Value::Bytes(&every)),
+            ("none", Value::Bytes(b"")),
+            (
+                "rows",
+                Value::List([&b"abc"[..], b"", b"d"].map(Value::Bytes).into()),
+            ),
+            ("after", Value::Int(1)),
+        ],
+    }]));
+    let json = object(&bundle, 5).read_type_tree_json(LIMIT).unwrap();
+    let numbers = every.iter().map(u8::to_string).collect::<Vec<_>>();
+    assert_eq!(
+        String::from_utf8(json).unwrap(),
+        format!(
+            r#"{{"every":[{}],"none":[],"rows":[[97,98,99],[],[100]],"after":1}}"#,
+            numbers.join(",")
+        )
+    );
+}
+
+/// The type tree of a Font calls the bytes of its file characters.
+#[test]
+fn a_font_is_exported_as_its_file_or_as_its_fields() {
+    let font = b"OTTO\0synthetic";
+    let bundle = open(&synthetic_described_objects(&[Described {
+        class: 128,
+        path_id: 9,
+        fields: vec![
+            ("m_Name", Value::Text("font")),
+            ("m_LineSpacing", Value::Int(0)),
+            ("m_DefaultMaterial", reference(0)),
+            ("m_FontSize", Value::Int(0)),
+            ("m_Texture", reference(0)),
+            ("m_AsciiStartOffset", Value::Int(0)),
+            ("m_Tracking", Value::Int(0)),
+            ("m_CharacterSpacing", Value::Int(0)),
+            ("m_CharacterPadding", Value::Int(0)),
+            ("m_ConvertCase", Value::Int(0)),
+            // The lengths of two empty lists.
+            ("m_CharacterRects", Value::Int(0)),
+            ("m_KerningValues", Value::Int(0)),
+            ("m_PixelScale", Value::Int(0)),
+            ("m_FontData", Value::Characters(font)),
+        ],
+    }]));
+    let object = object(&bundle, 9);
+    assert_eq!(
+        decode_object(object, Kind::Auto, LIMIT).unwrap(),
+        (font.to_vec(), "otf", "font_bytes")
+    );
+    let json = String::from_utf8(object.read_type_tree_json(LIMIT).unwrap()).unwrap();
+    let characters =
+        r#""m_FontData":["O","T","T","O","\u0000","s","y","n","t","h","e","t","i","c"]}"#;
+    assert!(json.ends_with(characters), "{json}");
 }
 
 #[test]

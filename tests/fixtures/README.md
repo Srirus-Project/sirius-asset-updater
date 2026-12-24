@@ -54,7 +54,8 @@ Field order was cross-checked against unity-rs-core 0.5.1's parser and public or
 contains no game assets. It tests actual multi-rendition export, orientation, object identity and
 staged publication; optional independent decoding uses a separately installed FFmpeg.
 `synthetic_empty_texture()` is the same object without image bytes, and `synthetic_encoded_texture()`
-has any size, format and data; the tests give it ASTC blocks of one color.
+has any size, format and data; the tests give it ASTC blocks of one color, also with the half floats of
+an HDR texture.
 
 `synthetic_typed_object()` builds an independent file containing an embedded two-node type tree,
 synthetic class ID 12345 and one integer value 42. It tests explicit JSON representation without
@@ -78,9 +79,10 @@ PNG/WebP renditions of both layers.
 `synthetic_described_objects()` in `crates/testkit/src/unity/described.rs` writes a Unity 2022.3 file
 with several objects and derives the type tree of each one from its fields. With it the tests in
 `crates/unity/src/tests` build MonoBehaviours, TextAssets and the container of an AssetBundle: split and
-inline ACBs that consist of the signature and filler bytes, a timeline, fields of 5 MiB, opaque bytes,
-and a Cubism model with nothing but an MOC3 header that counts no parts and parameters. Names, texts and
-references are invented; the order of the fields follows unity-rs-core 0.5.2 readers.
+inline ACBs that consist of the signature and filler bytes, a timeline, fields of 5 MiB, 32 MiB of zeros,
+opaque bytes, a Font whose file is a signature and a marker, and a Cubism model with nothing but an MOC3
+header that counts no parts and parameters. Names, texts and references are invented; the order of the
+fields follows unity-rs-core 0.5.2 readers.
 
 `crates/testkit/src/unity/archive.rs` packs such files into UnityFS archives of format 7 with one block.
 For the compressed blocks it holds the file of `synthetic_typed_object()` as liblz4 and liblzma compressed

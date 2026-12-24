@@ -17,6 +17,9 @@ pub(crate) fn shader_limits(maximum_output_bytes: u64) -> ShaderReadLimits {
 /// Limits for the fields of a MonoBehaviour with this many serialized bytes, or `None` for the defaults of
 /// unity-rs. The values in memory take a multiple of the serialized size, so objects of 4 to 32 MiB may use
 /// 2 GiB; larger ones have to fit the default.
+///
+/// Arrays of bytes take no more than their length and never need this. Long lists of small structs do: they take
+/// about 17 to 25 times their size, so the default of 512 MiB refuses some of 24 MiB.
 pub(crate) fn mono_behaviour_limits(byte_size: u64) -> Option<TypeTreeReadLimits> {
     (byte_size > 4 * 1024 * 1024 && byte_size <= 32 * 1024 * 1024).then(|| TypeTreeReadLimits {
         maximum_materialized_bytes: 2 * 1024 * 1024 * 1024,

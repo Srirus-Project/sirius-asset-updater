@@ -110,6 +110,6 @@ tower = { version = "0.5", features = ["util"] }
 tracing = "0.1"
 tracing-appender = "0.2"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
-unity-rs-core = "=0.5.2"
+unity-rs-core = "=0.7.1"
 uuid = { version = "1", features = ["v4"] }
 yaml_serde = "0.10"

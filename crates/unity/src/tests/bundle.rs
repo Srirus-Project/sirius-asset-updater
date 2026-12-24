@@ -3,7 +3,7 @@ use crate::{dependency_files, read_media, Bundle};
 use sirius_asset_core::Error;
 use sirius_asset_journal::options::{read_kinds::Policy, Selection};
 use sirius_asset_testkit::unity::{
-    archive::{typed_object_archive, Compression},
+    archive::{archive, typed_object_archive, Compression},
     synthetic_texture, synthetic_texture_array, synthetic_typed_object, synthetic_unity_media,
 };
 use std::{collections::BTreeSet, fs};
@@ -58,6 +58,24 @@ fn the_files_of_an_archive_are_read_with_every_compression_of_unity() {
             "test.bundle::CAB-typed"
         );
     }
+}
+
+/// All bundles of a download are in few directories, so a search for the files that belong to one
+/// would read the names of all others each time. The files of an archive are in the archive.
+#[test]
+fn an_archive_is_opened_without_a_look_at_the_files_beside_it() {
+    let root = tempfile::tempdir().unwrap();
+    let (file, payload) = synthetic_unity_media(83, true, false, false);
+    let resource = [&b"\xaa\xbb"[..], &payload].concat();
+    fs::write(root.path().join("media.resS"), resource).unwrap();
+    let path = root.path().join("media.bundle");
+    fs::write(&path, archive("CAB-clip", &file)).unwrap();
+    let bundle = Bundle::open(&path).unwrap();
+    assert!(read_media(object(&bundle, 29), LIMIT).is_err());
+    // A serialized file that is not in an archive has its data in such a file.
+    fs::write(&path, file).unwrap();
+    let bundle = Bundle::open(&path).unwrap();
+    assert_eq!(read_media(object(&bundle, 29), LIMIT).unwrap().0, payload);
 }
 
 /// The caller reports a bundle without objects as a failure.

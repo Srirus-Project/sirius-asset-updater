@@ -9,6 +9,8 @@ pub enum Value<'a> {
     Text(&'a str),
     /// An array of bytes.
     Bytes(&'a [u8]),
+    /// An array of characters of one byte, as a Font stores its file.
+    Characters(&'a [u8]),
     /// Bytes without a type, of which a type tree reader tells only offset and size.
     Typeless(&'a [u8]),
     /// At least one value; the first one gives the type of all.
@@ -146,8 +148,12 @@ impl TypeTree {
         let offsets = [offset(type_name), offset(name)];
         self.nodes.bytes(&1_u16.to_le_bytes()).bytes(&[level, 0]);
         self.nodes.ints(&offsets);
+        let size = match type_name {
+            "char" | "UInt8" => 1,
+            _ => 4,
+        };
         let flags = if aligned { 0x4000 } else { 0 };
-        self.nodes.ints(&[4, self.count, flags]).zeros(8);
+        self.nodes.ints(&[size, self.count, flags]).zeros(8);
         self.count += 1;
     }
 
@@ -161,23 +167,20 @@ impl TypeTree {
                     tree.node(level, "char", "data", false);
                 });
             }
-            Value::Bytes(_) => {
-                self.node(level, "vector", name, false);
-                self.array(level + 1, &|tree, level| {
-                    tree.node(level, "UInt8", "data", false);
-                });
-            }
+            Value::Bytes(_) => self.vector(level, name, &|tree, level| {
+                tree.node(level, "UInt8", "data", false);
+            }),
+            Value::Characters(_) => self.vector(level, name, &|tree, level| {
+                tree.node(level, "char", "data", false);
+            }),
             Value::Typeless(_) => {
                 self.node(level, "TypelessData", name, true);
                 self.node(level + 1, "int", "size", false);
                 self.node(level + 1, "UInt8", "data", false);
             }
-            Value::List(values) => {
-                self.node(level, "vector", name, false);
-                self.array(level + 1, &|tree, level| {
-                    tree.value(level, "data", &values[0]);
-                });
-            }
+            Value::List(values) => self.vector(level, name, &|tree, level| {
+                tree.value(level, "data", &values[0]);
+            }),
             Value::Struct(fields) => {
                 self.node(level, "Struct", name, false);
                 for (name, value) in fields {
@@ -185,6 +188,11 @@ impl TypeTree {
                 }
             }
         }
+    }
+
+    fn vector(&mut self, level: u8, name: &str, element: &dyn Fn(&mut Self, u8)) {
+        self.node(level, "vector", name, false);
+        self.array(level + 1, element);
     }
 
     fn array(&mut self, level: u8, element: &dyn Fn(&mut Self, u8)) {
@@ -213,7 +221,7 @@ fn write(body: &mut Fields, value: &Value) {
         Value::Text(text) => {
             body.string(text);
         }
-        Value::Bytes(bytes) | Value::Typeless(bytes) => {
+        Value::Bytes(bytes) | Value::Characters(bytes) | Value::Typeless(bytes) => {
             body.data(bytes).align();
         }
         Value::List(values) => {

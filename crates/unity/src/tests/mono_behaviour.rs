@@ -63,6 +63,27 @@ fn the_fields_of_a_mono_behaviour_have_the_same_form_at_every_size() {
     }
 }
 
+/// CRI sounds of this size are arrays of bytes in one field. Objects above 32 MiB have the default
+/// limits of unity-rs.
+#[test]
+fn more_than_32_mib_of_embedded_bytes_are_exported() {
+    let bytes = vec![0; 32 * 1024 * 1024 + 1];
+    let bundle = open(&synthetic_described_objects(&[mono_behaviour(
+        6,
+        "sound",
+        vec![("data", Value::Bytes(&bytes))],
+    )]));
+    let object = object(&bundle, 6);
+    let numbers = bytes.len() as u64;
+    let (json, _, kind) = decode_object(object, Kind::Auto, 2 * numbers + LIMIT).unwrap();
+    assert_eq!(kind, "typetree_json");
+    let start = json.iter().position(|byte| *byte == b'[').unwrap();
+    let (first, end) = json[start..].split_at(2 * bytes.len());
+    assert_eq!(first[..2], *b"[0");
+    assert!(first[2..].chunks(2).all(|number| number == b",0"));
+    assert_eq!(end, b"]}");
+}
+
 #[test]
 fn the_objects_of_a_playable_container_become_one_timeline() {
     let objects = |container| {
