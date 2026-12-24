@@ -20,12 +20,12 @@ mod tests;
 
 use sirius_asset_core::identity::AppIdentity;
 
-pub use client::CatalogClient;
+pub use client::{CatalogClient, Progress};
 pub use download_config::{AssetConfig, CdnAuth, Config, DecryptConfig};
 pub use sirius_asset_core::{region, Error};
 
-/// Only this package knows the name and version of the program.
-const IDENTITY: AppIdentity = AppIdentity {
+/// Only this package knows the name and version of the program; it hands them to the download client.
+pub const IDENTITY: AppIdentity = AppIdentity {
     name: env!("CARGO_PKG_NAME"),
     version: env!("CARGO_PKG_VERSION"),
 };

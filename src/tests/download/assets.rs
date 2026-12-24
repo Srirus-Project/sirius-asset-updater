@@ -1,6 +1,6 @@
 //! Resource downloads: decryption, limits, retries, concurrency, cancellation and progress.
 use super::{config, upstream::assets, upstream::Upstream};
-use crate::{crypt::BundleKey, jobs};
+use crate::{crypt::BundleKey, Progress};
 use sirius_asset_catalog::{verify, Receipt};
 use sirius_asset_core::{region::Region, Error};
 use sirius_asset_files::lock::Guard;
@@ -271,7 +271,7 @@ async fn download_progress_reports_verified_batches_before_completion_and_resets
     upstream.cdn.put("a", "first");
     upstream.cdn.put("b", "second");
     upstream.cdn.stall("b", true);
-    let (tx, mut rx) = tokio::sync::watch::channel(jobs::Progress::default());
+    let (tx, mut rx) = tokio::sync::watch::channel(Progress::default());
     let mut client = upstream.client();
     client.set_download_progress(tx);
     {
@@ -283,12 +283,10 @@ async fn download_progress_reports_verified_batches_before_completion_and_resets
                     result = &mut work => panic!("stalled download completed: {}", result.is_ok()),
                     result = rx.changed() => {
                         result.unwrap();
-                        let p = rx.borrow().clone();
+                        let p = *rx.borrow();
                         if p.completed == 1 {
-                            assert_eq!(p.phase, "download");
                             assert_eq!(p.total, Some(2));
                             assert_eq!(p.bytes, 5);
-                            assert_eq!(p.failed, 0);
                             break;
                         }
                     }
@@ -307,11 +305,11 @@ async fn download_progress_reports_verified_batches_before_completion_and_resets
     upstream.cdn.stall("b", false);
     let path = client.fetch().await.unwrap();
     assert_eq!(verify::verify(&path).await.unwrap().asset_files_verified, 2);
-    let p = rx.borrow().clone();
+    let p = *rx.borrow();
     assert_eq!((p.completed, p.total, p.bytes), (2, Some(2), 11));
     // Failure before a plan exists cannot retain counters from a previous run.
     std::env::remove_var(&client.config.internal_token_env);
     assert!(matches!(client.fetch().await, Err(Error::Preflight)));
-    let p = rx.borrow().clone();
+    let p = *rx.borrow();
     assert_eq!((p.completed, p.total, p.bytes), (0, None, 0));
 }

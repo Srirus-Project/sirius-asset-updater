@@ -1,5 +1,8 @@
 //! API and CDN proxies: scopes, credentials, failures and ambient environment variables.
-use super::{config, upstream::Upstream};
+use super::{
+    config,
+    upstream::{Upstream, IDENTITY},
+};
 use crate::{
     network::Network,
     proxy::{self, ProxyConfig},
@@ -160,7 +163,7 @@ async fn tls_tunnel_keeps_proxy_auth_outside_origin_and_preserves_certificate_ch
         Server::start_tls(|_: Request| async { Response::new(200, "synthetic TLS payload") }).await;
     let url = format!("{}/asset", origin.origin());
     let network = Network::default();
-    let builder = || proxy::builder(&network, Some(&proxy.config)).unwrap();
+    let builder = || proxy::builder(&network, Some(&proxy.config), IDENTITY).unwrap();
     let untrusted = builder().build().unwrap();
     let request = untrusted.get(&url).bearer_auth("origin-only");
     assert!(request.send().await.is_err());
@@ -238,7 +241,7 @@ async fn stalled_proxy_obeys_request_deadline_without_reaching_origin() {
 async fn ambient_proxy_environment_is_ignored() {
     if std::env::var("SIRIUS_TEST_DIRECT_CHILD").as_deref() == Ok("1") {
         let url = std::env::var("SIRIUS_TEST_DIRECT_ORIGIN").unwrap();
-        let client = proxy::builder(&Network::default(), None)
+        let client = proxy::builder(&Network::default(), None, IDENTITY)
             .unwrap()
             .build()
             .unwrap();

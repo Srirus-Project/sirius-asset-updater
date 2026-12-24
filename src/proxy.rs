@@ -1,7 +1,7 @@
 //! Explicit per-client forward-proxy configuration; never origin default headers.
-use crate::IDENTITY;
 use serde::Deserialize;
 use sirius_asset_core::{
+    identity::AppIdentity,
     secret::{is_env_name, present},
     Error,
 };
@@ -57,10 +57,11 @@ impl ProxyConfig {
 pub(crate) fn builder(
     network: &crate::network::Network,
     proxy: Option<&ProxyConfig>,
+    identity: AppIdentity,
 ) -> Result<reqwest::ClientBuilder, Error> {
     let mut builder = reqwest::Client::builder()
         .no_proxy()
-        .user_agent(IDENTITY.user_agent())
+        .user_agent(identity.user_agent())
         .redirect(reqwest::redirect::Policy::none())
         .timeout(std::time::Duration::from_millis(
             network.download_timeout_ms,
@@ -75,8 +76,9 @@ pub(crate) fn builder(
 /// Only resource/catalog requests use the CDN protocol override.
 pub(crate) fn cdn_builder(
     network: &crate::network::Network,
+    identity: AppIdentity,
 ) -> Result<reqwest::ClientBuilder, Error> {
-    let builder = builder(network, network.cdn_proxy.as_ref())?;
+    let builder = builder(network, network.cdn_proxy.as_ref(), identity)?;
     Ok(match network.asset_http_version {
         crate::network::AssetHttpVersion::Auto => builder,
         crate::network::AssetHttpVersion::Http1 => builder.http1_only(),

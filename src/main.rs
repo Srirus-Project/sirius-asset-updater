@@ -1,7 +1,7 @@
 use sirius_asset_catalog::Catalog;
 use sirius_asset_config::Document;
 use sirius_asset_core::{log, region::Region, Error};
-use sirius_asset_updater::{CatalogClient, Config};
+use sirius_asset_updater::{CatalogClient, Config, IDENTITY};
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
     let args: Vec<_> = std::env::args().skip(1).collect();
@@ -165,7 +165,7 @@ async fn run(download: Option<String>) -> Result<(), Error> {
         }
         return Ok(());
     }
-    let client = CatalogClient::new(config)?;
+    let client = CatalogClient::new(config, IDENTITY)?;
     tokio::select! {
         result = async {
             if args == ["probe"] {

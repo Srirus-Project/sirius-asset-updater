@@ -1,5 +1,8 @@
 //! Retry counts, deadlines, the service-wide download gate and the CDN's HTTP policy.
-use super::{config, upstream::Upstream};
+use super::{
+    config,
+    upstream::{Upstream, IDENTITY},
+};
 use crate::{
     network::{AssetHttpVersion, Network},
     proxy, CatalogClient,
@@ -29,16 +32,8 @@ async fn every_request_names_the_program_and_its_version() {
     let requests = [upstream.api.requests(), upstream.cdn.requests()].concat();
     assert_eq!(requests.len(), 6);
     for request in requests {
-        assert_eq!(
-            request.header("user-agent"),
-            Some(concat!(
-                env!("CARGO_PKG_NAME"),
-                "/",
-                env!("CARGO_PKG_VERSION")
-            )),
-            "{}",
-            request.path
-        );
+        let user_agent = request.header("user-agent");
+        assert_eq!(user_agent, Some("fixture-updater/7.8.9"));
     }
 }
 
@@ -147,7 +142,7 @@ async fn service_download_budget_bounds_clients_and_recovers_after_cancellation(
         if let Some(timeout_ms) = timeout_ms {
             cfg.network.download_timeout_ms = timeout_ms;
         }
-        let mut client = CatalogClient::build(cfg).unwrap();
+        let mut client = CatalogClient::build(cfg, IDENTITY).unwrap();
         client.set_service_download_gate(gate.clone());
         client
     };
@@ -211,7 +206,7 @@ async fn cdn_http_policy_negotiates_tls_and_preserves_origin_auth_and_redirect_p
     ] {
         let network: Network =
             yaml_serde::from_str(&format!("asset_http_version: {policy}")).unwrap();
-        let client = proxy::cdn_builder(&network)
+        let client = proxy::cdn_builder(&network, IDENTITY)
             .unwrap()
             .tls_certs_only([certificate.clone()])
             .build()
@@ -233,7 +228,7 @@ async fn cdn_http_policy_negotiates_tls_and_preserves_origin_auth_and_redirect_p
         assert_eq!(request.header("proxy-authorization"), None);
     }
     // Test trust is injected into this fixture only; production still rejects this private CA.
-    let client = proxy::cdn_builder(&Network::default())
+    let client = proxy::cdn_builder(&Network::default(), IDENTITY)
         .unwrap()
         .build()
         .unwrap();

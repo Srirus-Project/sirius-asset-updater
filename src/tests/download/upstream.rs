@@ -2,7 +2,7 @@
 use super::{config, global_config};
 use crate::{AssetConfig, CatalogClient, CdnAuth, Config, DecryptConfig};
 use sirius_asset_catalog::CdnAuthorization;
-use sirius_asset_core::region::Region;
+use sirius_asset_core::{identity::AppIdentity, region::Region};
 use sirius_asset_testkit::{
     bundle,
     cdn::Cdn,
@@ -12,6 +12,10 @@ use sirius_asset_testkit::{
 };
 use std::collections::BTreeMap;
 
+pub(in crate::tests) const IDENTITY: AppIdentity = AppIdentity {
+    name: "fixture-updater",
+    version: "7.8.9",
+};
 /// The `Authorization` header of each scope.
 pub(in crate::tests) const API: &str = "Bearer api-fixture";
 pub(in crate::tests) const INTERNAL: &str = "Bearer internal-fixture";
@@ -97,7 +101,7 @@ impl Upstream {
 
     /// A client for the servers, which only the constructor without validation accepts.
     pub(in crate::tests) fn client(&self) -> CatalogClient {
-        CatalogClient::build(self.config.clone()).unwrap()
+        CatalogClient::build(self.config.clone(), IDENTITY).unwrap()
     }
 
     /// The last segment of each requested route of the Game API: `system` or `snapshot`.
