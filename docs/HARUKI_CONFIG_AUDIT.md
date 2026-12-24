@@ -138,7 +138,7 @@ certificates. Developer-feature-unified tests alone do not prove production HTTP
 | `media.backend` (default `ffi`) | reused | Export `media_backend` (`media_backend::Backend` in `journal`), default `cli` |
 | `media.ffmpeg_path` | reused | Export `ffmpeg`, required unless raw-only |
 | `image.backend` | not applicable | Single-valued enum `rust` (`Haruki-Sekai-Asset-Updater@3d33ed03:src/core/config/schema.rs:194-197`) |
-| `image.png_compression` | adapted | Per-rendition `{format: png, compression}` (`journal::ImageExport`) |
+| `image.png_compression` | adapted | Per-rendition `{format: png, compression}` (`journal::ImageExport`), with the later value `oxipng` |
 | `image.webp_lossless` | adapted | `{format: webp}` is lossless, `{format: webp, quality}` is lossy; see [WebP](#webp-lossless) |
 | `image.jpeg_quality` (95) | adapted | Per-rendition `{format: jpeg, quality, background}` (`journal::ImageExport`); both required |
 

@@ -168,7 +168,12 @@ fn pictures_are_encoded_within_the_limit_or_not_at_all() {
         let format: ImageExport = yaml_serde::from_str(text).unwrap();
         encode(&picture, &format, limit).map(|file| file.len() as u64)
     };
-    for text in ["{format: png}", "{format: bmp}", "{format: tga}"] {
+    for text in [
+        "{format: png}",
+        "{format: png, compression: oxipng}",
+        "{format: bmp}",
+        "{format: tga}",
+    ] {
         let size = encoded(text, LIMIT).unwrap();
         assert_eq!(encoded(text, size).unwrap(), size, "{text}");
         assert!(encoded(text, size - 1).is_err(), "{text}");

@@ -20,7 +20,7 @@ fn compression_changes_encoding_preserves_rgba_and_legacy_config() {
     let picture = |order| Picture::new(128, 64, pixels.clone(), order);
     let baseline = encode(&picture(RowOrder::TopDown), &legacy, 1024 * 1024).unwrap();
     let mut encodings = std::collections::HashSet::new();
-    for compression in ["fast", "default", "best"] {
+    for compression in ["fast", "default", "best", "oxipng"] {
         let config: ImageExport =
             yaml_serde::from_str(&format!("format: png\ncompression: {compression}")).unwrap();
         for (flipped, order) in [(false, RowOrder::TopDown), (true, RowOrder::BottomUp)] {

@@ -1,5 +1,6 @@
 //! Encodes one RGBA picture into a configured format.
 mod lossy_webp;
+mod packed_png;
 
 use crate::UnityError;
 use sirius_asset_journal::options::{ImageExport, PngCompression};
@@ -73,6 +74,7 @@ pub fn encode(picture: &Picture, format: &ImageExport, limit: u64) -> Result<Vec
                 PngCompression::Fast => native::PngCompression::Fast,
                 PngCompression::Default => native::PngCompression::Default,
                 PngCompression::Best => native::PngCompression::Best,
+                PngCompression::Oxipng => return within(limit, packed_png::encode(picture)?),
             };
         }
         // A picture that is too large for libwebp becomes a lossless file.

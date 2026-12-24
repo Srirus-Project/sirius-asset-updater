@@ -422,7 +422,7 @@ fn incremental_identity_tracks_content_dependencies_formats_regions_tools_and_ke
     assert_eq!(base, id(&cfg, &snapshot, &asset, &deps, 1));
     let mut image_keys = std::collections::HashSet::new();
     image_keys.insert(base.clone());
-    for compression in ["default", "best"] {
+    for compression in ["default", "best", "oxipng"] {
         cfg.image =
             yaml_serde::from_str(&format!("format: png\ncompression: {compression}")).unwrap();
         assert!(image_keys.insert(id(&cfg, &snapshot, &asset, &deps, 1)));

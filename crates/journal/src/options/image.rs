@@ -9,6 +9,8 @@ pub enum PngCompression {
     Fast,
     Default,
     Best,
+    /// Packed by oxipng, which takes far longer.
+    Oxipng,
 }
 impl PngCompression {
     fn is_fast(&self) -> bool {
@@ -157,6 +159,30 @@ mod tests {
             "[{format: jpeg, quality: 90, background: [0,0,0]}, {format: jpeg, quality: 100, background: [255,255,255]}]",
             "[{format: jpeg, quality: 0, background: [0,0,0]}]", "[{format: webp, compression: best}]", "[null]"] {
             assert!(yaml_serde::from_str::<ImageFormats>(invalid).is_err(),"accepted {invalid}");
+        }
+    }
+    #[test]
+    fn png_records_every_compression_but_the_default() {
+        for (name, recorded) in [
+            ("fast", ""),
+            ("default", r#","compression":"default""#),
+            ("best", r#","compression":"best""#),
+            ("oxipng", r#","compression":"oxipng""#),
+        ] {
+            let yaml = format!("{{format: png, compression: {name}}}");
+            let formats: ImageFormats = yaml_serde::from_str(&yaml).unwrap();
+            let json = sonic_rs::to_string(&formats).unwrap();
+            assert_eq!(json, format!(r#"{{"format":"png"{recorded}}}"#));
+            assert_eq!(sonic_rs::from_str::<ImageFormats>(&json).unwrap(), formats);
+        }
+        for invalid in [
+            "{format: webp, compression: oxipng}",
+            "[{format: png}, {format: png, compression: oxipng}]",
+        ] {
+            assert!(
+                yaml_serde::from_str::<ImageFormats>(invalid).is_err(),
+                "accepted {invalid}"
+            );
         }
     }
     #[test]

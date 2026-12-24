@@ -11,6 +11,7 @@ publish.workspace = true
 [dependencies]
 sirius-asset-core.workspace = true
 sirius-asset-journal.workspace = true
+oxipng.workspace = true
 serde.workspace = true
 sonic-rs.workspace = true
 thiserror.workspace = true

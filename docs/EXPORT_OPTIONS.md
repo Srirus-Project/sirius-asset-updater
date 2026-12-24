@@ -168,13 +168,27 @@ larger file with fewer changes of the colors.
 Quality takes part in export-cache identity and summaries, and `{format: webp}` serializes as before.
 Program versions up to 1.2.9 do not know the option and refuse a summary that has it.
 
-PNG supports `image: {format: png, compression: fast}` with `fast` (default), `default`
-or `best`. These select encoder effort, not image quality: all preserve RGBA and row order.
+PNG supports `image: {format: png, compression: fast}` with `fast` (default), `default`,
+`best` or `oxipng`. These select encoder effort, not image quality: all preserve RGBA and row order.
 Encoded file sizes and CPU time depend on image content; `best` is not a promise of a smaller
 file for every input. The selected compression participates in export-cache identity and summaries.
 Omitted compression and explicit `fast` serialize identically for legacy configuration compatibility.
 The same encoded-output limit applies to all modes. Compression on a non-PNG format and unknown
 options are rejected rather than silently ignored.
+
+`oxipng` packs the file with [oxipng](https://github.com/oxipng/oxipng) at its preset 2. The file still
+has four channels of eight bits and the color of every pixel. It is for exports where size matters more
+than CPU time: seven synthetic pictures (drawings, gradients and noise) took 81 % of the bytes of `fast`
+and 85 % of those of `best`, with about 50 times the CPU time of `fast` and 1.5 times that of `best`.
+Against `best` the gain was between nothing and 27 % per picture.
+
+- A picture of 2048×2048 pixels took about 2 seconds, and larger ones take longer in proportion. The
+  CPU permit is held for that time, and a cancelled job waits for the end of it. Keep
+  `stage_limits.wait_timeout_seconds` well above the time of the largest picture.
+- There is no time limit for one file, because the bytes would then depend on the load of the machine
+  and stable publications would upload unchanged pictures again.
+- The decoded cache belongs to one build of the program, so every update packs all pictures again.
+- Program versions up to 1.2.9 refuse a summary with this setting.
 
 The Haruki options `webp_lossless` and `webp_quality` are one option here: a WebP rendition is lossy
 when it has a `quality`. Multiple image renditions use the list form below.

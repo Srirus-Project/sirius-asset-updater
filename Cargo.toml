@@ -93,6 +93,7 @@ ipnet = "2"
 libc = "0.2"
 opendal = { version = "=0.58.2", default-features = false, features = ["services-fs", "services-s3", "executors-tokio"] }
 opendal-http-transport-reqwest = { version = "=0.58.2", default-features = false, features = ["rustls"] }
+oxipng = { version = "10.2.1", default-features = false }
 png = "0.18"
 regex = "1.12"
 reqsign-aws-v4 = "=3.3.0"
