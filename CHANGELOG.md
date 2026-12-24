@@ -31,6 +31,10 @@
   - The fields of a Font can be exported as JSON (`typetree_json`).
   - The advisories for zip (RUSTSEC-2026-0367, 0368, 0369, 0429 and 0545 to 0548) no longer apply. The
     updater was not affected.
+- Sound banks inside of Unity objects are taken directly from the object and no longer from its JSON. The
+  files are the same. An export of such a bank needs about a third less CPU time and 5 to 9 % less memory
+  at its peak. A MonoBehaviour whose JSON exceeds the output limit now fails with an error that names the
+  limit, whatever its size.
 - cridecoder 0.3.9 decodes the CRI media.
   - A cue that refers to a waveform directly (`ReferenceType` 1) now names it. In the stable layout such
     a file moves from its index (`00003.wav`) to `<cue>.wav`. A waveform that other cues play too gets
@@ -43,6 +47,16 @@
   lengths, notes, layer volumes, transitions, jumps and loops. A structure that the updater does not know
   gives a file with `"status": "unsupported"`, the reason and one warning. The waveforms are the same with
   and without it. See `docs/EXPORT.md#cues-with-blocks`.
+- New encoder options for exports, all off by default. Without them every file, summary and cache entry is as
+  before. Versions up to 1.2.9 refuse to verify or publish an export that used one of them. See
+  `docs/EXPORT_OPTIONS.md#image-output` and `docs/EXPORT_OPTIONS.md#quality-of-the-mp4`.
+  - `image: {format: webp, quality: 1..100}` writes lossy WebP files with an exact alpha channel.
+    `{format: webp}` stays lossless. A picture with a side of 16384 pixels becomes a lossless file.
+  - `image: {format: png, compression: oxipng}` writes smaller PNG files with the same pixels, for about 50
+    times the CPU time of `fast`. After every update of the program all pictures are packed again.
+  - `video: {format: mp4, crf: 1..51}`, or the same with `mkv_and_mp4`, sets the quality of the MP4. The
+    default stays 18. `video` in the summary is an object only with another value.
+  - libwebp and libdeflate are compiled into the program. The archives and the image contain their licenses.
 - New export option `raw_bundles.include_dependencies`, off by default: raw bundles are copied together
   with every downloadable bundle that they need, whatever `include` and `exclude` say about it.
   `resources.jsonl` records for each copy whether it was selected or is a dependency, and `verify-export`
