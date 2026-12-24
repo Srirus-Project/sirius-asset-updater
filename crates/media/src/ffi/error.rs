@@ -14,7 +14,7 @@ pub(super) const AVERROR_EOF: i32 = -541_478_725;
 pub(super) const AVERROR_EAGAIN: i32 = -(ffi::EAGAIN as i32);
 
 #[derive(Debug, thiserror::Error)]
-pub enum MediaError {
+pub(crate) enum MediaError {
     #[error("media conversion cancelled")]
     Cancelled,
     #[error("media conversion deadline exceeded")]

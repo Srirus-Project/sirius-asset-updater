@@ -8,41 +8,23 @@ use rsmpeg::ffi;
 use super::audio::AudioFifo;
 use super::clock::FrameClock;
 use super::container::{drain_encoder, find_best_stream};
-use super::encoder::{configure_encoder, find_encoder, FrameRate, OutputCodec};
+use super::encoder::{configure_encoder, find_encoder, OutputCodec};
 use super::error::{check, media_error, path_cstring, AVERROR_EOF};
 use super::frames::{drain_decoder_to_encoder, send_packet_and_encode};
 use super::raii::{CodecContext, Frame, InputContext, OutputContext, Packet};
 use super::MediaError;
 
+/// `input_format` names the container if FFmpeg cannot recognize it, and `frame_rate` replaces the one of the
+/// input. Neither is needed for the WAV files of an export.
 pub(super) unsafe fn transcode_file_to_file(
     input: &Path,
     input_format: Option<&str>,
     output: &Path,
     output_codec: OutputCodec,
-    frame_rate: Option<FrameRate>,
+    frame_rate: Option<ffi::AVRational>,
 ) -> Result<(), MediaError> {
     let input_url = path_cstring(input)?;
-    let mut input_ctx = InputContext::open_file(&input_url, input_format)?;
-    transcode_open_input_to_file(&mut input_ctx, output, output_codec, frame_rate)
-}
-
-pub(super) unsafe fn transcode_memory_to_file(
-    input: &[u8],
-    input_format: Option<&str>,
-    output: &Path,
-    output_codec: OutputCodec,
-    frame_rate: Option<FrameRate>,
-) -> Result<(), MediaError> {
-    let mut input_ctx = InputContext::open_memory(input, input_format)?;
-    transcode_open_input_to_file(&mut input_ctx, output, output_codec, frame_rate)
-}
-
-unsafe fn transcode_open_input_to_file(
-    input_ctx: &mut InputContext<'_>,
-    output: &Path,
-    output_codec: OutputCodec,
-    frame_rate: Option<FrameRate>,
-) -> Result<(), MediaError> {
+    let input_ctx = InputContext::open_file(&input_url, input_format)?;
     check(
         unsafe { ffi::avformat_find_stream_info(input_ctx.ptr, ptr::null_mut()) },
         "avformat_find_stream_info",

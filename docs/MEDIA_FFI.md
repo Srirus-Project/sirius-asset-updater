@@ -36,12 +36,11 @@ PKG_CONFIG_PATH=/opt/homebrew/opt/ffmpeg@7/lib/pkgconfig SIRIUS_TEST_FFMPEG=/opt
 CI runs the bridge in a job of its own ("FFmpeg 7 codec bridge", Debian trixie with FFmpeg 7
 development libraries): Clippy and all tests with the feature, then the ignored tests that need the
 FFmpeg executable. The other jobs check the build without the feature. Tests exercise
-allocation/ownership wrappers, memory IO, rejected malformed input, WAV-to-FLAC and WAV-to-MP3.
+allocation/ownership wrappers, rejected malformed input, WAV-to-FLAC and WAV-to-MP3.
 Independent CLI decoding verifies exact FLAC PCM for nine sample rates and mono/ stereo, and MP3
 output duration within codec frame padding for the same combinations. MP3 rejects unsupported rates
-and channel counts, rather than silently resampling/downmixing. File and memory input entry points
-share the transcode loop. The bridge's custom AVIO owns and explicitly frees the current buffer,
-including a buffer replaced by libavformat.
+and channel counts, rather than silently resampling/downmixing. The bridge reads files only; the
+memory input of the original is not included, because the export hands over files.
 
 ## Where it is available
 
@@ -83,7 +82,7 @@ not resized. Explicit frame rates must be positive, and absent stream frame rate
 rather than guessed 30 fps. The bridge uses constant-rate frame indexing and validates decoded timestamps against that
 clock (allowing one input timestamp tick for rounding). Nonzero muxed stream starts, variable
 video timing and discontinuous audio require CLI; explicit FFI fails instead of flattening the
-timeline. Raw M2V entry points allow a demuxer origin. Auto fallback is tested with real nonzero
+timeline. A single raw stream may have a demuxer origin. Auto fallback is tested with real nonzero
 and variable-rate movies, including partial-output removal and frame timestamps compared to CLI.
 
 An ignored integration test generates 12-frame M2V and IVF inputs, converts direct native

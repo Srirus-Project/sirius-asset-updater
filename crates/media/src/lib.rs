@@ -8,7 +8,7 @@ mod check;
 mod convert;
 mod error;
 #[cfg(feature = "media-ffi")]
-pub mod ffi;
+mod ffi;
 mod process;
 mod retry;
 #[cfg(test)]

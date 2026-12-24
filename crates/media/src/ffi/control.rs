@@ -45,7 +45,7 @@ impl Drop for Scope {
 }
 /// Run synchronous codec work with cancellation and a shared absolute deadline.
 /// CPU work checks between codec operations; an OS-blocked file operation is not preemptible.
-pub fn controlled<T>(
+pub(crate) fn controlled<T>(
     cancel: Arc<AtomicBool>,
     deadline: Instant,
     work: impl FnOnce() -> Result<T, MediaError>,

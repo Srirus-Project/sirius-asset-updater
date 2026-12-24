@@ -7,7 +7,7 @@ use super::error::media_error;
 use super::MediaError;
 
 /// Digest the linked codec versions and build options without publishing local build paths.
-pub fn runtime_identity() -> Result<String, MediaError> {
+pub(crate) fn runtime_identity() -> Result<String, MediaError> {
     ensure_ffmpeg_loaded()?;
     use sha2::{Digest, Sha256};
     let mut hash = Sha256::new();

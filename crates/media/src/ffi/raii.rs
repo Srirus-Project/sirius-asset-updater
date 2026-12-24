@@ -12,16 +12,14 @@ use rsmpeg::ffi;
 
 use super::MediaError;
 
-use super::avio::{input_format_ptr, CustomAvio};
 use super::error::{check, cstring, media_error};
 
-pub(super) struct InputContext<'a> {
+pub(super) struct InputContext {
     pub(super) ptr: *mut ffi::AVFormatContext,
-    pub(super) avio: Option<CustomAvio<'a>>,
     _control: Option<std::sync::Arc<super::control::Control>>,
 }
 
-impl<'a> InputContext<'a> {
+impl InputContext {
     fn allocated() -> Result<Self, MediaError> {
         super::control::check()?;
         let ptr = unsafe { ffi::avformat_alloc_context() };
@@ -30,7 +28,6 @@ impl<'a> InputContext<'a> {
         }
         let ctx = Self {
             ptr,
-            avio: None,
             _control: super::control::current(),
         };
         if let Some(control) = &ctx._control {
@@ -68,35 +65,30 @@ impl<'a> InputContext<'a> {
         )?;
         Ok(ctx)
     }
-    pub(super) unsafe fn open_memory(
-        data: &'a [u8],
-        input_format: Option<&str>,
-    ) -> Result<Self, MediaError> {
-        let format = input_format_ptr(input_format)?;
-        let url = cstring("memory:input")?;
-        let mut ctx = Self::allocated()?;
-        let avio = CustomAvio::new(data)?;
-        unsafe {
-            (*ctx.ptr).pb = avio.ctx;
-            (*ctx.ptr).flags |= ffi::AVFMT_FLAG_CUSTOM_IO as i32;
-        }
-        ctx.avio = Some(avio);
-        check(
-            unsafe {
-                ffi::avformat_open_input(&mut ctx.ptr, url.as_ptr(), format, ptr::null_mut())
-            },
-            "avformat_open_input memory",
-        )?;
-        Ok(ctx)
+}
+
+/// Null lets FFmpeg recognize the format itself.
+fn input_format_ptr(format: Option<&str>) -> Result<*mut ffi::AVInputFormat, MediaError> {
+    let Some(format) = format else {
+        return Ok(ptr::null_mut());
+    };
+    let format = cstring(format)?;
+    let ptr = unsafe { ffi::av_find_input_format(format.as_ptr()) };
+    if ptr.is_null() {
+        Err(media_error(&format!(
+            "FFmpeg input format is unavailable: {}",
+            format.to_string_lossy()
+        )))
+    } else {
+        Ok(ptr as *mut ffi::AVInputFormat)
     }
 }
 
-impl Drop for InputContext<'_> {
+impl Drop for InputContext {
     fn drop(&mut self) {
         unsafe {
             ffi::avformat_close_input(&mut self.ptr);
         }
-        let _ = self.avio.take();
     }
 }
 

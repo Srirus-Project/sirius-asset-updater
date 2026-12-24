@@ -8,7 +8,7 @@ use rsmpeg::ffi;
 use super::audio::AudioFifo;
 use super::clock::FrameClock;
 use super::container::{drain_encoder, find_best_stream, find_optional_best_stream};
-use super::encoder::{configure_encoder, find_encoder, FrameRate, OutputCodec};
+use super::encoder::{configure_encoder, find_encoder, OutputCodec};
 use super::error::{check, media_error, path_cstring, AVERROR_EOF};
 use super::frames::{drain_decoder_to_encoder, send_packet_and_encode};
 use super::raii::{CodecContext, Frame, InputContext, OutputContext, Packet};
@@ -48,12 +48,11 @@ pub(super) unsafe fn transcode_video_file_to_mp4(
             output_ctx.ptr,
             video_stream_index,
             OutputCodec::H264,
-            None,
         )
     }?;
     let mut audio = if let Some(index) = audio_stream_index {
         Some(unsafe {
-            TranscodeStream::new(input_ctx.ptr, output_ctx.ptr, index, OutputCodec::Aac, None)
+            TranscodeStream::new(input_ctx.ptr, output_ctx.ptr, index, OutputCodec::Aac)
         }?)
     } else {
         None
@@ -111,7 +110,6 @@ impl TranscodeStream {
         output_ctx: *mut ffi::AVFormatContext,
         input_stream_index: i32,
         output_codec: OutputCodec,
-        frame_rate: Option<FrameRate>,
     ) -> Result<Self, MediaError> {
         let input_stream = unsafe { *(*input_ctx).streams.add(input_stream_index as usize) };
 
@@ -148,7 +146,7 @@ impl TranscodeStream {
             decoder_ctx.ptr,
             output_codec,
             output_ctx,
-            frame_rate,
+            None,
             input_stream,
         )?;
         check(

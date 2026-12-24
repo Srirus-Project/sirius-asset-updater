@@ -6,13 +6,6 @@ use super::audio::choose_sample_format;
 use super::error::{check, media_error, valid_rational};
 use super::MediaError;
 
-/// Explicit native video frame rate.
-#[derive(Clone, Copy)]
-pub struct FrameRate {
-    pub numerator: i32,
-    pub denominator: i32,
-}
-
 #[derive(Debug, Clone, Copy)]
 pub(super) enum OutputCodec {
     H264,
@@ -53,7 +46,7 @@ pub(super) unsafe fn configure_encoder(
     decoder_ctx: *const ffi::AVCodecContext,
     output_codec: OutputCodec,
     output_ctx: *mut ffi::AVFormatContext,
-    frame_rate: Option<FrameRate>,
+    frame_rate: Option<ffi::AVRational>,
     input_stream: *mut ffi::AVStream,
 ) -> Result<(), MediaError> {
     unsafe {
@@ -95,14 +88,10 @@ pub(super) unsafe fn configure_encoder(
                     ),
                     "set MP4 faststart",
                 )?;
-                if frame_rate.is_some_and(|rate| rate.numerator <= 0 || rate.denominator <= 0) {
+                if frame_rate.is_some_and(|rate| valid_rational(rate).is_none()) {
                     return Err(media_error("invalid explicit frame rate"));
                 }
                 let rate = frame_rate
-                    .map(|rate| ffi::AVRational {
-                        num: rate.numerator,
-                        den: rate.denominator,
-                    })
                     .or_else(|| valid_rational((*input_stream).avg_frame_rate))
                     .or_else(|| valid_rational((*input_stream).r_frame_rate))
                     .ok_or_else(|| media_error("missing video frame rate"))?;

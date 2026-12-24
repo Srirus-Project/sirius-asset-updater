@@ -1,5 +1,6 @@
 use super::super::*;
-use super::sine_wav;
+use super::{m2v_to_mp4, sine_wav};
+use rsmpeg::ffi::AVRational;
 
 #[test]
 #[ignore = "requires SIRIUS_TEST_FFMPEG and adjacent ffprobe for independent video verification"]
@@ -58,15 +59,7 @@ fn ffi_video_preserves_m2v_ivf_frames_and_muxed_audio() {
         let original = std::fs::read(&input).unwrap();
         if extension == "m2v" {
             let invalid = dir.path().join("invalid-rate.mp4");
-            assert!(convert_m2v_to_mp4(
-                &input,
-                &invalid,
-                Some(FrameRate {
-                    numerator: 0,
-                    denominator: 1
-                })
-            )
-            .is_err());
+            assert!(m2v_to_mp4(&input, &invalid, AVRational { num: 0, den: 1 }).is_err());
             assert!(!invalid.exists());
         }
         for audio in [false, true] {
@@ -110,15 +103,7 @@ fn ffi_video_preserves_m2v_ivf_frames_and_muxed_audio() {
             }
 
             if extension == "m2v" && !audio {
-                convert_m2v_to_mp4(
-                    &input,
-                    &output,
-                    Some(FrameRate {
-                        numerator: 25,
-                        denominator: 1,
-                    }),
-                )
-                .unwrap();
+                m2v_to_mp4(&input, &output, AVRational { num: 25, den: 1 }).unwrap();
             } else {
                 convert_video_to_mp4(if audio { &movie } else { &input }, &output).unwrap();
             }

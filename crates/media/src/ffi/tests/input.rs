@@ -1,5 +1,6 @@
 use super::super::error::path_cstring;
 use super::super::*;
+use super::wav_to_mp3;
 
 /// Input that is not audio must come back as an error, not a panic and not
 /// a truncated file. This path is all `unsafe`; a wrong turn is a crash in
@@ -9,7 +10,7 @@ fn garbage_input_is_rejected_without_panicking() {
     let dir = tempfile::tempdir().unwrap();
     let out = dir.path().join("nope.mp3");
 
-    let error = convert_wav_bytes_to_mp3(b"this is not a wav file at all", &out).unwrap_err();
+    let error = wav_to_mp3(b"this is not a wav file at all", &out).unwrap_err();
 
     assert!(!error.to_string().is_empty());
     assert!(!out.exists(), "a failed conversion must not leave a file");

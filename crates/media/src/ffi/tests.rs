@@ -4,6 +4,9 @@ mod control;
 mod input;
 mod video;
 
+use super::*;
+use rsmpeg::ffi::AVRational;
+
 /// A minimal 16-bit PCM WAV, synthesised so these need no fixture and run
 /// wherever FFmpeg 7 is -- CI included.
 fn sine_wav(seconds: f32, sample_rate: u32, channels: u16) -> Vec<u8> {
@@ -30,4 +33,31 @@ fn sine_wav(seconds: f32, sample_rate: u32, channels: u16) -> Vec<u8> {
         }
     }
     wav
+}
+
+/// The bytes as a file, because the product hands files to the libraries.
+fn wav_to_flac(wav: &[u8], output: &Path) -> Result<(), MediaError> {
+    convert_wav_to_flac(&beside(output, wav), output)
+}
+fn wav_to_mp3(wav: &[u8], output: &Path) -> Result<(), MediaError> {
+    convert_wav_to_mp3(&beside(output, wav), output)
+}
+fn beside(output: &Path, wav: &[u8]) -> std::path::PathBuf {
+    let input = output.with_extension("source.wav");
+    std::fs::write(&input, wav).unwrap();
+    input
+}
+
+/// A raw MPEG-2 stream without a container, so the frame rate comes from the caller.
+fn m2v_to_mp4(input: &Path, output: &Path, frame_rate: AVRational) -> Result<(), MediaError> {
+    ensure_ffmpeg_loaded()?;
+    unsafe {
+        transcode_file_to_file(
+            input,
+            Some("mpegvideo"),
+            output,
+            OutputCodec::H264,
+            Some(frame_rate),
+        )
+    }
 }

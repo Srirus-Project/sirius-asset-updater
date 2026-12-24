@@ -1,5 +1,5 @@
 use super::super::*;
-use super::sine_wav;
+use super::{sine_wav, wav_to_flac};
 
 #[test]
 fn controlled_conversion_cancels_active_work_and_recovers() {
@@ -10,7 +10,8 @@ fn controlled_conversion_cancels_active_work_and_recovers() {
     use std::time::{Duration, Instant};
     let dir = tempfile::tempdir().unwrap();
     let output = dir.path().join("interrupted.flac");
-    let wav = sine_wav(120.0, 48000, 2);
+    let long = dir.path().join("long.wav");
+    std::fs::write(&long, sine_wav(120.0, 48000, 2)).unwrap();
     let cancel = Arc::new(AtomicBool::new(false));
     let observed = Arc::new(AtomicBool::new(false));
     let watch_path = output.clone();
@@ -28,7 +29,7 @@ fn controlled_conversion_cancels_active_work_and_recovers() {
         }
     });
     let result = controlled(cancel.clone(), deadline, || {
-        convert_wav_bytes_to_flac(&wav, &output)
+        convert_wav_to_flac(&long, &output)
     });
     watcher.join().unwrap();
     assert!(
@@ -57,7 +58,7 @@ fn controlled_conversion_cancels_active_work_and_recovers() {
         controlled(
             Arc::new(AtomicBool::new(false)),
             Instant::now() + Duration::from_millis(2),
-            || convert_wav_bytes_to_flac(&wav, &dir.path().join("deadline.flac"))
+            || convert_wav_to_flac(&long, &dir.path().join("deadline.flac"))
         ),
         Err(MediaError::Timeout)
     ));
@@ -65,7 +66,7 @@ fn controlled_conversion_cancels_active_work_and_recovers() {
     controlled(
         Arc::new(AtomicBool::new(false)),
         Instant::now() + Duration::from_secs(5),
-        || convert_wav_bytes_to_flac(&sine_wav(0.1, 44100, 2), &clean),
+        || wav_to_flac(&sine_wav(0.1, 44100, 2), &clean),
     )
     .unwrap();
     assert!(std::fs::metadata(clean).unwrap().len() > 0);
