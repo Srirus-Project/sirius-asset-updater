@@ -1,5 +1,5 @@
 //! Reads `summary.json` and checks that its claims agree with each other.
-use super::{tree::regular, MAX_RESOURCES};
+use super::{tree::regular_file, MAX_RESOURCES};
 use crate::{
     options::ImageRules,
     raw_bundles::{Config, Filter},
@@ -22,7 +22,7 @@ pub(super) struct Summary {
 }
 
 pub(super) async fn read(path: &Path, region: Region, max_failed: usize) -> Result<Summary, Error> {
-    regular(path, false).await?;
+    regular_file(path)?;
     let mut bytes = Vec::new();
     tokio::fs::File::open(path)
         .await

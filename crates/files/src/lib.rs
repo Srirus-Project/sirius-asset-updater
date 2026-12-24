@@ -1,6 +1,8 @@
-//! Local file primitives: digests, bounded copies, staged writes, locks, cache limits and named path rules.
+//! Local file primitives: digests, bounded copies, staged writes, locks, cache limits, entries that are no links and
+//! named path rules.
 pub mod copy;
 pub mod digest;
+pub mod entry;
 mod error;
 pub mod lock;
 pub mod lru;

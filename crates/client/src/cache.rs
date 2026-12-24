@@ -10,6 +10,7 @@ use sirius_asset_core::{log, Error};
 use sirius_asset_files::{
     copy,
     digest::Digested,
+    entry::{is_directory, is_file},
     lock::Guard,
     lru::{self, Limits},
     staged, FileError,
@@ -82,11 +83,11 @@ pub(crate) async fn restore(
     limit: u64,
 ) -> Result<Option<Digested>, Error> {
     let entry = root.join(id);
-    if !regular_directory(&entry).await {
+    if !is_directory(&entry) {
         return Ok(None);
     }
     let meta_path = entry.join(METADATA);
-    if !regular_file(&meta_path).await {
+    if !is_file(&meta_path) {
         return Ok(None);
     }
     let mut bytes = Vec::new();
@@ -107,7 +108,7 @@ pub(crate) async fn restore(
         return Ok(None);
     }
     let source = entry.join("data");
-    if !regular_file(&source).await {
+    if !is_file(&source) {
         return Ok(None);
     }
     let mut source = tokio::fs::File::open(source).await.map_err(|_| Error::Io)?;
@@ -122,16 +123,6 @@ pub(crate) async fn restore(
     };
     target.sync_all().await.map_err(|_| Error::Io)?;
     Ok(Some(restored))
-}
-async fn regular_directory(path: &Path) -> bool {
-    tokio::fs::symlink_metadata(path)
-        .await
-        .is_ok_and(|m| m.is_dir())
-}
-async fn regular_file(path: &Path) -> bool {
-    tokio::fs::symlink_metadata(path)
-        .await
-        .is_ok_and(|m| m.is_file())
 }
 pub(crate) struct Pending {
     directory: tempfile::TempDir,

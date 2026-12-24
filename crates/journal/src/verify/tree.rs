@@ -4,31 +4,26 @@ use crate::directory;
 use sirius_asset_core::Error;
 use sirius_asset_files::{
     digest::{self, Expect},
-    FileError,
+    entry, FileError,
 };
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
 };
 
-pub(super) async fn regular(path: &Path, directory: bool) -> Result<(), Error> {
-    let meta = tokio::fs::symlink_metadata(path)
-        .await
-        .map_err(|_| Error::Verification)?;
-    if meta.file_type().is_symlink()
-        || if directory {
-            !meta.is_dir()
-        } else {
-            !meta.is_file()
-        }
-    {
-        return Err(Error::Verification);
-    }
-    Ok(())
+pub(super) fn regular_file(path: &Path) -> Result<(), Error> {
+    entry::is_file(path)
+        .then_some(())
+        .ok_or(Error::Verification)
+}
+pub(super) fn regular_directory(path: &Path) -> Result<(), Error> {
+    entry::is_directory(path)
+        .then_some(())
+        .ok_or(Error::Verification)
 }
 /// Digest of a regular file of `expected` bytes that nobody writes to in the meantime.
 pub(super) async fn file_hash(path: &Path, expected: u64) -> Result<String, Error> {
-    regular(path, false).await?;
+    regular_file(path)?;
     let digested = digest::file(path, Expect::Unchanged(expected)).await;
     digested.map(|file| file.sha256).map_err(|e| match e {
         FileError::Io(_) => Error::Io,
@@ -37,7 +32,7 @@ pub(super) async fn file_hash(path: &Path, expected: u64) -> Result<String, Erro
 }
 /// Reject links, devices and unlisted files before reading any resource payload.
 pub(super) async fn exact_tree(root: &Path, expected: &HashSet<String>) -> Result<(), Error> {
-    regular(root, true).await?;
+    regular_directory(root)?;
     let mut pending = vec![PathBuf::new()];
     let mut count = 0_usize;
     let mut directories = 0_usize;

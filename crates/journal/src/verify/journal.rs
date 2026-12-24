@@ -2,7 +2,7 @@
 use super::{
     inventory,
     summary::Summary,
-    tree::{exact_tree, file_hash, regular},
+    tree::{exact_tree, file_hash, regular_file},
     Object, VerificationProgress,
 };
 use crate::{
@@ -69,7 +69,7 @@ pub(super) async fn check(
         image_rules,
         ..
     } = summary;
-    regular(path, false).await?;
+    regular_file(path)?;
     let mut lines = BufReader::new(tokio::fs::File::open(path).await.map_err(|_| Error::Io)?);
     let mut meter = Meter::new(u64::MAX);
     let mut journal = Journal {

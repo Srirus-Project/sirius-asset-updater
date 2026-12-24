@@ -13,7 +13,7 @@ pub use write_options::S3WriteOptions;
 
 use opendal::Operator;
 use serde::Deserialize;
-use sirius_asset_core::{secret, Error};
+use sirius_asset_core::{host, secret, Error};
 use sirius_asset_files::path::is_storage_name;
 use std::path::{Path, PathBuf};
 
@@ -82,11 +82,7 @@ impl Backend {
                     role.validate()?;
                 }
                 let url = reqwest::Url::parse(endpoint).map_err(|_| Error::Config)?;
-                let loopback = url.host_str().is_some_and(|h| {
-                    h.trim_matches(['[', ']'])
-                        .parse::<std::net::IpAddr>()
-                        .is_ok_and(|ip| ip.is_loopback())
-                });
+                let loopback = url.host_str().is_some_and(host::is_loopback);
                 if endpoint.len() > 2048
                     || endpoint.chars().any(char::is_whitespace)
                     || endpoint.contains('\\')
@@ -99,11 +95,7 @@ impl Backend {
                     || url.path() != "/"
                     || (!path_style
                         && (bucket.contains('.')
-                            || url.host_str().is_some_and(|host| {
-                                host.trim_matches(['[', ']'])
-                                    .parse::<std::net::IpAddr>()
-                                    .is_ok()
-                            })))
+                            || url.host_str().and_then(host::address).is_some()))
                     || bucket.is_empty()
                     || bucket.len() > 63
                     || !bucket.bytes().all(|b| {

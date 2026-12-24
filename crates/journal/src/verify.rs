@@ -11,7 +11,7 @@ use serde::Serialize;
 use sirius_asset_core::{region::Region, Error};
 use std::path::Path;
 use tokio::sync::watch;
-use tree::{file_hash, only_declared, regular};
+use tree::{file_hash, only_declared, regular_directory};
 
 const MAX_RESOURCES: usize = 1_000_000;
 
@@ -85,7 +85,7 @@ async fn prepare_with_progress(
     if region == Region::Cn {
         return Err(Error::ReservedRegion);
     }
-    regular(export, true).await?;
+    regular_directory(export)?;
     let summary_path = export.join(directory::SUMMARY);
     let summary = summary::read(&summary_path, region, max_failed).await?;
     let mut inventory = inventory::Writer::create()?;

@@ -1,7 +1,7 @@
 //! Who is told about completed jobs, and which receivers are acceptable.
 use super::delivery::Target;
 use serde::Deserialize;
-use sirius_asset_core::{region::Region, Error};
+use sirius_asset_core::{host, region::Region, Error};
 use std::collections::HashSet;
 
 #[derive(Clone, Deserialize)]
@@ -27,11 +27,7 @@ impl Config {
     /// HTTPS, or plain HTTP to a loopback address, without credentials, query or fragment.
     fn endpoint(&self) -> Result<reqwest::Url, Error> {
         let url = reqwest::Url::parse(&self.endpoint).map_err(|_| Error::Config)?;
-        let loopback = url.host_str().is_some_and(|host| {
-            host.trim_matches(['[', ']'])
-                .parse::<std::net::IpAddr>()
-                .is_ok_and(|ip| ip.is_loopback())
-        });
+        let loopback = url.host_str().is_some_and(host::is_loopback);
         if url.host_str().is_none()
             || !url.username().is_empty()
             || url.password().is_some()

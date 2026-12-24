@@ -191,7 +191,8 @@ impl Config {
         Ok(())
     }
 }
-/// Origin of the Game API: HTTPS, or plain HTTP to this machine.
+/// Origin of the Game API: HTTPS, or plain HTTP to one of the two usual addresses of this machine. Receivers
+/// of completions and storage may have any loopback address.
 fn is_api_root(s: &str) -> bool {
     Url::parse(s).is_ok_and(|u| {
         u.host_str().is_some()

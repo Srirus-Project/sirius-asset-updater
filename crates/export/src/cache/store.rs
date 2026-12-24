@@ -4,7 +4,12 @@ use crate::{err, file_err};
 use serde::{Deserialize, Serialize};
 use sirius_asset_core::{cancel, log, Error};
 use sirius_asset_files::{
-    copy::exact_blocking, digest::is_sha256, lru, path::is_cached_output_path, FileError,
+    copy::exact_blocking,
+    digest::is_sha256,
+    entry::{is_directory, is_file},
+    lru,
+    path::is_cached_output_path,
+    FileError,
 };
 use sirius_asset_journal::report::ResourceReport;
 use std::{
@@ -32,7 +37,7 @@ impl Cache {
         // Cache copies share this lock with eviction; decoder work stays outside it.
         let mut budget = self.budget.lock().map_err(|_| Error::Verification)?;
         let source = self.root.join(id);
-        if !regular(&source, true) || !regular(&source.join("entry.json"), false) {
+        if !is_directory(&source) || !is_file(&source.join("entry.json")) {
             return Ok(None);
         }
         let mut bytes = vec![];
@@ -128,7 +133,7 @@ impl Cache {
         destination: &Path,
         report: &ResourceReport,
     ) -> Result<bool, Error> {
-        if !regular(source, true) {
+        if !is_directory(source) {
             return Ok(false);
         }
         let mut total = 0u64;
@@ -149,7 +154,12 @@ impl Cache {
             let components: Vec<_> = item.path.split('/').collect();
             for (i, part) in components.iter().enumerate() {
                 path.push(part);
-                if !regular(&path, i + 1 != components.len()) {
+                let last = i + 1 == components.len();
+                if !(if last {
+                    is_file(&path)
+                } else {
+                    is_directory(&path)
+                }) {
                     return Ok(false);
                 }
             }
@@ -184,7 +194,4 @@ pub(super) fn record_use(marker: &Path, time: SystemTime) {
             "Last use of a cached resource was not recorded; the limits may remove it too early"
         );
     }
-}
-fn regular(path: &Path, directory: bool) -> bool {
-    fs::symlink_metadata(path).is_ok_and(|m| if directory { m.is_dir() } else { m.is_file() })
 }

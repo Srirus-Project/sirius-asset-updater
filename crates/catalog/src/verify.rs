@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use sirius_asset_core::{provider::Provider, region::Region, stored::is_zero, Error};
 use sirius_asset_files::{
     digest::{self, Digested, Expect},
+    entry::{is_directory, is_file},
     path::is_bundle_path,
 };
 use std::{
@@ -35,7 +36,8 @@ pub struct Verification {
     pub embedded_locations: usize,
     pub decrypted_bundles: usize,
 }
-async fn file(root: &Path, relative: &str) -> Result<PathBuf, Error> {
+/// The path of a file without a link on the way to it.
+fn file(root: &Path, relative: &str) -> Result<PathBuf, Error> {
     if !is_bundle_path(relative) {
         return Err(Error::Verification);
     }
@@ -43,14 +45,12 @@ async fn file(root: &Path, relative: &str) -> Result<PathBuf, Error> {
     let mut parts = relative.split('/').peekable();
     while let Some(part) = parts.next() {
         path.push(part);
-        let meta = tokio::fs::symlink_metadata(&path)
-            .await
-            .map_err(|_| Error::Verification)?;
-        if if parts.peek().is_some() {
-            !meta.is_dir()
+        let last = parts.peek().is_none();
+        if !(if last {
+            is_file(&path)
         } else {
-            !meta.is_file()
-        } {
+            is_directory(&path)
+        }) {
             return Err(Error::Verification);
         }
     }
@@ -89,12 +89,11 @@ pub async fn read(download: &Path) -> Result<Verified, Error> {
     let root = tokio::fs::canonicalize(download)
         .await
         .map_err(|_| Error::Verification)?;
-    let receipt: Receipt = sonic_rs::from_slice(
-        &bounded(&file(&root, directory::RECEIPT).await?, MAX_DOCUMENT).await?,
-    )
-    .map_err(|_| Error::Verification)?;
+    let receipt: Receipt =
+        sonic_rs::from_slice(&bounded(&file(&root, directory::RECEIPT)?, MAX_DOCUMENT).await?)
+            .map_err(|_| Error::Verification)?;
     let region = receipt.snapshot.region_identity()?;
-    let bytes = bounded(&file(&root, directory::CATALOG).await?, MAX_DOCUMENT).await?;
+    let bytes = bounded(&file(&root, directory::CATALOG)?, MAX_DOCUMENT).await?;
     if bytes.len() as u64 != receipt.bytes || digest::sha256(&bytes) != receipt.sha256 {
         return Err(Error::Verification);
     }
@@ -136,11 +135,7 @@ pub async fn read(download: &Path) -> Result<Verified, Error> {
         }
         // The serialized graph must still be exactly the graph decoded from this catalog.
         let graph = sonic_rs::to_vec(&catalog).map_err(|_| Error::Verification)?;
-        let actual = hash(
-            &file(&root, directory::LOCATIONS).await?,
-            graph.len() as u64,
-        )
-        .await?;
+        let actual = hash(&file(&root, directory::LOCATIONS)?, graph.len() as u64).await?;
         if actual.sha256 != digest::sha256(&graph) {
             return Err(Error::Verification);
         }
@@ -161,8 +156,7 @@ pub async fn read(download: &Path) -> Result<Verified, Error> {
             let path = file(
                 &root,
                 &format!("{}/{}", directory::ASSETS, asset.relative_path),
-            )
-            .await?;
+            )?;
             let actual = hash(&path, asset.bytes).await?;
             if actual.sha256 != asset.stored_sha256
                 || ((asset.decrypted || asset.provider == Provider::UnityBundle)
