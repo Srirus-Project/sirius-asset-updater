@@ -2,7 +2,7 @@
 use crate::http::{Request, Response, Server};
 use bytes::Bytes;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     sync::{Arc, Mutex},
     time::Duration,
 };
@@ -23,7 +23,8 @@ pub struct Cdn {
 struct State {
     files: BTreeMap<String, File>,
     actions: BTreeMap<String, Action>,
-    barrier: Option<Arc<Barrier>>,
+    /// Requests for these files wait for each other.
+    together: Option<(BTreeSet<String>, Arc<Barrier>)>,
 }
 
 #[derive(Clone)]
@@ -96,9 +97,12 @@ impl Cdn {
         self.change(name, |file| file.stalled = stalled);
     }
 
-    /// Answers only once this number of requests is waiting.
-    pub fn answer_together(&self, requests: usize) {
-        self.state.lock().unwrap().barrier = Some(Arc::new(Barrier::new(requests)));
+    /// Answers these files only while all of them are requested at the same time. Other files,
+    /// such as the catalog that a client reads first, are answered at once.
+    pub fn answer_together(&self, names: &[&str]) {
+        let barrier = Arc::new(Barrier::new(names.len()));
+        let names = names.iter().map(|name| (*name).into()).collect();
+        self.state.lock().unwrap().together = Some((names, barrier));
     }
 
     /// Runs `action` when `name` is requested for the first time, before the answer leaves but
@@ -117,8 +121,8 @@ async fn answer(state: Arc<Mutex<State>>, name: Option<String>) -> Response {
     let Some(name) = name else {
         return Response::new(404, "");
     };
-    let barrier = state.lock().unwrap().barrier.clone();
-    if let Some(barrier) = barrier {
+    let together = state.lock().unwrap().together.clone();
+    if let Some((_, barrier)) = together.filter(|(names, _)| names.contains(&name)) {
         barrier.wait().await;
     }
     let (file, action) = {

@@ -21,6 +21,7 @@ use sirius_asset_testkit::{
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
+    time::Duration,
 };
 
 const RESOURCES: [publication::Resource; 3] = [
@@ -106,15 +107,21 @@ fn download_files(directory: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
     files
 }
 
-#[tokio::test]
-async fn fake_servers_lead_the_client_to_the_same_download_the_testkit_writes() {
-    let secret = Variable::new("CDN_PASSWORD", "cdn-fixture");
-    let user = Variable::new("CDN_USER", "username");
-    let token = Variable::new("INTERNAL", "internal-fixture");
-    let key = Variable::new("BUNDLE_KEY", bundle::KEY_HEX);
-    let seed = Variable::new("BUNDLE_SEED", bundle::NONCE_SEED_HEX);
-    for global in [false, true] {
-        let output = tempfile::tempdir().unwrap();
+/// Fake servers of one region and a client configuration that uses them.
+struct Upstream {
+    snapshot: Snapshot,
+    api: GameApi,
+    cdn: Cdn,
+    config: Config,
+    _variables: [Variable; 5],
+}
+impl Upstream {
+    async fn start(global: bool, output: &Path) -> Self {
+        let secret = Variable::new("CDN_PASSWORD", "cdn-fixture");
+        let user = Variable::new("CDN_USER", "username");
+        let token = Variable::new("INTERNAL", "internal-fixture");
+        let key = Variable::new("BUNDLE_KEY", bundle::KEY_HEX);
+        let seed = Variable::new("BUNDLE_SEED", bundle::NONCE_SEED_HEX);
         let directory = if global { GLOBAL_BUNDLES } else { JP_BUNDLES };
         let cdn = Cdn::start(directory).await;
         let (snapshot, api, authorization) = if global {
@@ -129,34 +136,15 @@ async fn fake_servers_lead_the_client_to_the_same_download_the_testkit_writes() 
             let basic = format!("username_env: {}, credential_env: {}", names.0, names.1);
             (snapshot, api, basic)
         };
-        let expected = publication::download(output.path(), &snapshot, &RESOURCES, true);
-        let catalog = std::fs::read(expected.join("catalog_main.bin")).unwrap();
-        if global {
-            cdn.put("catalog_1.0.0.104.bin", catalog);
-            cdn.put("catalog_1.0.0.104.hash", snapshot.platform_hash.clone());
-        } else {
-            cdn.put("catalog_main.bin", catalog);
-        }
-        for (path, provider, bytes) in RESOURCES {
-            let name = path.rsplit('/').next().unwrap();
-            cdn.put(
-                path,
-                match provider {
-                    CRYPT_PROVIDER => bundle::encrypt(name, bytes),
-                    _ => bytes.to_vec(),
-                },
-            );
-        }
-        let config: Config = yaml_serde::from_str(&format!(
+        let config = yaml_serde::from_str(&format!(
             "region: {}\nregional_routes: {global}\nenvironment: release\n\
-             client_version: {}\nprotocol_version: {}\noutput: {:?}\n\
+             client_version: {}\nprotocol_version: {}\noutput: {output:?}\n\
              game_api_root: {}\ninternal_token_env: {}\n\
              cdn_roots: {{\"{}\": {{{authorization}}}}}\n\
              assets: {{decrypt: {{key_hex_env: {}, nonce_seed_hex_env: {}}}}}\n",
             snapshot.region,
             snapshot.client_version,
             snapshot.protocol_version,
-            output.path(),
             api.root(),
             token.name(),
             cdn.root(),
@@ -164,22 +152,97 @@ async fn fake_servers_lead_the_client_to_the_same_download_the_testkit_writes() 
             seed.name(),
         ))
         .unwrap();
-        let downloaded = CatalogClient::build(config).unwrap().fetch().await.unwrap();
+        Self {
+            snapshot,
+            api,
+            cdn,
+            config,
+            _variables: [secret, user, token, key, seed],
+        }
+    }
+
+    /// Puts the files on the CDN and returns the download the testkit writes for them.
+    fn serve(&self, output: &Path, resources: &[publication::Resource]) -> PathBuf {
+        let expected = publication::download(output, &self.snapshot, resources, true);
+        let catalog = std::fs::read(expected.join("catalog_main.bin")).unwrap();
+        if self.config.regional_routes {
+            let hash = self.snapshot.platform_hash.clone();
+            self.cdn.put("catalog_1.0.0.104.bin", catalog);
+            self.cdn.put("catalog_1.0.0.104.hash", hash);
+        } else {
+            self.cdn.put("catalog_main.bin", catalog);
+        }
+        for (path, provider, bytes) in resources {
+            let name = path.rsplit('/').next().unwrap();
+            let bytes = match *provider {
+                CRYPT_PROVIDER => bundle::encrypt(name, bytes),
+                _ => bytes.to_vec(),
+            };
+            self.cdn.put(path, bytes);
+        }
+        expected
+    }
+}
+
+#[tokio::test]
+async fn fake_servers_lead_the_client_to_the_same_download_the_testkit_writes() {
+    for global in [false, true] {
+        let output = tempfile::tempdir().unwrap();
+        let upstream = Upstream::start(global, output.path()).await;
+        let expected = upstream.serve(output.path(), &RESOURCES);
+        let client = CatalogClient::build(upstream.config).unwrap();
+        let downloaded = client.fetch().await.unwrap();
         assert_eq!(download_files(&downloaded), download_files(&expected));
         assert_eq!(
             verify::verify(&downloaded).await.unwrap().decrypted_bundles,
             1
         );
-        for request in api.requests() {
+        for request in upstream.api.requests() {
             let header = request.header("authorization");
             assert_eq!(header, Some("Bearer internal-fixture"));
         }
+        let cdn = &upstream.cdn;
         assert!(cdn.requested().contains(&"chat/secret.bundle".into()));
         for request in cdn.requests() {
             let basic = Some("Basic dXNlcm5hbWU6Y2RuLWZpeHR1cmU=");
             let header = request.header("authorization");
             assert_eq!(header, basic.filter(|_| !global));
         }
+    }
+}
+
+#[tokio::test]
+async fn files_answered_together_need_a_client_that_overlaps_their_requests() {
+    let resources = [
+        ("a.acb", CRI_PROVIDER, &b"@UTFa"[..]),
+        ("b.acb", CRI_PROVIDER, b"@UTFb"),
+    ];
+    for concurrency in [2, 1] {
+        let output = tempfile::tempdir().unwrap();
+        let expected = tempfile::tempdir().unwrap();
+        let mut upstream = Upstream::start(false, output.path()).await;
+        upstream.serve(expected.path(), &resources);
+        // Set before the client starts, so the catalog has to get through first.
+        upstream.cdn.answer_together(&["a.acb", "b.acb"]);
+        upstream.config.assets.as_mut().unwrap().concurrency = concurrency;
+        let client = CatalogClient::build(upstream.config).unwrap();
+        let requested = || upstream.cdn.requested().len();
+        let waits = async {
+            while requested() < 2 {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        };
+        if concurrency == 2 {
+            let download = tokio::time::timeout(Duration::from_secs(10), client.fetch());
+            download.await.unwrap().unwrap();
+        } else {
+            tokio::select! {
+                _ = client.fetch() => panic!("one request at a time cannot be enough"),
+                () = waits => {}
+            }
+        }
+        assert_eq!(requested(), 1 + concurrency);
     }
 }
 
