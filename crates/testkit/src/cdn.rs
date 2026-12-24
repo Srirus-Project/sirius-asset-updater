@@ -16,11 +16,12 @@ const REDIRECT: &str = "http://127.0.0.1:1/credential-leak";
 pub struct Cdn {
     server: Arc<Server>,
     state: Arc<Mutex<State>>,
-    directory: Arc<str>,
 }
 
 #[derive(Default)]
 struct State {
+    /// The last one is served, the others only explain earlier requests.
+    directories: Vec<String>,
     files: BTreeMap<String, File>,
     actions: BTreeMap<String, Action>,
     /// Requests for these files wait for each other.
@@ -42,18 +43,28 @@ impl Cdn {
     /// Everything else is missing.
     pub async fn start(directory: &str) -> Self {
         let state = Arc::<Mutex<State>>::default();
+        state.lock().unwrap().directories.push(directory.into());
         let shared = Arc::clone(&state);
-        let prefix = directory.to_owned();
         let server = Server::start(move |request: Request| {
-            let name = name(&prefix, &request.path);
+            let name = {
+                let state = shared.lock().unwrap();
+                let current = state.directories.last().unwrap();
+                name(current, &request.path)
+            };
             answer(Arc::clone(&shared), name)
         })
         .await;
         Self {
             server: Arc::new(server),
             state,
-            directory: directory.into(),
         }
+    }
+
+    /// Serves the same files below another directory from now on, and nothing below the old one.
+    /// A release of the JP layout has a directory of its own.
+    pub fn move_to(&self, directory: &str) {
+        let mut state = self.state.lock().unwrap();
+        state.directories.push(directory.into());
     }
 
     pub fn root(&self) -> &str {
@@ -64,11 +75,14 @@ impl Cdn {
         self.server.requests()
     }
 
-    /// The requested files in the order of the requests, by their decoded name below the directory.
+    /// The requested files in the order of the requests, by their decoded name below the directory
+    /// or an earlier one.
     pub fn requested(&self) -> Vec<String> {
+        let directories = self.state.lock().unwrap().directories.clone();
+        let file = |path: &str| directories.iter().find_map(|parent| name(parent, path));
         self.requests()
             .iter()
-            .filter_map(|request| name(&self.directory, &request.path))
+            .filter_map(|request| file(&request.path))
             .collect()
     }
 
