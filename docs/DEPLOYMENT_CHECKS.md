@@ -36,3 +36,77 @@ accepts jobs over HTTP. Neither starts work on a schedule: let the API proxy or 
 scheduler [trigger updates](UPDATE_TRIGGERS.md), and prevent overlapping commands against the same
 output path. Keep API/internal/CDN tokens and actual game keys out of logs, source control, release
 archives and Docker build contexts.
+
+## Memory allocator of the image
+
+The program in the image is linked statically with musl, whose allocator has one lock for all threads.
+Export workers wait for each other there. In December 2026 three images were compared on a server with an
+AMD EPYC 7B13, limited to 8 CPUs and 12 GiB:
+
+- **A** is the image as it is: Alpine 3.24, the allocator of musl, FFmpeg 8.1.4.
+- **B** is Debian trixie with glibc, `MALLOC_ARENA_MAX=32` and FFmpeg 7.1.6.
+- **C** is the Alpine image with mimalloc 3 (crate `mimalloc` 0.1.52) as global allocator, once with its
+  defaults and once with `MIMALLOC_ALLOW_THP=0` and `MIMALLOC_PURGE_DELAY=0`: no huge pages, and freed
+  memory goes back to the system at once.
+
+The sample is a finished download of 334 files that the builders of `sirius-asset-testkit` wrote: 136 ASTC,
+ETC2 and RGBA textures of 128 to 4096 pixels, 120 bundles with 20,219 objects that become JSON, 60 sound
+banks and 12 inline ones with 612 HCA waveforms, and 6 movies in 720p. The export had the default formats and
+wrote to memory. The images took turns on an otherwise idle server; the table has the medians of five runs,
+the text those of two to six. The peak is that of the Sirius process alone.
+
+| Image | Time, 4 workers | CPU of Sirius | CPU of FFmpeg | Peak | Time, 8 workers | CPU of Sirius | Peak |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A | 16.4 s | 51.1 s | 1.5 s | 379 MiB | 16.0 s | 101.6 s | 621 MiB |
+| B | 5.5 s | 16.7 s | 2.1 s | 475 MiB | 3.2 s | 16.4 s | 838 MiB |
+| C, defaults | 5.6 s | 18.1 s | 1.7 s | 712 MiB | 3.2 s | 17.8 s | 1248 MiB |
+| C, both settings | 6.5 s | 22.1 s | 1.7 s | 407 MiB | 3.7 s | 22.0 s | 734 MiB |
+
+- **Script objects** cause nearly all of the difference. With 4 workers their part takes A 11.6 s, B 1.2 s and
+  C 1.5 s. More workers do not help A: with 3, 4 and 8 of them the sample takes 16.8, 16.4 and 16.0 s, while
+  the CPU time grows from 41 to 102 s. With one worker, A needs 7.3 s for the objects and C 4.8 s.
+- **Textures** alone take C with both settings about 10 % longer than A, 3.2 s instead of 2.9 s. Audio is as
+  fast or a little faster.
+- **FFmpeg** is a process of its own, so another allocator in Sirius changes neither its speed nor its files.
+  FLAC and MP4 output is mostly its work: 612 FLAC files take 190 s of its CPU time and 8 s of Sirius. B needs
+  270 s for them, because its FFmpeg takes twice the CPU time only to start.
+- **Memory**: with one worker, C with both settings needs 5 % more than A (182 instead of 173 MiB), with 4
+  workers 7 % more and with 8 workers 18 % more. With 3 workers it needs 312 MiB and 8.7 s, which is less than
+  A needs with 4. An idle service keeps 12 MiB in A, 17 MiB in C and about 200 MiB more after each job in B.
+  FFmpeg inherits `MIMALLOC_ALLOW_THP=0`; its MP4 encoder then needs 460 MiB instead of 557.
+- **Files**: everything that Sirius writes itself and all Matroska files are identical in the three images.
+  The FLAC and MP4 files of B differ, because FFmpeg 7.1.6 wrote them instead of 8.1.4.
+
+jemalloc 5.4 was about as fast as mimalloc and needed more memory: at best 40 MiB more than A for the textures,
+and 68 MiB instead of 28 for the objects. mimalloc for blocks below 128 KiB only, with the larger ones from
+musl, needed about 10 MiB less than C with both settings, which is still more than A.
+
+**Result**: the image is unchanged. B would replace FFmpeg and holds on to memory. C is the better candidate:
+the sample takes 60 % less time and 57 % less CPU time, but with the same number of workers its peak is higher.
+In the image as it is, a `concurrency` above 3 brings nothing for script objects.
+
+To repeat the measurement, give each image the same finished download in turn. `measure/export.yaml` is an
+export configuration with `input: /sample`, `output: /bench/export`, `retain_outputs: true`,
+`concurrency: 4`, `cri_key_env: SIRIUS_CRI_KEY` and `ffmpeg: /usr/bin/ffmpeg`; `measure/run.sh` tells the
+program and its FFmpeg processes apart:
+
+```sh
+sirius-asset-updater export /measure/export.yaml > /bench/summary.json 2> /bench/log & pid=$!
+while now=$(cat /proc/$pid/stat /proc/$pid/status 2> /dev/null); do
+  case $now in *VmHWM*) last=$now ;; esac
+  sleep 0.02
+done
+wait $pid || { cat /bench/log; exit 1; }
+echo "$last" | awk '
+  NR == 1  { own = ($14 + $15) / 100; ffmpeg = ($16 + $17) / 100 }
+  /^VmHWM/ { peak = $2 / 1024 }
+  END      { printf "Sirius %.1f CPU s, peak %.0f MiB; FFmpeg %.1f CPU s\n", own, peak, ffmpeg }'
+```
+
+```sh
+time docker run --rm --network none --cpus 8 --memory 12g --tmpfs /bench -e SIRIUS_CRI_KEY \
+  -v "$PWD/download:/sample:ro" -v "$PWD/measure:/measure:ro" --entrypoint sh IMAGE /measure/run.sh
+```
+
+Settings of mimalloc are passed with `-e`. To compare the files of two images, keep
+`/bench/export/resources.jsonl` as well, which has the digests of all of them.
