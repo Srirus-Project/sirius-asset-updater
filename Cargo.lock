@@ -2843,6 +2843,7 @@ dependencies = [
  "sonic-rs",
  "tempfile",
  "tokio",
+ "tracing",
  "uuid",
  "yaml_serde",
 ]

@@ -1,4 +1,5 @@
-//! Updates the published tree in a fixed order that leaves `version.json` for last.
+//! Updates the published tree in a fixed order. Whatever step fails, the next publication finds out
+//! which objects it cannot trust.
 use super::{manifest, version, StablePlan};
 use crate::{
     backend::storage_error, destination::Destination, progress::Reporter, runtime::Publisher,
@@ -7,7 +8,7 @@ use crate::{
 use futures_util::stream;
 use sirius_asset_core::{region::Region, Error};
 use sirius_asset_journal::verify::{self, Object};
-use std::{path::Path, time::Duration};
+use std::{borrow::Cow, path::Path, time::Duration};
 use tokio::sync::watch;
 
 const SUMMARY: &str = "_sirius/summary.json";
@@ -21,9 +22,15 @@ pub(crate) struct Context<'a> {
 }
 
 impl Publisher<'_> {
-    /// Publish readable keys in place under the prefix: upload new or changed files (compared with
-    /// the previous manifest), optionally prune files the export no longer produces, then write
-    /// `_sirius/files.jsonl`, `_sirius/summary.json` and finally `_sirius/version.json`.
+    /// Publish readable keys in place under the prefix:
+    ///
+    /// 1. put the keys that are going to change on the pending list;
+    /// 2. upload the files that are new, changed or uncertain;
+    /// 3. write `_sirius/files.jsonl`, `_sirius/summary.json` and `_sirius/version.json`;
+    /// 4. optionally prune the files that the export no longer produces;
+    /// 5. remove the pending list.
+    ///
+    /// Without a change of any object there is no list to write or remove.
     pub(crate) async fn publish_stable(
         &self,
         destination: &Destination,
@@ -34,20 +41,32 @@ impl Publisher<'_> {
     ) -> Result<StableCounts, Error> {
         let plan = &stable.plan;
         let previous = self.previous_manifest(destination, stop).await?;
-        let changed = manifest::changed(plan, &previous);
-        let carried = manifest::carried_forward(plan, &previous);
-        let published = || plan.entries.iter().chain(carried.iter().copied());
-        let mut counts = StableCounts {
+        let mut pending = self.pending_keys(destination, stop).await?;
+        let changed = manifest::changed(plan, &previous, &pending);
+        let carried = self
+            .carried_forward(destination, plan, &previous, &pending, stop)
+            .await?;
+        let published = || plan.entries.iter().chain(carried.iter().map(Cow::as_ref));
+        let stale = if stable.options.prune {
+            manifest::stale(&previous, &pending, published())
+        } else {
+            Vec::new()
+        };
+        let counts = StableCounts {
             files: plan.entries.len(),
             uploaded: changed.len(),
             unchanged: plan.entries.len() - changed.len(),
+            pruned: stale.len(),
             deduplicated: plan.deduplicated,
             renamed: plan.renamed,
             failed_resources: plan.failed_sources.len(),
             carried_forward: carried.len(),
-            ..StableCounts::default()
         };
         progress.advance(counts.unchanged as u64, 0)?;
+        let uploaded = changed.iter().map(|e| e.path.as_str());
+        let affected = uploaded.chain(stale.iter().map(String::as_str));
+        self.announce(destination, &mut pending, affected, stop)
+            .await?;
         let uploads: Vec<_> = changed
             .into_iter()
             .map(|e| {
@@ -67,12 +86,6 @@ impl Publisher<'_> {
             progress,
         )
         .await?;
-        if stable.options.prune {
-            for path in manifest::stale(&previous, published()) {
-                self.delete(destination, path, stop).await?;
-                counts.pruned += 1;
-            }
-        }
         let entries = manifest::encode(published())?;
         let reference = manifest::Reference::to(&entries);
         self.write_at(destination, manifest::PATH, entries, stop)
@@ -88,9 +101,14 @@ impl Publisher<'_> {
         self.write_at(destination, version::PATH, version, stop)
             .await?;
         progress.advance(3, 0)?;
+        // No manifest lists these files any more, so an interruption leaves too many and not too few.
+        for path in &stale {
+            self.delete(destination, path, stop).await?;
+        }
+        self.settle(destination, &pending, stop).await?;
         Ok(counts)
     }
-    async fn delete(
+    pub(super) async fn delete(
         &self,
         destination: &Destination,
         path: &str,

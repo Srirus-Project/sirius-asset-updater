@@ -30,7 +30,8 @@ providers:
   path.
 - `lowercase`: Unity containers mix case; lowercase keys cannot collide for case-insensitive
   consumers.
-- `prune`: delete keys of the previous manifest that this export no longer produces.
+- `prune`: delete keys of the previous manifest that this export no longer produces. The credentials
+  then need the permission to delete objects.
 - `max_failed_resources`: see [partial publication](#partial-publication).
 
 The region is not added to the keys. Give every region its own prefix, for example with the template
@@ -86,26 +87,32 @@ them, and a new version of one bundle does not change which file has the name wi
 
 ## What a publication writes
 
-Each publication reads the previous `_sirius/files.jsonl` and then works in this order:
+Each publication reads the previous `_sirius/files.jsonl` and what an interrupted one left in
+`_sirius/pending.jsonl`. Then it works in this order:
 
-1. Upload new and changed files. A file with the same key, size, SHA-256 and content type is
+1. Write `_sirius/pending.jsonl`, the keys that this publication uploads or deletes, one
+   `{"path": KEY}` per line. A publication that changes no file needs no list.
+2. Upload new and changed files. A file with the same key, size, SHA-256 and content type is
    skipped.
-2. With `prune: true`, delete the keys that only the previous manifest lists. Other objects under
-   the prefix are never deleted.
-3. Write `_sirius/files.jsonl`, one line per key: `path`, `bytes`, `sha256`, `content_type`,
-   `source`, `kind` and, for Unity objects, `class_id`, `container` and `name`.
+3. Write `_sirius/files.jsonl`, the manifest, with one line per key: `path`, `bytes`, `sha256`,
+   `content_type`, `source`, `kind` and, for Unity objects, `class_id`, `container` and `name`.
 4. Write `_sirius/summary.json`, the export summary.
 5. Write `_sirius/version.json`: publication ID, region, the manifest it belongs to, counts,
    completion time and the verification report. A service job adds `release` with the resource
    version, platform hash and catalog SHA-256.
+6. With `prune: true`, delete the keys that only the previous manifest lists. Other objects under
+   the prefix are never deleted, except what an [interrupted
+   publication](#interrupted-publications) left.
+7. Remove `_sirius/pending.jsonl`.
 
 There is no `complete.json`; `version.json` takes its place. Without `prune`, files the export no
 longer produces stay in storage, but the new manifest does not list them.
 
 Unlike the versioned layout, a stable prefix changes in place. Readers can see a mix of old and new
-files while a publication runs and after one that failed, as with the original. An interrupted
-publication keeps the previous manifest, so the next one compares with that manifest and uploads
-every difference again.
+files while a publication runs and after one that failed, as with the original.
+
+The first publication finds neither a manifest nor a list. S3 reports a missing object as forbidden
+unless the credentials have `s3:ListBucket`, and then every publication fails before it writes.
 
 ### Reading a consistent manifest
 
@@ -115,6 +122,38 @@ prefix like the keys in the manifest. Version 1.2.9 and earlier did not write th
 publication is running or was interrupted; read both again later. The manifest gives the size and
 digest of every file, so a consumer can check each file in the same way.
 
+### Interrupted publications
+
+A publication that fails or is cancelled leaves `_sirius/pending.jsonl`. The objects at its keys may
+be old, new or missing, whatever the manifest says, so the next publication trusts no entry for them:
+
+- It uploads every key of the list that it produces, also when the manifest already has the same
+  content.
+- With `prune: true` it deletes the keys of the list that it does not produce. Without `prune` they
+  stay in storage, like other files the export no longer produces.
+- A key that it only [carries forward](#partial-publication) is read from storage. The new manifest
+  gets the size and digest of the object as it is; if there is no object, the entry goes.
+- Its own keys join the list, so several interruptions in a row lose nothing. The list goes when a
+  publication completes.
+
+Running the same or any other publication again is therefore the whole repair. An interruption after
+`version.json` leaves too many files at worst, never too few.
+
+The [public-read rules](STORAGE.md#s3-public-read-policy) never apply to the list; a public bucket
+policy does. A provider without `prune` needs no permission to delete. When the store refuses to
+remove the list, it is replaced by an empty one, which means the same. If that fails too, the
+publication still succeeds and the log has a warning; the next publication then uploads those files
+once more.
+
+If the list is damaged, the publication stops with `invalid_pending_list` before it changes anything,
+because nobody knows which files are wrong. Delete both `_sirius/pending.jsonl` and
+`_sirius/files.jsonl` and publish again: without a manifest every file is uploaded. That run does not
+know the earlier keys, so it neither prunes them nor carries them forward. Deleting only the list
+would hide the damage.
+
+Version 1.2.9 and earlier ignore the list and trust the manifest. After an interruption, complete a
+publication before you go back to one of them.
+
 ### Counts
 
 The counts in `version.json`, and in the provider entry of `publication.json`, are:
@@ -123,7 +162,7 @@ The counts in `version.json`, and in the provider entry of `publication.json`, a
 | --- | --- |
 | `files` | Keys. In `version.json` this includes `carried_forward`, in `publication.json` it does not |
 | `uploaded`, `unchanged` | Files sent and files skipped |
-| `pruned` | Deleted keys |
+| `pruned` | Keys to delete with `prune`. The deletion follows `version.json`, so there it is the planned number; a publication that cannot delete them all fails |
 | `deduplicated` | Outputs whose content already had the same key |
 | `renamed` | Outputs that got a `__dupN` suffix |
 | `failed_resources`, `carried_forward` | See below; `version.json` omits them when they are zero |
@@ -140,7 +179,8 @@ resources per export:
   failures) still publishes nothing.
 - A failed resource contributes no new files. Its keys from the previous manifest stay in storage
   and are carried into the new `_sirius/files.jsonl` (so `prune` keeps them), unless another
-  resource's new output now claims the same key.
+  resource's new output now claims the same key. After an [interrupted
+  publication](#interrupted-publications) their entries are checked against the stored files.
 - `_sirius/version.json` records `failed_resources` (count) and `carried_forward`, and
   `verification.failed_resources` lists the failed sources. The job completes; its
   `outcome.export.failed` is the count (omitted when zero), and the application log has a warning.

@@ -1,4 +1,4 @@
-//! Compares a stored object with the bytes that were sent.
+//! Reads stored objects back, for example to compare them with the bytes that were sent.
 use super::backend::storage_error;
 use futures_util::StreamExt;
 use opendal::Operator;
@@ -11,9 +11,26 @@ pub(super) async fn check_remote(
     bytes: u64,
     hash: &str,
 ) -> Result<(), Error> {
-    if op.stat(key).await.map_err(storage_error)?.content_length() != bytes {
+    if remote_size(op, key).await?.ok_or(Error::Storage)? != bytes {
         return Err(Error::Verification);
     }
+    if remote_digest(op, key, bytes).await? != hash {
+        return Err(Error::Verification);
+    }
+    Ok(())
+}
+
+/// The size of an object, or `None` when there is none.
+pub(super) async fn remote_size(op: &Operator, key: &str) -> Result<Option<u64>, Error> {
+    match op.stat(key).await {
+        Ok(meta) => Ok(Some(meta.content_length())),
+        Err(error) if error.kind() == opendal::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(storage_error(error)),
+    }
+}
+
+/// The digest of an object of `bytes` bytes. Another length is an error.
+pub(super) async fn remote_digest(op: &Operator, key: &str, bytes: u64) -> Result<String, Error> {
     let reader = op
         .reader_with(key)
         .chunk(1024 * 1024)
@@ -40,8 +57,8 @@ pub(super) async fn check_remote(
         meter.update(&part).map_err(|_| Error::Verification)?;
     }
     let stored = meter.finish();
-    if stored.bytes != bytes || stored.sha256 != hash {
+    if stored.bytes != bytes {
         return Err(Error::Verification);
     }
-    Ok(())
+    Ok(stored.sha256)
 }

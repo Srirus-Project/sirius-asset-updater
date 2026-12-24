@@ -149,6 +149,7 @@ async fn stable_layout_publishes_readable_keys_and_uploads_only_changes() {
         sonic_rs::json!({"key": "_sirius/files.jsonl", "bytes": manifest.len(),
             "sha256": sha256(manifest.as_bytes())})
     );
+    assert!(!root.join("_sirius/pending.jsonl").exists());
 
     // Unchanged rerun uploads nothing; a changed texture uploads exactly that file.
     let result = config
@@ -321,7 +322,7 @@ async fn uploads_carry_content_types_and_old_manifests_are_republished_once() {
 }
 
 #[tokio::test]
-async fn stable_publication_uploads_prunes_and_then_writes_its_state_files_in_order() {
+async fn stable_publication_announces_uploads_records_and_then_prunes_in_order() {
     let mut server = server().await;
     let provider = server.config.providers[0].clone();
     server.config.providers[0] = stable(provider, true);
@@ -332,30 +333,47 @@ async fn stable_publication_uploads_prunes_and_then_writes_its_state_files_in_or
         .publish(first.path(), Region::Hk, rx.clone())
         .await
         .unwrap();
+    let begin = "PUT /synthetic-bucket/hk/_sirius/pending.jsonl";
     let state = [
         "PUT /synthetic-bucket/hk/_sirius/files.jsonl",
         "PUT /synthetic-bucket/hk/_sirius/summary.json",
         "PUT /synthetic-bucket/hk/_sirius/version.json",
     ];
+    let end = "DELETE /synthetic-bucket/hk/_sirius/pending.jsonl";
     let mutations = server.s3.changes();
-    let earlier = mutations.len();
-    assert_eq!(mutations.len(), 5 + state.len());
-    assert_eq!(mutations[5..], state);
+    let mut earlier = mutations.len();
+    assert_eq!(mutations.len(), 1 + 5 + state.len() + 1);
+    assert_eq!(mutations[0], begin);
+    assert_eq!(mutations[6..9], state);
+    assert_eq!(mutations[9], end);
 
     // One changed file and one resource less.
     let second = stable_fixture(&stable_files(b"texture-v2", false));
     server
         .config
-        .publish(second.path(), Region::Hk, rx)
+        .publish(second.path(), Region::Hk, rx.clone())
         .await
         .unwrap();
     let mutations = server.s3.changes().split_off(earlier);
+    earlier += mutations.len();
     assert_eq!(
         mutations[..2],
+        [begin, "PUT /synthetic-bucket/hk/adv/chat/back.png"]
+    );
+    assert_eq!(mutations[2..5], state);
+    assert_eq!(
+        mutations[5..],
         [
-            "PUT /synthetic-bucket/hk/adv/chat/back.png",
             "DELETE /synthetic-bucket/hk/ui/extra.assets/gameobject/extra.json",
+            end
         ]
     );
-    assert_eq!(mutations[2..], state);
+
+    // Nothing changes: there is nothing to announce.
+    server
+        .config
+        .publish(second.path(), Region::Hk, rx)
+        .await
+        .unwrap();
+    assert_eq!(server.s3.changes().split_off(earlier), state);
 }

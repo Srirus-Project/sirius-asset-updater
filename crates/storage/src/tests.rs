@@ -17,6 +17,7 @@ mod remote_object;
 mod s3_options;
 mod stable;
 mod stable_export;
+mod stable_state;
 mod upload;
 
 use credentials::role;

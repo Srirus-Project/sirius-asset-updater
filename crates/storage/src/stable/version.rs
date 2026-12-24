@@ -21,6 +21,7 @@ struct StableVersion<'a> {
     bytes: u64,
     uploaded: usize,
     unchanged: usize,
+    /// The keys to delete once this file is written.
     pruned: usize,
     deduplicated: usize,
     renamed: usize,

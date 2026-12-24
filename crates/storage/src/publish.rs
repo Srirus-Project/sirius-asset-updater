@@ -84,7 +84,7 @@ impl Config {
             };
         }
         progress.phase("publish_markers");
-        // Stable layouts wrote `_sirius/version.json` as their last object above.
+        // Stable layouts have `_sirius/version.json` as their marker, which is written above.
         let marker = sonic_rs::to_vec(&verified.report).map_err(|_| Error::Verification)?;
         for (destination, plan) in destinations.iter().zip(&plans) {
             if plan.is_none() {
@@ -136,7 +136,7 @@ async fn stable_plans(
 }
 
 /// Objects of all providers: the export's files, plus its two receipts for a versioned layout or
-/// the three `_sirius` files for a stable one.
+/// the three `_sirius` files that stay for a stable one.
 fn object_count(plans: &[Option<StablePlan>], verified: &VerifiedExport) -> Result<u64, Error> {
     plans
         .iter()

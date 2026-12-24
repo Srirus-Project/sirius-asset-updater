@@ -28,6 +28,7 @@ pub struct StableCounts {
     pub files: usize,
     pub uploaded: usize,
     pub unchanged: usize,
+    /// Keys that the publication deletes as its last step.
     pub pruned: usize,
     pub deduplicated: usize,
     pub renamed: usize,

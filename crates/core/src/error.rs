@@ -46,6 +46,8 @@ pub enum Error {
     Io,
     #[error("remote configuration source is unavailable")]
     RemoteConfig,
+    #[error("the list of pending keys, _sirius/pending.jsonl, is unreadable; docs/STABLE_LAYOUT.md describes the repair")]
+    PendingList,
 }
 impl Error {
     pub fn code(&self) -> &'static str {
@@ -72,6 +74,7 @@ impl Error {
             Self::Catalog => "invalid_catalog",
             Self::Io => "io_failed",
             Self::RemoteConfig => "remote_config_unavailable",
+            Self::PendingList => "invalid_pending_list",
         }
     }
     pub fn http_status(&self) -> Option<u16> {
@@ -112,6 +115,7 @@ mod tests {
             Error::Catalog => 19,
             Error::Io => 20,
             Error::RemoteConfig => 21,
+            Error::PendingList => 22,
         }
     }
 
@@ -212,8 +216,13 @@ mod tests {
                 "remote_config_unavailable",
                 "remote configuration source is unavailable",
             ),
+            (
+                Error::PendingList,
+                "invalid_pending_list",
+                "the list of pending keys, _sirius/pending.jsonl, is unreadable; docs/STABLE_LAYOUT.md describes the repair",
+            ),
         ];
-        assert_eq!(table.len(), 22);
+        assert_eq!(table.len(), 23);
         for (index, (error, code, message)) in table.iter().enumerate() {
             assert_eq!(position(error), index);
             assert_eq!(error.code(), *code);

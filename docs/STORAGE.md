@@ -83,8 +83,9 @@ subject to the same exclusions (see below). Exclusions always win, including ove
 flag. Match paths relative to the export root, with forward slashes and without bucket/publication
 prefixes; with a stable layout match the readable key below `prefix`. The same rules apply to
 `summary.json`, `resources.jsonl` and `complete.json`, and to the `_sirius/` files of a stable
-layout; include those explicitly if anonymous consumers need the publication receipts. Local
-providers reject these S3-only fields.
+layout; include those explicitly if anonymous consumers need the publication receipts. The list of
+an unfinished stable publication, `_sirius/pending.jsonl`, is never public-read. Local providers
+reject these S3-only fields.
 
 Rules are compiled before publishing: each list has at most 128 nonempty patterns, each
 at most 4096 bytes with a 1 MiB regex compilation limit. Invalid rules fail configuration.

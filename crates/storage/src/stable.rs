@@ -1,6 +1,9 @@
 //! The stable layout: readable keys, updated in place.
+mod carried;
 mod manifest;
+mod pending;
 mod publish;
+mod state;
 mod version;
 
 pub(super) use publish::Context;
