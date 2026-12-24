@@ -9,7 +9,11 @@ pub(crate) struct JsonBuffer {
 impl Write for JsonBuffer {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
         if self.bytes.len().saturating_add(bytes.len()) > self.limit {
-            return Err(std::io::Error::other("JSON output limit exceeded"));
+            // The text of unity-rs for the objects whose JSON it writes itself.
+            return Err(std::io::Error::other(format!(
+                "TypeTree JSON exceeds {} bytes",
+                self.limit
+            )));
         }
         self.bytes.extend_from_slice(bytes);
         Ok(bytes.len())

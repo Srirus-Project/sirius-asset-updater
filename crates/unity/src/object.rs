@@ -1,19 +1,30 @@
 //! Decodes one Unity object into the bytes of its default representation.
 use crate::{
     limits::shader_limits, mono_behaviour::decode_mono_behaviour, typetree::empty_mesh,
-    unsupported::Unsupported, Object, UnityError,
+    unsupported::Unsupported, EmbeddedAudio, Object, UnityError,
 };
 use sirius_asset_journal::options::read_kinds::{class_id, Kind};
 
-/// Payload, file extension and output kind of every class without its own media path.
+/// The default representation of an object.
+pub struct Decoded {
+    pub bytes: Vec<u8>,
+    /// Extension of the output file.
+    pub extension: &'static str,
+    /// Kind of the output record.
+    pub kind: &'static str,
+    /// Sound banks in the fields of a MonoBehaviour, which `bytes` has as numbers or references.
+    pub audio: Option<EmbeddedAudio>,
+}
+
+/// Decodes every class without its own media path.
 pub fn decode_object(
     object: Object<'_>,
     read_kind: Kind,
     limit: u64,
-) -> Result<(Vec<u8>, &'static str, &'static str), UnityError> {
+) -> Result<Decoded, UnityError> {
     let native = object.native;
-    Ok(match object.class_id() {
-        class_id::MONO_BEHAVIOUR => decode_mono_behaviour(object, limit)?,
+    let (bytes, extension, kind) = match object.class_id() {
+        class_id::MONO_BEHAVIOUR => return decode_mono_behaviour(object, limit),
         class_id::TEXT_ASSET => (
             native
                 .read_text_bytes(limit as usize)
@@ -60,6 +71,12 @@ pub fn decode_object(
             )
         }
         _ => (object.read_type_tree_json(limit)?, "json", "typetree_json"),
+    };
+    Ok(Decoded {
+        bytes,
+        extension,
+        kind,
+        audio: None,
     })
 }
 /// `.ttf`/`.otf` from unity-rs's payload-signature suggestion, like the original updater.

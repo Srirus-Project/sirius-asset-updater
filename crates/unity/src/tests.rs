@@ -6,12 +6,16 @@ mod mono_behaviour;
 mod objects;
 mod textures;
 
-use crate::{unsupported::Unsupported, Bundle, Object, UnityError};
+use crate::{decode_object, unsupported::Unsupported, Bundle, Object, UnityError};
 use sirius_asset_core::Error;
-use sirius_asset_journal::options::read_kinds::class_id;
+use sirius_asset_journal::options::read_kinds::{class_id, Kind};
 use sirius_asset_testkit::unity::{synthetic_empty_texture, synthetic_texture};
+use sonic_rs::{JsonContainerTrait, JsonValueTrait};
 use std::fs;
-use unity_rs_core::texture::TextureReadLimits;
+use unity_rs_core::{
+    texture::TextureReadLimits,
+    type_tree::{TypeField, TypeValue},
+};
 
 /// More than any synthetic object needs.
 const LIMIT: u64 = 1024 * 1024;
@@ -28,6 +32,33 @@ fn object(bundle: &Bundle, path_id: i64) -> Object<'_> {
         .objects()
         .find(|object| object.path_id() == path_id)
         .unwrap()
+}
+/// Bytes, extension and kind of the default representation.
+fn decode(
+    object: Object<'_>,
+    limit: u64,
+) -> Result<(Vec<u8>, &'static str, &'static str), UnityError> {
+    let decoded = decode_object(object, Kind::Auto, limit)?;
+    Ok((decoded.bytes, decoded.extension, decoded.kind))
+}
+/// The fields whose JSON this is. Every element of an array is a value of its own.
+pub(crate) fn type_value(json: &str) -> TypeValue {
+    fn convert(value: &sonic_rs::Value) -> TypeValue {
+        if let Some(fields) = value.as_object() {
+            let fields = fields.iter().map(|(name, value)| TypeField {
+                name: name.to_owned(),
+                value: convert(value),
+            });
+            TypeValue::Object(fields.collect())
+        } else if let Some(values) = value.as_array() {
+            TypeValue::Array(values.iter().map(convert).collect())
+        } else if let Some(text) = value.as_str() {
+            TypeValue::String(text.to_owned())
+        } else {
+            TypeValue::Signed(value.as_i64().unwrap())
+        }
+    }
+    convert(&sonic_rs::from_str(json).unwrap())
 }
 fn message<T>(result: Result<T, UnityError>) -> String {
     result.err().unwrap().to_string()

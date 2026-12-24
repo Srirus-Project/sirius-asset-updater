@@ -6,8 +6,8 @@ use sirius_asset_core::Error;
 use sirius_asset_journal::options::read_kinds::{class_id, Kind};
 use sirius_asset_journal::report::ResourceReport;
 use sirius_asset_unity::{
-    decode_object, decode_texture, inline_acbs, join_chunks, playable_container, read_media,
-    read_texture_array, split_chunks, Object, Texture,
+    decode_object, decode_texture, playable_container, read_media, read_texture_array, Decoded,
+    EmbeddedAudio, Object, Texture,
 };
 use std::{fs, path::Path};
 
@@ -63,7 +63,7 @@ impl Exporter {
         };
         self.admission().check_cancelled()?;
         if let Some(container) = playable_container(object) {
-            self.hold_playable(shared, container, object, bytes, report)?;
+            self.hold_playable(shared, container, object, &bytes, report)?;
         } else {
             let name = format!("{}.json", object.stem());
             self.write_object(output, &name, &bytes, "typetree_json", report)?;
@@ -132,14 +132,18 @@ impl Exporter {
     ) -> Result<(), Error> {
         let limit = self.decode_limit();
         let cpu = self.admission().cpu()?;
-        let (data, extension, kind) = decode_object(object, read_kind, limit)?;
+        let Decoded {
+            bytes,
+            extension,
+            kind,
+            audio,
+        } = decode_object(object, read_kind, limit)?;
+        let audio = audio.filter(|_| self.config.selection.embedded_audio);
         match playable_container(object).filter(|_| kind == "typetree_json") {
-            Some(container) => {
-                self.hold_playable(shared, container, object, data.clone(), report)?
-            }
+            Some(container) => self.hold_playable(shared, container, object, &bytes, report)?,
             None => {
                 let name = format!("{}.{extension}", object.stem());
-                self.write_object(output, &name, &data, kind, report)?;
+                self.write_object(output, &name, bytes, kind, report)?;
             }
         }
         if extension == "json" && object.has_typeless_data()? {
@@ -150,11 +154,8 @@ impl Exporter {
             self.write_object(output, &name, &bytes, "typetree_binary_source", report)?;
         }
         drop(cpu);
-        if self.config.selection.embedded_audio
-            && object.class_id() == class_id::MONO_BEHAVIOUR
-            && kind == "typetree_json"
-        {
-            self.embedded_audio(object, &data, output, key, shared, report)?;
+        if let Some(audio) = audio {
+            self.embedded_audio(object, audio, output, key, shared, report)?;
         }
         Ok(())
     }
@@ -162,34 +163,36 @@ impl Exporter {
     fn embedded_audio(
         &self,
         object: Object<'_>,
-        json: &[u8],
+        audio: EmbeddedAudio,
         output: &Path,
         key: u64,
         shared: &mut Shared,
         report: &mut ResourceReport,
     ) -> Result<(), Error> {
-        let fields: sonic_rs::Value = sonic_rs::from_slice(json).map_err(err)?;
-        if let Some(chunks) = split_chunks(&fields) {
-            let mut joined = join_chunks(object, chunks, self.decode_limit())?;
-            if !joined.starts_with(b"@UTF") {
-                let mask = self.split_acb_mask()?;
-                joined.iter_mut().for_each(|b| *b ^= mask);
+        match audio {
+            EmbeddedAudio::Split(acb) => {
+                let mut joined = acb.join(object, self.decode_limit())?;
+                if !joined.starts_with(b"@UTF") {
+                    let mask = self.split_acb_mask()?;
+                    joined.iter_mut().for_each(|b| *b ^= mask);
+                }
+                if !joined.starts_with(b"@UTF") {
+                    return Err(err("SplitAcb reassembly is not ACB"));
+                }
+                let dir = output.join(format!("{}.acb", object.stem()));
+                fs::create_dir(&dir).map_err(err)?;
+                self.acb(&joined, &dir, key, report, output)?;
+                shared.embedded += 1;
             }
-            if !joined.starts_with(b"@UTF") {
-                return Err(err("SplitAcb reassembly is not ACB"));
+            EmbeddedAudio::Inline(acbs) => {
+                for bytes in acbs {
+                    let bytes = bytes?;
+                    let dir = output.join(format!("{}-{}.acb", object.stem(), shared.embedded));
+                    fs::create_dir(&dir).map_err(err)?;
+                    self.acb(&bytes, &dir, key, report, output)?;
+                    shared.embedded += 1;
+                }
             }
-            let dir = output.join(format!("{}.acb", object.stem()));
-            fs::create_dir(&dir).map_err(err)?;
-            self.acb(&joined, &dir, key, report, output)?;
-            shared.embedded += 1;
-            return Ok(());
-        }
-        for bytes in inline_acbs(&fields) {
-            let bytes = bytes?;
-            let dir = output.join(format!("{}-{}.acb", object.stem(), shared.embedded));
-            fs::create_dir(&dir).map_err(err)?;
-            self.acb(&bytes, &dir, key, report, output)?;
-            shared.embedded += 1;
         }
         Ok(())
     }

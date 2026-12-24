@@ -20,9 +20,9 @@ mod typetree;
 mod unsupported;
 
 pub use bundle::{dependency_files, Bundle, Files, Object};
-pub use embedded_audio::{inline_acbs, join_chunks, split_chunks};
+pub use embedded_audio::{EmbeddedAudio, SplitAcb};
 pub use error::UnityError;
-pub use object::decode_object;
+pub use object::{decode_object, Decoded};
 pub use playable::{merge_playable, playable_container, PlayableObject};
 pub use simple_media::read_media;
 pub use texture::{decode_texture, read_texture_array, Texture, TextureArray};

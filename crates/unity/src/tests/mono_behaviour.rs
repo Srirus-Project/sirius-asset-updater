@@ -1,6 +1,5 @@
-use super::{object, open, LIMIT};
-use crate::{decode_object, merge_playable, playable_container, PlayableObject, UnityError};
-use sirius_asset_journal::options::read_kinds::Kind;
+use super::{decode, message, object, open, LIMIT};
+use crate::{merge_playable, playable_container, PlayableObject, UnityError};
 use sirius_asset_testkit::unity::described::{
     asset_bundle, mono_behaviour, synthetic_described_objects, Value,
 };
@@ -31,13 +30,12 @@ fn a_cubism_model_is_exported_as_its_moc3_file() {
     ]));
     let size = model.len() as u64;
     assert_eq!(
-        decode_object(object(&bundle, 1), Kind::Auto, size).unwrap(),
+        decode(object(&bundle, 1), size).unwrap(),
         (model, "moc3", "cubism_moc3")
     );
-    assert!(decode_object(object(&bundle, 1), Kind::Auto, size - 1).is_err());
+    assert!(decode(object(&bundle, 1), size - 1).is_err());
     for path_id in 2..=4 {
-        let (_, extension, kind) =
-            decode_object(object(&bundle, path_id), Kind::Auto, LIMIT).unwrap();
+        let (_, extension, kind) = decode(object(&bundle, path_id), LIMIT).unwrap();
         assert_eq!((extension, kind), ("json", "typetree_json"), "{path_id}");
     }
 }
@@ -56,10 +54,13 @@ fn the_fields_of_a_mono_behaviour_have_the_same_form_at_every_size() {
         let object = object(&bundle, 8);
         let expected = format!("{HEAD}{text}\"}}");
         let size = expected.len() as u64;
-        let (json, extension, kind) = decode_object(object, Kind::Auto, size).unwrap();
+        let (json, extension, kind) = decode(object, size).unwrap();
         assert_eq!((extension, kind), ("json", "typetree_json"));
         assert!(json == expected.into_bytes(), "{length}");
-        assert!(decode_object(object, Kind::Auto, size - 1).is_err());
+        assert_eq!(
+            message(decode(object, size - 1)),
+            format!("TypeTree JSON exceeds {} bytes", size - 1)
+        );
     }
 }
 
@@ -75,7 +76,7 @@ fn more_than_32_mib_of_embedded_bytes_are_exported() {
     )]));
     let object = object(&bundle, 6);
     let numbers = bytes.len() as u64;
-    let (json, _, kind) = decode_object(object, Kind::Auto, 2 * numbers + LIMIT).unwrap();
+    let (json, _, kind) = decode(object, 2 * numbers + LIMIT).unwrap();
     assert_eq!(kind, "typetree_json");
     let start = json.iter().position(|byte| *byte == b'[').unwrap();
     let (first, end) = json[start..].split_at(2 * bytes.len());

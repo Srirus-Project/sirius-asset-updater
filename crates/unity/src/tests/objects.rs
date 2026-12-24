@@ -1,6 +1,5 @@
-use super::{object, open, LIMIT};
-use crate::{decode_object, read_media, UnityError};
-use sirius_asset_journal::options::read_kinds::Kind;
+use super::{decode, object, open, LIMIT};
+use crate::{read_media, UnityError};
 use sirius_asset_testkit::unity::{
     described::{reference, synthetic_described_objects, text_asset, Described, Value},
     synthetic_texture, synthetic_typed_object, synthetic_unity_media,
@@ -43,21 +42,21 @@ fn text_is_exported_as_it_is_stored() {
     )]));
     let object = object(&bundle, 3);
     assert_eq!(
-        decode_object(object, Kind::Auto, LIMIT).unwrap(),
+        decode(object, LIMIT).unwrap(),
         (script.to_vec(), "bytes", "text_bytes")
     );
-    assert!(decode_object(object, Kind::Auto, script.len() as u64 - 1).is_err());
+    assert!(decode(object, script.len() as u64 - 1).is_err());
 }
 
 #[test]
 fn a_class_without_a_decoder_is_exported_as_its_fields() {
     let bundle = open(&synthetic_typed_object());
     assert_eq!(
-        decode_object(object(&bundle, 19), Kind::Auto, LIMIT).unwrap(),
+        decode(object(&bundle, 19), LIMIT).unwrap(),
         (br#"{"value":42}"#.to_vec(), "json", "typetree_json")
     );
     let bundle = open(&synthetic_texture().0);
-    assert!(decode_object(object(&bundle, 7), Kind::Auto, LIMIT).is_err());
+    assert!(decode(object(&bundle, 7), LIMIT).is_err());
 }
 
 /// JSON tells only where the opaque bytes are, so an export needs the object beside it.
@@ -138,7 +137,7 @@ fn a_font_is_exported_as_its_file_or_as_its_fields() {
     }]));
     let object = object(&bundle, 9);
     assert_eq!(
-        decode_object(object, Kind::Auto, LIMIT).unwrap(),
+        decode(object, LIMIT).unwrap(),
         (font.to_vec(), "otf", "font_bytes")
     );
     let json = String::from_utf8(object.read_type_tree_json(LIMIT).unwrap()).unwrap();
@@ -154,6 +153,6 @@ fn broken_objects_are_errors_of_the_decoder() {
         path_id: 9,
         fields: vec![("m_Name", Value::Text("no font"))],
     }]));
-    let error = decode_object(object(&bundle, 9), Kind::Auto, LIMIT);
+    let error = decode(object(&bundle, 9), LIMIT);
     assert!(matches!(error, Err(UnityError::Decoder(_))));
 }

@@ -88,13 +88,14 @@ impl Exporter {
         }
         Ok(())
     }
-    /// Keeps a `.playable` MonoBehaviour's typetree JSON for the per-container merge.
+    /// Keeps a `.playable` MonoBehaviour's typetree JSON for the per-container merge. It is copied without
+    /// the spare capacity of its buffer, since all objects of the container are held at the same time.
     fn hold_playable(
         &self,
         shared: &mut Shared,
         container: String,
         object: Object<'_>,
-        data: Vec<u8>,
+        data: &[u8],
         report: &ResourceReport,
     ) -> Result<(), Error> {
         shared.playable_bytes = shared.playable_bytes.saturating_add(data.len() as u64);
@@ -103,19 +104,21 @@ impl Exporter {
             .playables
             .entry(container)
             .or_default()
-            .push(PlayableObject::new(object, data)?);
+            .push(PlayableObject::new(object, data.to_vec())?);
         Ok(())
     }
     fn write_object(
         &self,
         output: &Path,
         name: &str,
-        bytes: &[u8],
+        bytes: impl AsRef<[u8]>,
         kind: &str,
         report: &mut ResourceReport,
     ) -> Result<(), Error> {
         let target = output.join(name);
-        std::fs::write(&target, bytes).map_err(err)?;
+        std::fs::write(&target, &bytes).map_err(err)?;
+        // The record reads the file again.
+        drop(bytes);
         self.record(output, &target, kind, report)
     }
 }
