@@ -84,7 +84,8 @@ dependencies, filtered catalog scope, cache reuse, journal verification and loca
 `crates/testkit/src/acb.rs` builds an ACB with one HCA track, a 440 Hz sine tone of 4096 samples that
 the encoder of cridecoder encodes and optionally encrypts with an invented key. Its cue name tries to
 leave the output directory. `crates/testkit/src/adx.rs` writes a 48 kHz mono ADX stream with four
-blocks of silence byte by byte.
+blocks of silence byte by byte. `crates/cri/src/tests` builds banks with other archives, and movies
+with ADX or an alpha track, from the table writers of cridecoder, counted bytes and text markers.
 
 CRI preservation tests use the generated ACB/HCA vector and an opaque `CRID` marker. The latter
 proves exact byte retention before any demux/alpha handling, not valid USM codec coverage. Tests
