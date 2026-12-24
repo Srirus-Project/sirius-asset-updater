@@ -9,3 +9,6 @@ pub use limits::Limits;
 pub use model::{ExportOutcome, Job, JobError, Operation, Outcome, Progress, Request, Status};
 pub use outbox::{Completion, CompletionDelivery, CompletionTarget};
 pub use store::JobStore;
+
+#[cfg(test)]
+mod tests;
