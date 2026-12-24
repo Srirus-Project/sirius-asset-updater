@@ -9,6 +9,8 @@ pub struct Progress {
     pub versions: Option<Versions>,
     /// Files from the cache or the CDN.
     pub completed: u64,
+    /// Files that the CDN does not have. This is known at the end of a run.
+    pub missing: u64,
     pub total: Option<u64>,
     pub bytes: u64,
 }

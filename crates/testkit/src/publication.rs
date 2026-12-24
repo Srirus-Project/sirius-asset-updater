@@ -37,7 +37,25 @@ pub fn complete_with_prefabs(
     resources: &[Resource],
     prefabs: &[&[usize]],
 ) -> PathBuf {
-    write(output, &Snapshot::jp(CDN_ROOT), resources, prefabs, false)
+    write(
+        output,
+        &Snapshot::jp(CDN_ROOT),
+        resources,
+        prefabs,
+        &[],
+        false,
+    )
+}
+
+/// The same without the files that the CDN answered with one of these statuses.
+pub fn incomplete(
+    output: &Path,
+    resources: &[Resource],
+    prefabs: &[&[usize]],
+    missing: &[(&str, u16)],
+) -> PathBuf {
+    let snapshot = Snapshot::jp(CDN_ROOT);
+    write(output, &snapshot, resources, prefabs, missing, false)
 }
 
 /// The same for a region with the Global layout. Bundles of the crypt provider arrived encrypted,
@@ -53,7 +71,7 @@ pub fn download(
     resources: &[Resource],
     encrypted: bool,
 ) -> PathBuf {
-    write(output, snapshot, resources, &[], encrypted)
+    write(output, snapshot, resources, &[], &[], encrypted)
 }
 
 fn write(
@@ -61,6 +79,7 @@ fn write(
     snapshot: &Snapshot,
     resources: &[Resource],
     prefabs: &[&[usize]],
+    missing: &[(&str, u16)],
     encrypted: bool,
 ) -> PathBuf {
     let files = resources
@@ -81,8 +100,16 @@ fn write(
     std::fs::write(directory.join("locations.json"), graph(&locations)).unwrap();
     let mut sorted = resources.to_vec();
     sorted.sort_by_key(|(path, ..)| *path);
-    let mut assets = Vec::new();
+    let (mut assets, mut left_out) = (Vec::new(), Vec::new());
     for (path, provider, bytes) in sorted {
+        if let Some((_, status)) = missing.iter().find(|(name, _)| *name == path) {
+            left_out.push(Missing {
+                relative_path: path,
+                provider: provider_class(provider),
+                http_status: *status,
+            });
+            continue;
+        }
         let file = directory.join("assets").join(path);
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(&file, bytes).unwrap();
@@ -110,6 +137,7 @@ fn write(
         assets,
         embedded_locations: 0,
         logical_locations: prefabs.len(),
+        missing: left_out,
     };
     write_receipt(&directory, snapshot, &catalog, Some(update));
     directory
@@ -139,6 +167,8 @@ struct Update<'a> {
     embedded_locations: usize,
     logical_locations: usize,
     total_bytes: usize,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    missing: Vec<Missing<'a>>,
 }
 
 /// An empty selection stands for the whole catalog.
@@ -158,6 +188,13 @@ struct Asset<'a> {
     downloaded_sha256: String,
     stored_sha256: String,
     decrypted: bool,
+}
+
+#[derive(Serialize)]
+struct Missing<'a> {
+    relative_path: &'a str,
+    provider: &'static str,
+    http_status: u16,
 }
 
 /// The id a catalog gives a remote file. A Global catalog has a placeholder instead of the CDN.

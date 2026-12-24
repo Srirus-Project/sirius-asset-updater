@@ -1,8 +1,7 @@
 //! Offline verification of a finished download.
 use super::{verify, verify_with_versions};
-use crate::{Catalog, Receipt};
-#[cfg(unix)]
-use sirius_asset_core::Error;
+use crate::{Catalog, MissingAsset, Receipt};
+use sirius_asset_core::{provider::Provider, Error};
 use sirius_asset_testkit::{
     catalog::{self, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
     publication,
@@ -108,5 +107,72 @@ async fn generated_downloads_are_verified_and_serialized_like_the_product_does()
         let text = std::fs::read_to_string(path.join("receipt.json")).unwrap();
         let receipt: Receipt = sonic_rs::from_str(&text).unwrap();
         assert_eq!(sonic_rs::to_string_pretty(&receipt).unwrap(), text);
+    }
+}
+
+#[tokio::test]
+async fn files_that_the_cdn_did_not_have_complete_the_plan_together_with_the_others() {
+    const RESOURCES: [publication::Resource; 3] = [
+        ("a.acb", CRI_PROVIDER, b"@UTFfirst"),
+        ("b.bundle", UNITY_PROVIDER, b"UnityFS\0second"),
+        ("c.acb", CRI_PROVIDER, b"@UTFthird"),
+    ];
+    let root = tempfile::tempdir().unwrap();
+    let path = publication::complete(root.path(), &RESOURCES);
+    let whole = verify(&path).await.unwrap();
+    assert_eq!(
+        (whole.asset_files_verified, whole.asset_files_missing),
+        (3, 0)
+    );
+    assert!(!sonic_rs::to_string(&whole).unwrap().contains("missing"));
+
+    let missing = [("b.bundle", 404), ("c.acb", 403)];
+    let path = publication::incomplete(root.path(), &RESOURCES, &[], &missing);
+    let report = verify(&path).await.unwrap();
+    assert_eq!(
+        (report.asset_files_verified, report.asset_files_missing),
+        (1, 2)
+    );
+    assert_eq!(
+        (report.planned_remote_files, report.asset_bytes_verified),
+        (3, 9)
+    );
+    // This is about the selection. The count says what is not there.
+    assert!(report.full_catalog);
+    let text = sonic_rs::to_string(&report).unwrap();
+    assert!(
+        text.contains(r#""asset_files_verified":1,"asset_files_missing":2,"#),
+        "{text}"
+    );
+
+    let receipt = std::fs::read_to_string(path.join("receipt.json")).unwrap();
+    let read = || sonic_rs::from_str::<Receipt>(&receipt).unwrap();
+    assert_eq!(sonic_rs::to_string_pretty(&read()).unwrap(), receipt);
+    let change = |change: fn(&mut Vec<MissingAsset>)| {
+        let mut changed = read();
+        change(&mut changed.update.as_mut().unwrap().missing);
+        sonic_rs::to_vec(&changed).unwrap()
+    };
+    for (case, changed) in [
+        change(|missing| missing.truncate(1)),
+        change(|missing| missing[1].relative_path = "b.bundle".into()),
+        change(|missing| missing[1].relative_path = "a.acb".into()),
+        change(|missing| missing[1].relative_path = "d.acb".into()),
+        change(|missing| missing[1].provider = Provider::UnityBundle),
+        change(|missing| missing[1].http_status = 500),
+        change(|missing| {
+            missing.push(MissingAsset {
+                relative_path: "a.acb".into(),
+                provider: Provider::Cri,
+                http_status: 404,
+            });
+        }),
+    ]
+    .iter()
+    .enumerate()
+    {
+        std::fs::write(path.join("receipt.json"), changed).unwrap();
+        let result = verify(&path).await;
+        assert!(matches!(result, Err(Error::Verification)), "case {case}");
     }
 }

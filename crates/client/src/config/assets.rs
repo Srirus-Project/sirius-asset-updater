@@ -25,6 +25,10 @@ pub struct AssetConfig {
     pub max_file_bytes: u64,
     #[serde(default = "default_max_total")]
     pub max_total_bytes: u64,
+    /// How many files a run may leave out because the CDN does not have them. None by default: then the
+    /// first refused file ends the run.
+    #[serde(default)]
+    pub max_missing_files: usize,
     #[serde(default)]
     pub decrypt: Option<DecryptConfig>,
 }

@@ -1,7 +1,7 @@
 //! Offline receipt verification; never follows asset symlinks or contacts a server.
-use crate::{Catalog, Receipt, Versions};
+use crate::{Catalog, MissingAsset, Receipt, Versions};
 use serde::{Deserialize, Serialize};
-use sirius_asset_core::{provider::Provider, region::Region, Error};
+use sirius_asset_core::{provider::Provider, region::Region, stored::is_zero, Error};
 use sirius_asset_files::{
     digest::{self, Digested, Expect},
     path::is_bundle_path,
@@ -24,6 +24,9 @@ pub struct Verification {
     pub platform_hash: String,
     pub catalog_sha256: String,
     pub asset_files_verified: usize,
+    /// Files that the CDN did not have, as the receipt says. With the verified ones they are the plan.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub asset_files_missing: usize,
     pub asset_bytes_verified: u64,
     pub planned_remote_files: usize,
     pub embedded_locations: usize,
@@ -109,13 +112,15 @@ pub async fn verify_with_versions(directory: &Path) -> Result<(Verification, Ver
         platform_hash: receipt.snapshot.platform_hash.clone(),
         catalog_sha256: receipt.sha256.clone(),
         asset_files_verified: 0,
+        asset_files_missing: 0,
         asset_bytes_verified: 0,
         planned_remote_files: plan.assets.len(),
         embedded_locations: plan.embedded_locations,
         decrypted_bundles: 0,
     };
     if let Some(update) = receipt.update {
-        if update.assets.len() != plan.assets.len()
+        // Every file of the plan is there or missing. The two loops below take each of them out once.
+        if update.assets.len().checked_add(update.missing.len()) != Some(plan.assets.len())
             || update.embedded_locations != plan.embedded_locations
             || update.logical_locations != plan.logical_locations
         {
@@ -158,6 +163,14 @@ pub async fn verify_with_versions(directory: &Path) -> Result<(Verification, Ver
             }
             result.asset_files_verified += 1;
             result.decrypted_bundles += usize::from(asset.decrypted);
+        }
+        for asset in update.missing {
+            if expected.remove(&asset.relative_path) != Some(asset.provider)
+                || !MissingAsset::HTTP_STATUS.contains(&asset.http_status)
+            {
+                return Err(Error::Verification);
+            }
+            result.asset_files_missing += 1;
         }
         if result.asset_bytes_verified != update.total_bytes {
             return Err(Error::Verification);

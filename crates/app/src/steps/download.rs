@@ -49,12 +49,12 @@ impl Run<'_> {
         }
     }
 }
-/// A file that cannot be downloaded ends the run, so none is ever counted as failed.
+/// A file that cannot be downloaded ends the run, unless the CDN does not have it and the profile allows that.
 fn download_progress(current: &client::Progress) -> Progress {
     Progress {
         phase: "download".into(),
         completed: current.completed,
-        failed: 0,
+        failed: current.missing,
         total: current.total,
         bytes: current.bytes,
     }
@@ -66,15 +66,18 @@ mod tests {
 
     #[test]
     fn ledger_shows_the_counters_of_the_client_under_the_download_phase() {
-        for (completed, total, bytes) in [(0, None, 0), (1, Some(2), 5)] {
+        for (completed, missing, total, bytes) in
+            [(0, 0, None, 0), (1, 0, Some(2), 5), (1, 1, Some(2), 5)]
+        {
             let progress = download_progress(&client::Progress {
                 versions: None,
                 completed,
+                missing,
                 total,
                 bytes,
             });
             assert_eq!(progress.phase, "download");
-            assert_eq!(progress.failed, 0);
+            assert_eq!(progress.failed, missing);
             assert_eq!(
                 (progress.completed, progress.total, progress.bytes),
                 (completed, total, bytes)

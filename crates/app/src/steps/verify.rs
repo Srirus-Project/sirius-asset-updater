@@ -54,7 +54,8 @@ impl Run<'_> {
         Ok(report)
     }
 }
-/// The catalog counts as one file beside the assets.
+/// The catalog counts as one file beside the assets. Missing files are in the outcome and not here, where a
+/// failure would fail the job.
 pub(super) fn input_progress(verified: &Verification) -> Progress {
     let files = verified.asset_files_verified as u64 + 1;
     Progress {

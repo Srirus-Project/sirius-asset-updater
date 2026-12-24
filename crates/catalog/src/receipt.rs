@@ -39,6 +39,18 @@ pub struct AssetReceipt {
     pub stored_sha256: String,
     pub decrypted: bool,
 }
+/// A file of the plan that the CDN does not have. The run was allowed to finish without it.
+#[derive(Serialize, Deserialize)]
+pub struct MissingAsset {
+    pub relative_path: String,
+    pub provider: Provider,
+    /// The last answer of the CDN.
+    pub http_status: u16,
+}
+impl MissingAsset {
+    /// The answers that can mean this. A CDN that keeps its list of files private answers 403.
+    pub const HTTP_STATUS: [u16; 2] = [403, 404];
+}
 #[derive(Serialize, Deserialize)]
 pub struct UpdateReceipt {
     #[serde(default)]
@@ -49,6 +61,9 @@ pub struct UpdateReceipt {
     pub embedded_locations: usize,
     pub logical_locations: usize,
     pub total_bytes: u64,
+    /// What the plan has beside `assets`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub missing: Vec<MissingAsset>,
 }
 impl Receipt {
     /// Bundle directory and optional Global placeholder for offline planning. Older receipts

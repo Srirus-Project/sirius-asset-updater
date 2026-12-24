@@ -61,6 +61,9 @@ impl CatalogClient {
             progress.bytes = bytes;
         });
     }
+    pub(crate) fn report_missing(&self, missing: usize) {
+        self.report(|progress| progress.missing = missing as u64);
+    }
     fn report(&self, change: impl FnOnce(&mut Progress)) {
         if let Some(sender) = &self.download_progress {
             sender.send_modify(change);

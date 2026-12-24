@@ -1,4 +1,6 @@
 //! The resources of a catalog: batches within the byte budget, the download cache, retries and decryption.
+mod missing;
+
 use crate::{
     cache::{self, Cache},
     cdn::CdnCredentials,
@@ -6,6 +8,7 @@ use crate::{
     crypt::BundleKey,
     CatalogClient,
 };
+use missing::Refused;
 use sirius_asset_catalog::{
     Asset, AssetReceipt, Catalog, CatalogTarget, Plan, SnapshotResponse, UpdateReceipt,
 };
@@ -14,7 +17,66 @@ use sirius_asset_files::{
     digest::{self, Digested, Expect},
     staged,
 };
-use std::{path::Path, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
+
+/// What the CDN or the cache had for one resource.
+enum Answer<'a> {
+    File {
+        asset: AssetReceipt,
+        cache_hit: bool,
+    },
+    Refused(Refused<'a>),
+}
+
+/// What a run has so far.
+struct Obtained {
+    receipt: UpdateReceipt,
+    /// Positions in the receipt of the files that the CDN sent.
+    sent: Vec<usize>,
+    /// Number of files in the plan.
+    total: usize,
+    /// When the snapshot was read last.
+    last_check: tokio::time::Instant,
+}
+impl Obtained {
+    fn new(config: &AssetConfig, plan: &Plan) -> Self {
+        Self {
+            receipt: UpdateReceipt {
+                selection: config.selection.clone(),
+                cache_hits: 0,
+                assets: Vec::new(),
+                embedded_locations: plan.embedded_locations,
+                logical_locations: plan.logical_locations,
+                total_bytes: 0,
+                missing: Vec::new(),
+            },
+            sent: Vec::new(),
+            total: plan.assets.len(),
+            last_check: tokio::time::Instant::now(),
+        }
+    }
+    fn add(&mut self, asset: AssetReceipt, cache_hit: bool) {
+        if !cache_hit {
+            self.sent.push(self.receipt.assets.len());
+        }
+        self.receipt.cache_hits += usize::from(cache_hit);
+        self.receipt.total_bytes += asset.bytes;
+        self.receipt.assets.push(asset);
+    }
+    /// The files that a refused one can be compared with: those that the CDN sent in this run. If the cache
+    /// had everything else, as it has when a run is repeated, these files do as well, because the catalog
+    /// names them too.
+    fn comparable(&self) -> Vec<&AssetReceipt> {
+        let assets = &self.receipt.assets;
+        if self.sent.is_empty() {
+            return assets.iter().collect();
+        }
+        self.sent.iter().map(|&n| &assets[n]).collect()
+    }
+}
 
 /// What every resource of one run has in common.
 struct Run<'a> {
@@ -28,6 +90,12 @@ struct Run<'a> {
     key: Option<BundleKey>,
 }
 impl Run<'_> {
+    fn url(&self, relative_path: &str) -> String {
+        format!("{}/{relative_path}", self.remote_dir)
+    }
+    fn path(&self, relative_path: &str) -> PathBuf {
+        self.stage.join("assets").join(relative_path)
+    }
     /// The resource from its cache entry. An entry that is not what the resource must be, or that the
     /// key does not decrypt, counts as none, and the download replaces it: a name in the cache does not
     /// say which key the file was encrypted with.
@@ -186,35 +254,52 @@ impl CatalogClient {
         self.revalidate(snapshot).await?;
         Ok(receipt)
     }
-    /// Downloads in batches. The snapshot is checked again whenever a batch starts late enough.
+    /// All files of the plan. The CDN is asked again for those that it refused, once there is nothing else
+    /// left to download.
     async fn download_plan(
         &self,
         snapshot: &SnapshotResponse,
         run: &Run<'_>,
         plan: &Plan,
     ) -> Result<UpdateReceipt, Error> {
+        let mut obtained = Obtained::new(run.config, plan);
+        let files: Vec<_> = plan.assets.iter().collect();
+        let refused = self
+            .download_files(snapshot, run, &files, &mut obtained)
+            .await?;
+        if !refused.is_empty() {
+            let again: Vec<_> = refused.iter().map(|refused| refused.asset).collect();
+            let refused = self
+                .download_files(snapshot, run, &again, &mut obtained)
+                .await?;
+            let missing = self.confirm_missing(run, &obtained, refused).await?;
+            self.report_missing(missing.len());
+            obtained.receipt.missing = missing;
+        }
+        Ok(obtained.receipt)
+    }
+    /// Downloads in batches and returns what the CDN refused, as long as the limit for missing files allows
+    /// that. The snapshot is checked again whenever a batch starts late enough.
+    async fn download_files<'a>(
+        &self,
+        snapshot: &SnapshotResponse,
+        run: &Run<'_>,
+        files: &[&'a Asset],
+        obtained: &mut Obtained,
+    ) -> Result<Vec<Refused<'a>>, Error> {
         let config = run.config;
-        let total = plan.assets.len();
-        let mut receipt = UpdateReceipt {
-            selection: config.selection.clone(),
-            cache_hits: 0,
-            assets: Vec::new(),
-            embedded_locations: plan.embedded_locations,
-            logical_locations: plan.logical_locations,
-            total_bytes: 0,
-        };
-        let mut last_check = tokio::time::Instant::now();
+        let mut refused = Vec::new();
         let mut next = 0;
-        while next < total {
-            if last_check.elapsed()
+        while next < files.len() {
+            if obtained.last_check.elapsed()
                 >= Duration::from_millis(self.config.network.revalidate_interval_ms)
             {
                 self.revalidate(snapshot).await?;
-                last_check = tokio::time::Instant::now();
+                obtained.last_check = tokio::time::Instant::now();
             }
             let remaining = config
                 .max_total_bytes
-                .checked_sub(receipt.total_bytes)
+                .checked_sub(obtained.receipt.total_bytes)
                 .ok_or(Error::Size)?;
             if remaining == 0 {
                 return Err(Error::Size);
@@ -224,28 +309,51 @@ impl CatalogClient {
             let workers = config
                 .concurrency
                 .min((remaining / config.max_file_bytes).max(1) as usize);
-            let end = (next + workers).min(total);
+            let end = (next + workers).min(files.len());
             let limit = remaining.min(config.max_file_bytes);
-            let tasks = plan.assets[next..end]
+            let tasks = files[next..end]
                 .iter()
-                .map(|asset| self.obtain_asset(run, asset, limit));
-            for (asset, cache_hit) in futures_util::future::try_join_all(tasks).await? {
-                receipt.total_bytes += asset.bytes;
-                receipt.cache_hits += usize::from(cache_hit);
-                receipt.assets.push(asset);
+                .map(|asset| self.try_asset(run, asset, limit));
+            for answer in futures_util::future::try_join_all(tasks).await? {
+                match answer {
+                    Answer::File { asset, cache_hit } => obtained.add(asset, cache_hit),
+                    Answer::Refused(file) => refused.push(file),
+                }
+            }
+            let excess = refused.len() > config.max_missing_files;
+            if let Some(last) = refused.last().filter(|_| excess) {
+                return Err(Error::Status(last.status));
             }
             next = end;
-            self.report_download(next, Some(total), receipt.total_bytes);
+            let (completed, bytes) = (obtained.receipt.assets.len(), obtained.receipt.total_bytes);
+            self.report_download(completed, Some(obtained.total), bytes);
             tracing::info!(
                 target: log::UPDATE,
                 stage = "asset",
-                completed = next,
-                total,
-                bytes = receipt.total_bytes,
+                completed,
+                total = obtained.total,
+                bytes,
                 "Asset download progress"
             );
         }
-        Ok(receipt)
+        Ok(refused)
+    }
+    /// One resource. If the run may leave files out, a refusal of the CDN is an answer and no error.
+    async fn try_asset<'a>(
+        &self,
+        run: &Run<'_>,
+        asset: &'a Asset,
+        limit: u64,
+    ) -> Result<Answer<'a>, Error> {
+        match self.obtain_asset(run, asset, limit).await {
+            Ok((asset, cache_hit)) => Ok(Answer::File { asset, cache_hit }),
+            Err(error) => match missing::refusal(&error) {
+                Some(status) if run.config.max_missing_files > 0 => {
+                    Ok(Answer::Refused(Refused { asset, status }))
+                }
+                _ => Err(error),
+            },
+        }
     }
     /// One resource from the cache or the CDN, decrypted when it has to be. The flag reports a cache hit.
     async fn obtain_asset(
@@ -254,7 +362,7 @@ impl CatalogClient {
         asset: &Asset,
         limit: u64,
     ) -> Result<(AssetReceipt, bool), Error> {
-        let path = run.stage.join("assets").join(&asset.relative_path);
+        let path = run.path(&asset.relative_path);
         staged::create_dir(path.parent().ok_or(Error::AssetPath)?)?;
         let Some(cache) = run.cache else {
             let downloaded = self.download_asset(run, asset, &path, limit).await?;
@@ -277,7 +385,7 @@ impl CatalogClient {
         path: &Path,
         limit: u64,
     ) -> Result<Digested, Error> {
-        let url = format!("{}/{}", run.remote_dir, asset.relative_path);
+        let url = run.url(&asset.relative_path);
         let policy = &self.config.network.asset_retry;
         for attempt in 0..policy.attempts {
             let result = self

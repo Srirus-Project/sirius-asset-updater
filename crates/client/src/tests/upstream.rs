@@ -166,6 +166,7 @@ pub(super) fn assets(key: Option<&[Variable; 2]>) -> AssetConfig {
         cache_max_entries: None,
         max_file_bytes: 1024 * 1024,
         max_total_bytes: 4 * 1024 * 1024,
+        max_missing_files: 0,
         decrypt: key.map(|[key, seed]| DecryptConfig {
             key_hex_env: key.name().into(),
             nonce_seed_hex_env: seed.name().into(),

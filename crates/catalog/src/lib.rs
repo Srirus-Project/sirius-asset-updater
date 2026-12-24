@@ -11,7 +11,7 @@ pub mod verify;
 pub use content::Content;
 pub use parser::{Catalog, Location};
 pub use plan::{Asset, Plan};
-pub use receipt::{AssetReceipt, Receipt, UpdateReceipt};
+pub use receipt::{AssetReceipt, MissingAsset, Receipt, UpdateReceipt};
 pub use selection::Selection;
 pub use snapshot::{
     CatalogLayout, CatalogTarget, CdnAccess, CdnAuthorization, Expected, Snapshot,
