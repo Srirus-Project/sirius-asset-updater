@@ -1,7 +1,8 @@
 //! The engine together with what stands between it and an HTTP client.
 use super::{auth::Access, config::ServiceConfig, router};
-use crate::{access_log::AccessLog, service::engine::Engine, Error};
+use crate::{service::engine::Engine, Error};
 use axum::Router;
+use sirius_asset_http::access_log::AccessLog;
 use std::sync::Arc;
 use tokio::sync::watch;
 

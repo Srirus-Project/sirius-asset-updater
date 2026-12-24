@@ -1,11 +1,9 @@
 //! The `serve` command: one listener, the workers behind it and an orderly end of both.
 use super::{config::ServiceConfig, service::Service};
-use crate::{
-    server::{serve, TlsConfig},
-    Error,
-};
+use crate::Error;
 use sirius_asset_config::{load, Document};
 use sirius_asset_core::{cancel::cancelled, log};
+use sirius_asset_http::{serve, TlsConfig};
 use std::path::Path;
 use tokio::sync::watch;
 

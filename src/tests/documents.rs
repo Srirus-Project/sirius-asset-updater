@@ -1,7 +1,8 @@
 //! Documents that belong to several layers at once.
-use crate::{export, region, service, storage};
+use crate::{region, service, storage};
 use sirius_asset_catalog::CdnAuthorization;
 use sirius_asset_client::Config;
+use sirius_asset_export::ExportConfig;
 
 /// Every shipped example document decodes with its own type (unknown fields rejected) and,
 /// where validation needs no files or secrets, passes it. The client crate checks the Global examples.
@@ -16,7 +17,7 @@ fn shipped_root_examples_parse_and_validate() {
         .all(|auth| auth.authorization == CdnAuthorization::Basic));
     download.validate().unwrap();
 
-    let export: export::ExportConfig =
+    let export: ExportConfig =
         yaml_serde::from_str(include_str!("../../export-config.example.yaml")).unwrap();
     export.validate().unwrap();
 

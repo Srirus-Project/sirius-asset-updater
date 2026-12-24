@@ -1,9 +1,10 @@
 //! The documents a profile names, with the rules a profile adds to them. Nothing is kept: every
 //! use reads the file and its environment overrides again.
 use super::profiles::Profile;
-use crate::{export::ExportConfig, Error};
+use crate::Error;
 use sirius_asset_client as client;
 use sirius_asset_config::Document;
+use sirius_asset_export::ExportConfig;
 use std::path::Path;
 
 /// The document must belong to the profile's region. Logging is configured by the service only.

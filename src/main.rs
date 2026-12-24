@@ -86,7 +86,7 @@ async fn run(download: Option<String>) -> Result<(), Error> {
         return Ok(());
     }
     if args.len() == 2 && args[0] == "export" {
-        let config: sirius_asset_updater::export::ExportConfig =
+        let config: sirius_asset_export::ExportConfig =
             sirius_asset_config::load(std::path::Path::new(&args[1]), Document::Export)?;
         let summary = config.run().await?;
         println!(

@@ -17,9 +17,9 @@ pub struct ServiceConfig {
     pub logging: Option<sirius_asset_logging::Config>,
     pub listen: SocketAddr,
     #[serde(default)]
-    pub tls: Option<crate::server::TlsConfig>,
+    pub tls: Option<sirius_asset_http::TlsConfig>,
     #[serde(default)]
-    pub access_log: Option<crate::access_log::Config>,
+    pub access_log: Option<sirius_asset_http::access_log::Config>,
     pub token_env: String,
     #[serde(default)]
     pub user_agent_prefix: Option<String>,
