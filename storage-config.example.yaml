@@ -47,11 +47,11 @@ attempts: 3
 object_timeout_seconds: 300
 retry_delay_ms: 500
 remove_local_after_upload: false
-# Readable keys updated in place (see docs/STORAGE.md#stable-readable-layout):
+# Readable keys updated in place (see docs/STABLE_LAYOUT.md):
 #   - name: assets
 #     prefix: "{region}"
 #     layout: {type: stable}
 #     backend: {type: local, directory: ./published-stable}
 # Publish the rest when up to N resources fail (their previous files stay; see
-# docs/STORAGE.md#partial-publication):
+# docs/STABLE_LAYOUT.md#partial-publication):
 #     layout: {type: stable, max_failed_resources: 50}

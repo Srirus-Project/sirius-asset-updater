@@ -9,7 +9,7 @@ Keep Haruki MIT attribution and Sirius attribution in LICENSE; sources are in do
 - The repository is a Cargo workspace. The libraries in `crates/` hold the implementation; the root package in `src/` is the
   command line and the composition. Restore reusable service capabilities without importing Sekai adapters.
 - Read docs/ARCHITECTURE.md before moving code. `scripts/architecture.toml` lists the allowed edges between crates, the owner of
-  every engine, the log targets and the file size limit. Do not add an exception to pass the check.
+  every engine, the log targets and the file size limit. Change the code, not the rules, to pass the check.
 - Never commit tokens, credentials, local config, game binaries or downloaded resources.
 - Tests need no live game service and no CDN. Build and test on the build server or in CI, never on the owner's workstation;
   do not run cargo, rustc or docker there.

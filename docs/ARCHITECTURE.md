@@ -47,13 +47,15 @@ servers. It depends on no other workspace crate and may only be a dev-dependency
   no others.
 - A source file has at most 500 lines without its tests.
 
-The script reads sources and manifests only, so it needs neither Cargo nor Git. Its list of
-exceptions may only shrink.
+The script reads sources and manifests only, so it needs neither Cargo nor Git. There are no
+exceptions: a problem is fixed, not excused.
 
 Reviews keep the rest:
 
-- `core` has the error type of the program, with a stable `code()` that job records and logs show.
-  Other crates may have narrower types for their own callers. No error text or log event contains a
+- `core` has the error type of the program, with a stable `code()` for the log events of failed
+  commands and download attempts. A job record is coarser: `job_timeout`, `cancelled`,
+  `worker_panicked`, `service_interrupted`, and `pipeline_failed` for every other error. Other
+  crates may have narrower types for their own callers. No error text or log event contains a
   secret.
 - Limits that belong to the process, such as CPU permits and stage gates, are passed as runtime
   values. They are not hidden in a configuration structure, because the configuration is recorded.
@@ -69,7 +71,10 @@ own; a service job runs them in sequence, according to its operation and profile
 Each step reads the finished directory of the step before it and verifies that directory first. A
 step writes to private staging and makes a result visible only when it is complete: a download as a
 whole, an export one resource at a time, a publication by the receipt it writes last. A failed or
-cancelled step removes its staging and leaves the results of earlier runs untouched.
+cancelled download or export removes its staging and leaves the results of earlier runs untouched.
+A publication cannot take back what it has uploaded: a failed versioned one can leave an incomplete
+prefix without `complete.json`, and a failed stable one a mix of old and new files, see
+[STABLE_LAYOUT.md](STABLE_LAYOUT.md#what-a-publication-writes).
 
 ### Download
 
