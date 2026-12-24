@@ -6,7 +6,7 @@ use crate::{
     target::StableCounts,
 };
 use serde::{Deserialize, Serialize};
-use sirius_asset_core::{region::Region, Error};
+use sirius_asset_core::{region::Region, stored::is_zero, Error};
 use sirius_asset_journal::verify;
 use tokio::sync::watch;
 
@@ -37,9 +37,6 @@ struct StableVersion<'a> {
     carried_forward: usize,
     completed_at: String,
     verification: &'a verify::Report,
-}
-fn is_zero(n: &usize) -> bool {
-    *n == 0
 }
 
 /// The part of an earlier file that says whose tree it is.

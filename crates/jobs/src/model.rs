@@ -2,7 +2,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sirius_asset_catalog::{verify::Verification, Versions};
-use sirius_asset_core::{region::Region, Error};
+use sirius_asset_core::{region::Region, stored::is_zero, Error};
 use sirius_asset_files::path::is_release_name;
 
 #[derive(Debug, thiserror::Error)]
@@ -77,9 +77,6 @@ pub struct ExportOutcome {
     /// Resources left out of a partial publication (their previous files stay published).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub failed: usize,
-}
-fn is_zero(n: &usize) -> bool {
-    *n == 0
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Job {
