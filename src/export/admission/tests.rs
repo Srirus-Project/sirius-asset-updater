@@ -62,8 +62,11 @@ impl Limits {
         }
     }
 }
+/// One holder per stage. Work that keeps a permit it should have given back fails soon instead of
+/// waiting for the default hour.
 pub(in crate::export) fn single_stages() -> stage_limits::Config {
     stage_limits::Config {
+        wait_timeout_seconds: 10,
         acb: Some(1),
         usm: Some(1),
         hca: Some(1),

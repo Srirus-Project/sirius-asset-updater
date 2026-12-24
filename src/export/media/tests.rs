@@ -125,12 +125,23 @@ fn ffmpeg_attempts_take_media_before_cpu_and_hold_nothing_between_attempts() {
     assert_eq!(cfg.counters.fallbacks.load(Ordering::Relaxed), 3);
 }
 
-/// Waiting for the stage and the command itself share one timeout.
+/// Waiting for the stage and the command itself share one timeout, also when the command is the
+/// fallback of the libraries.
 #[cfg(unix)]
 #[test]
 fn encoding_has_one_deadline_for_its_stage_and_its_command() {
+    std::thread::scope(|scope| {
+        for strategy in [Strategy::Cli, Strategy::Auto] {
+            scope.spawn(move || check_encoding_deadline(strategy));
+        }
+    });
+}
+
+#[cfg(unix)]
+fn check_encoding_deadline(strategy: Strategy) {
     let directory = tempfile::tempdir().unwrap();
     let mut cfg = Setup::new(program(directory.path(), "exec sleep 60"));
+    cfg.strategy = strategy;
     cfg.limits = Limits::single();
     cfg.timeout = Duration::from_secs(4);
     let admission = cfg.limits.admission();
@@ -152,6 +163,8 @@ fn encoding_has_one_deadline_for_its_stage_and_its_command() {
     });
     assert!(matches!(result, Err(FfmpegError::Stopped)), "{result:?}");
     assert!((4..7).contains(&started.elapsed().as_secs()));
+    let fallbacks = cfg.counters.fallbacks.load(Ordering::Relaxed);
+    assert_eq!(fallbacks, usize::from(strategy == Strategy::Auto));
 }
 
 #[cfg(unix)]
