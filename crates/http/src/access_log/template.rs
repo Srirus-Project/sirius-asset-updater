@@ -66,7 +66,7 @@ enum Part {
     Literal(String),
     Value(Placeholder),
 }
-pub(super) struct Template(Vec<Part>);
+pub(crate) struct Template(Vec<Part>);
 impl Template {
     pub(super) fn parse(template: &str) -> Result<Self, InvalidConfig> {
         // The original appended a newline unless the template already ended with one.

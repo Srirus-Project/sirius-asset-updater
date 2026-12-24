@@ -32,9 +32,8 @@ async fn dry_run_returns_offline_plan_without_jobs_state_or_network() {
     use sonic_rs::{JsonContainerTrait, JsonValueTrait};
     let (f, service) = fixture(30).await;
     drop(service);
-    let cri = format!("SIRIUS_DRY_RUN_CRI_{}", uuid::Uuid::new_v4().simple());
-    std::env::set_var(&cri, "305419896");
-    let config = publishing_profile(&f, &cri);
+    let cri = Variable::new("CRI", "305419896");
+    let config = publishing_profile(&f, cri.name());
     let service = open(config.clone()).unwrap();
     let root = f.config.state_directory.parent().unwrap().to_path_buf();
     let state = tree(&config.state_directory);
@@ -110,7 +109,7 @@ async fn dry_run_returns_offline_plan_without_jobs_state_or_network() {
     for secret in [
         "synthetic-service-token",
         "305419896",
-        cri.as_str(),
+        cri.name(),
         &config.token_env,
         "static.example",
         "127.0.0.1",
@@ -130,10 +129,10 @@ async fn dry_run_returns_offline_plan_without_jobs_state_or_network() {
     assert_eq!(tree(&config.state_directory), state);
     assert_eq!(tree(&config.output_directory), outputs);
     assert!(!root.join("published").exists() && !root.join("cache").exists());
-    assert_eq!(f.hits.load(Ordering::SeqCst), 0);
+    assert_eq!(f.hits(), 0);
 
     // Prerequisites a worker would fail on are reported with stable codes and 422.
-    std::env::remove_var(&cri);
+    cri.unset();
     let publish = update.replace("\"download\"", "\"publish\"");
     let (status, body) = post_job(&service, &publish, true, &[]).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
@@ -183,7 +182,7 @@ async fn dry_run_returns_offline_plan_without_jobs_state_or_network() {
         StatusCode::ACCEPTED
     );
     assert_eq!(service.engine.list().await.len(), 2);
-    assert_eq!(f.hits.load(Ordering::SeqCst), 0);
+    assert_eq!(f.hits(), 0);
 }
 
 #[cfg(unix)]
@@ -239,5 +238,5 @@ async fn dry_run_is_bounded_by_deadline_and_abandoned_on_shutdown() {
     .await
     .unwrap();
     assert!(service.engine.list().await.is_empty());
-    assert_eq!(f.hits.load(Ordering::SeqCst), 0);
+    assert_eq!(f.hits(), 0);
 }

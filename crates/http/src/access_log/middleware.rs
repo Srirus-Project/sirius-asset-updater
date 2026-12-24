@@ -11,31 +11,21 @@ use axum::{
     Router,
 };
 use sirius_asset_logging::{Guard, Sink};
-use std::{
-    io::Write,
-    net::{IpAddr, SocketAddr},
-    sync::Arc,
-    time::Instant,
-};
+use std::{io::Write, net::SocketAddr, sync::Arc, time::Instant};
 
-/// Extension of a request behind the log: where it came from, if the listener knows its peer.
-#[derive(Clone, Copy)]
-pub struct ClientIp(pub Option<IpAddr>);
-/// Extension of a request behind the log: the id in its record and in the `x-request-id` of the response.
-#[derive(Clone)]
-pub struct RequestId(pub String);
 struct Inner {
     trust: Trust,
     layout: Layout,
     sink: Sink,
     _guard: Guard,
 }
+/// Clones write to the same output.
 #[derive(Clone)]
-pub struct AccessLog(Arc<Inner>);
+pub(crate) struct AccessLog(Arc<Inner>);
 impl AccessLog {
-    pub fn new(config: Config) -> Result<Self, InvalidConfig> {
+    pub(crate) fn new(config: Config) -> Result<Self, InvalidConfig> {
         // The output comes last, because opening it creates the file.
-        let (trust, layout) = (config.trust()?, config.layout()?);
+        let (trust, layout) = config.validate()?;
         let (sink, guard) = config.output.open(config.queue_capacity)?;
         Ok(Self(Arc::new(Inner {
             trust,
@@ -44,7 +34,8 @@ impl AccessLog {
             _guard: guard,
         })))
     }
-    pub fn wrap(&self, router: Router) -> Router {
+    /// Accompanies every request of `router`, and tells its sender the id of the record as `x-request-id`.
+    pub(crate) fn wrap(&self, router: Router) -> Router {
         router.layer(middleware::from_fn_with_state(self.clone(), access))
     }
 }
@@ -64,7 +55,7 @@ impl Drop for Pending {
         }
     }
 }
-async fn access(State(log): State<AccessLog>, mut request: Request, next: Next) -> Response {
+async fn access(State(log): State<AccessLog>, request: Request, next: Next) -> Response {
     let peer = request
         .extensions()
         .get::<ConnectInfo<SocketAddr>>()
@@ -85,8 +76,6 @@ async fn access(State(log): State<AccessLog>, mut request: Request, next: Next) 
     } else {
         "OTHER".into()
     };
-    request.extensions_mut().insert(ClientIp(client));
-    request.extensions_mut().insert(RequestId(id.clone()));
     let mut pending = Pending {
         log,
         start: Instant::now(),

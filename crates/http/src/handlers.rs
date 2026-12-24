@@ -1,5 +1,5 @@
 //! One handler per route: request in, engine call, response out.
-use super::response::{changed, error, failure, json, refused};
+use crate::response::{changed, error, failure, json, refused};
 use axum::{
     extract::{Path, State},
     http::{HeaderMap, StatusCode},
@@ -20,16 +20,16 @@ struct Submission {
     #[serde(default)]
     dry_run: bool,
 }
-pub(super) async fn list(State(engine): State<Engine>) -> Response {
+pub(crate) async fn list(State(engine): State<Engine>) -> Response {
     json(StatusCode::OK, &engine.list().await)
 }
-pub(super) async fn detail(State(engine): State<Engine>, Path(id): Path<String>) -> Response {
+pub(crate) async fn detail(State(engine): State<Engine>, Path(id): Path<String>) -> Response {
     match engine.status(&id).await {
         Some(job) => json(StatusCode::OK, &job),
         None => failure(JobError::NotFound),
     }
 }
-pub(super) async fn submit(
+pub(crate) async fn submit(
     State(engine): State<Engine>,
     headers: HeaderMap,
     body: axum::body::Bytes,
@@ -85,12 +85,12 @@ async fn preview(engine: &Engine, request: Request) -> Response {
         Err(Unplanned::Panicked) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
 }
-pub(super) async fn cancel(State(engine): State<Engine>, Path(id): Path<String>) -> Response {
+pub(crate) async fn cancel(State(engine): State<Engine>, Path(id): Path<String>) -> Response {
     changed(engine.cancel(&id).await)
 }
-pub(super) async fn retry(State(engine): State<Engine>, Path(id): Path<String>) -> Response {
+pub(crate) async fn retry(State(engine): State<Engine>, Path(id): Path<String>) -> Response {
     changed(engine.retry(&id).await)
 }
-pub(super) async fn completion_status(State(engine): State<Engine>) -> Response {
+pub(crate) async fn completion_status(State(engine): State<Engine>) -> Response {
     json(StatusCode::OK, &engine.completion_status().await)
 }

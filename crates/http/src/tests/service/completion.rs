@@ -1,30 +1,20 @@
 //! Completion notices: delivery, retry and restart.
-use crate::region;
-use axum::http::StatusCode;
+use super::*;
+use sirius_asset_app::completion;
+use sirius_asset_jobs::{Completion, Status};
 use sirius_asset_testkit::{catalog::catalog, publication};
-use std::time::Duration;
+use std::sync::{
+    atomic::{AtomicUsize, Ordering},
+    Arc,
+};
 
 #[tokio::test]
 async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
-    use crate::{
-        service::{Service, ServiceConfig},
-        IDENTITY,
-    };
-    use sirius_asset_app::completion;
-    use sirius_asset_jobs::{Completion, Job};
-    use std::sync::{
-        atomic::{AtomicUsize, Ordering},
-        Arc,
-    };
-    use tower::ServiceExt;
     let directory = tempfile::tempdir().unwrap();
     let publication = publication::catalog_only(&directory.path().join("input"), &catalog());
-    let notice_env = format!("NOTICE_{}", uuid::Uuid::new_v4().simple());
-    let service_env = format!("SERVICE_{}", uuid::Uuid::new_v4().simple());
-    std::env::set_var(&notice_env, "synthetic-notice-only");
-    std::env::set_var(&service_env, "synthetic-service-only");
-    let healthy_env = format!("NOTICE_HEALTHY_{}", uuid::Uuid::new_v4().simple());
-    std::env::set_var(&healthy_env, "synthetic-healthy-only");
+    let notice_token = Variable::new("NOTICE", "synthetic-notice-only");
+    let healthy_token = Variable::new("NOTICE_HEALTHY", "synthetic-healthy-only");
+    let service_token = Variable::new("SERVICE", "synthetic-service-only");
     let healthy_hits = Arc::new(AtomicUsize::new(0));
     let healthy = healthy_hits.clone();
     let attempts = Arc::new(AtomicUsize::new(0));
@@ -84,62 +74,53 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
     let receiver_task = tokio::spawn(async move {
         axum::serve(listener, receiver).await.unwrap();
     });
-    let mut cfg: ServiceConfig = sonic_rs::from_value(&sonic_rs::json!({
-        "listen":"127.0.0.1:0","token_env":service_env,"state_directory":directory.path().join("state"),
-        "output_directory":directory.path().join("outputs"), "profiles":{"verify":{"region":"jp","input":publication}},
-    })).unwrap();
+    let mut cfg = ServiceConfig {
+        token_env: service_token.name().into(),
+        ..config(
+            directory.path(),
+            "verify",
+            Profile {
+                input: Some(publication),
+                ..profile()
+            },
+        )
+    };
     cfg.completion_notifications = vec![completion::Config {
         name: "consumer".into(),
-        region: region::Region::Jp,
+        region: Region::Jp,
         endpoint,
-        token_env: notice_env,
+        token_env: notice_token.name().into(),
         timeout_seconds: 60,
         retry_seconds: 3600,
     }];
     cfg.completion_notifications.push(completion::Config {
         name: "healthy".into(),
-        region: region::Region::Jp,
+        region: Region::Jp,
         endpoint: healthy_endpoint,
-        token_env: healthy_env,
+        token_env: healthy_token.name().into(),
         timeout_seconds: 1,
         retry_seconds: 1,
     });
     let mut invalid = cfg.clone();
     invalid.completion_notifications[0].token_env = invalid.token_env.clone();
-    assert!(Service::open(invalid, IDENTITY).is_err());
+    assert!(open(invalid).is_err());
     let mut invalid = cfg.clone();
-    invalid.completion_notifications[0].region = region::Region::En;
-    assert!(Service::open(invalid, IDENTITY).is_err());
+    invalid.completion_notifications[0].region = Region::En;
+    assert!(open(invalid).is_err());
     async fn request(
         service: &Service,
         method: &str,
         path: &str,
         authorized: bool,
         body: &str,
-    ) -> (StatusCode, Vec<u8>) {
+    ) -> (StatusCode, String) {
         let mut request = axum::http::Request::builder().method(method).uri(path);
         if authorized {
             request = request.header("authorization", "Bearer synthetic-service-only");
         }
-        let response = service
-            .router()
-            .oneshot(
-                request
-                    .body(axum::body::Body::from(body.to_string()))
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        let status = response.status();
-        (
-            status,
-            axum::body::to_bytes(response.into_body(), 65536)
-                .await
-                .unwrap()
-                .to_vec(),
-        )
+        answer(service, request.body(Body::from(body.to_owned())).unwrap()).await
     }
-    let service = Service::open(cfg.clone(), IDENTITY).unwrap();
+    let service = open(cfg.clone()).unwrap();
     assert_eq!(
         request(
             &service,
@@ -152,7 +133,7 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
         .0,
         StatusCode::UNAUTHORIZED
     );
-    let (status, bytes) = request(
+    let (status, body) = request(
         &service,
         "POST",
         "/api/v1/jobs",
@@ -161,13 +142,13 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
     )
     .await;
     assert_eq!(status, StatusCode::ACCEPTED);
-    let job: Job = sonic_rs::from_slice(&bytes).unwrap();
+    let job: Job = sonic_rs::from_str(&body).unwrap();
     let (stop, rx) = tokio::sync::watch::channel(false);
     let worker_service = service.clone();
     let worker = tokio::spawn(async move { worker_service.run_workers(rx).await });
     tokio::time::timeout(Duration::from_secs(5), async {
         loop {
-            let (_, bytes) = request(
+            let (_, text) = request(
                 &service,
                 "GET",
                 "/api/v1/completion-notifications",
@@ -175,7 +156,6 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
                 "",
             )
             .await;
-            let text = String::from_utf8(bytes).unwrap();
             if text.contains("receiver_rejected")
                 && healthy_hits.load(Ordering::SeqCst) == 1
                 && text.contains("\"pending\":0")
@@ -196,16 +176,16 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
         "",
     )
     .await;
-    let before: Job = sonic_rs::from_slice(&prior).unwrap();
-    assert_eq!(before.status, sirius_asset_jobs::Status::Completed);
+    let before: Job = sonic_rs::from_str(&prior).unwrap();
+    assert_eq!(before.status, Status::Completed);
     stop.send(true).unwrap();
     worker.await.unwrap().unwrap();
     drop(service);
     // No recipient configured: keep persisted events visible and do not reroute them.
     let mut missing = cfg.clone();
     missing.completion_notifications.clear();
-    let service = Service::open(missing, IDENTITY).unwrap();
-    let (_, bytes) = request(
+    let service = open(missing).unwrap();
+    let (_, text) = request(
         &service,
         "GET",
         "/api/v1/completion-notifications",
@@ -213,18 +193,16 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
         "",
     )
     .await;
-    assert!(String::from_utf8(bytes)
-        .unwrap()
-        .contains("\"unconfigured_deliveries\":1"));
+    assert!(text.contains("\"unconfigured_deliveries\":1"));
     drop(service);
     cfg.completion_notifications[0].retry_seconds = 1;
-    let service = Service::open(cfg.clone(), IDENTITY).unwrap();
+    let service = open(cfg.clone()).unwrap();
     let (stop, rx) = tokio::sync::watch::channel(false);
     let worker_service = service.clone();
     let worker = tokio::spawn(async move { worker_service.run_workers(rx).await });
     tokio::time::timeout(Duration::from_secs(8), async {
         loop {
-            let (_, bytes) = request(
+            let (_, text) = request(
                 &service,
                 "GET",
                 "/api/v1/completion-notifications",
@@ -232,7 +210,6 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
                 "",
             )
             .await;
-            let text = String::from_utf8(bytes).unwrap();
             if text.contains("\"pending_events\":0") {
                 assert!(text.contains("\"attempts\":2"));
                 break;
@@ -283,8 +260,8 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
         .unwrap()
         .unwrap();
     drop(service);
-    let service = Service::open(cfg, IDENTITY).unwrap();
-    let (_, bytes) = request(
+    let service = open(cfg).unwrap();
+    let (_, text) = request(
         &service,
         "GET",
         "/api/v1/completion-notifications",
@@ -292,8 +269,6 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
         "",
     )
     .await;
-    assert!(String::from_utf8(bytes)
-        .unwrap()
-        .contains("\"pending_events\":1"));
+    assert!(text.contains("\"pending_events\":1"));
     receiver_task.abort();
 }

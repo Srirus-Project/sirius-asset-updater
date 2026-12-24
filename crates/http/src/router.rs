@@ -1,5 +1,5 @@
 //! Routes and the body limit.
-use super::{
+use crate::{
     auth::{authorize, Access},
     handlers::{cancel, completion_status, detail, list, retry, submit},
 };
@@ -12,7 +12,7 @@ use axum::{
 use sirius_asset_app::Engine;
 use std::sync::Arc;
 
-pub(super) fn routes(engine: Engine, access: Arc<Access>) -> Router {
+pub(crate) fn routes(engine: Engine, access: Arc<Access>) -> Router {
     let protected = Router::new()
         .route("/api/v1/completion-notifications", get(completion_status))
         .route("/api/v1/jobs", get(list).post(submit))

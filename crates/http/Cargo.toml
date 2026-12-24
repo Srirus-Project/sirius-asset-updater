@@ -36,3 +36,6 @@ tempfile.workspace = true
 tokio = { workspace = true, features = ["fs", "io-util", "rt-multi-thread"] }
 tower.workspace = true
 yaml_serde.workspace = true
+
+[target.'cfg(unix)'.dev-dependencies]
+libc.workspace = true

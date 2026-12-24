@@ -20,5 +20,4 @@ tracing-subscriber.workspace = true
 yaml_serde.workspace = true
 
 [dev-dependencies]
-sirius-asset-testkit.workspace = true
 tempfile.workspace = true

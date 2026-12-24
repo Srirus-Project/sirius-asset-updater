@@ -24,21 +24,13 @@ sirius-asset-logging.workspace = true
 sirius-asset-catalog.workspace = true
 sirius-asset-journal.workspace = true
 sirius-asset-client.workspace = true
-sirius-asset-jobs.workspace = true
 sirius-asset-storage.workspace = true
 sirius-asset-export.workspace = true
-sirius-asset-app.workspace = true
 sirius-asset-http.workspace = true
-tracing.workspace = true
-axum.workspace = true
-futures-util.workspace = true
-chrono.workspace = true
-reqwest.workspace = true
 serde.workspace = true
 sonic-rs.workspace = true
-sha2.workspace = true
-hex.workspace = true
-tokio = { workspace = true, features = ["full"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "signal", "sync"] }
+tracing.workspace = true
 yaml_serde.workspace = true
 
 [profile.release]
@@ -48,16 +40,12 @@ strip = true
 
 [dev-dependencies]
 sirius-asset-testkit.workspace = true
-bytes.workspace = true
+chrono.workspace = true
+hex.workspace = true
 regex.workspace = true
-reqwest.workspace = true
 rustls.workspace = true
+sha2.workspace = true
 tempfile.workspace = true
-tower.workspace = true
-uuid.workspace = true
-
-[target.'cfg(unix)'.dev-dependencies]
-libc.workspace = true
 
 [workspace]
 members = ["crates/*"]

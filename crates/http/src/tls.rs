@@ -22,7 +22,7 @@ fn handshake_timeout() -> u64 {
     10_000
 }
 impl TlsConfig {
-    pub fn validate(&self) -> Result<(), InvalidTls> {
+    pub(crate) fn validate(&self) -> Result<(), InvalidTls> {
         if self.certificate_file.as_os_str().is_empty()
             || self.private_key_file.as_os_str().is_empty()
             || !(100..=60_000).contains(&self.handshake_timeout_ms)
@@ -31,7 +31,7 @@ impl TlsConfig {
         }
         Ok(())
     }
-    pub fn load(&self) -> Result<LoadedTls, InvalidTls> {
+    pub(crate) fn load(&self) -> Result<LoadedTls, InvalidTls> {
         self.validate()?;
         let certificates = read_pem(&self.certificate_file, false)?;
         let private_key = read_pem(&self.private_key_file, true)?;
@@ -59,7 +59,7 @@ impl TlsConfig {
     }
 }
 #[derive(Clone)]
-pub struct LoadedTls {
+pub(crate) struct LoadedTls {
     config: RustlsConfig,
     handshake_timeout: Duration,
 }
@@ -70,7 +70,7 @@ impl LoadedTls {
 }
 /// The listener cannot use its TLS settings or files. The text names neither the setting nor the file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct InvalidTls;
+pub(crate) struct InvalidTls;
 impl fmt::Display for InvalidTls {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("invalid TLS certificate, private key or listener configuration")

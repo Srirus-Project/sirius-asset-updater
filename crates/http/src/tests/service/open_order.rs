@@ -43,29 +43,25 @@ impl Setup {
         };
         let (service, notice, game) = (variable("service"), variable("notice"), variable("game"));
         let path = |name: &str| root.path().join(name);
-        let write = |name: &str, value: sonic_rs::Value| {
-            std::fs::write(path(name), sonic_rs::to_vec(&value).unwrap()).unwrap();
-        };
+        let write = |name: &str, document: String| std::fs::write(path(name), document).unwrap();
         write(
             "download.yaml",
-            sonic_rs::json!({
-                "region":"jp", "game_api_root":"https://api.example", "internal_token_env":game,
-                "environment":"release", "client_version":"1.0.3", "output":"unused",
-                "cdn_roots":{"https://static.example":{"username_env":game,"credential_env":game}}
-            }),
+            documents::download("https://api.example", &game),
         );
         write(
             "export.yaml",
             sonic_rs::json!({
                 "input":"unused", "output":"unused", "retain_outputs":true,
                 "cri_key_env":game, "ffmpeg":"unused"
-            }),
+            })
+            .to_string(),
         );
         write(
             "storage.yaml",
             sonic_rs::json!({
                 "providers":[{"name":"local","backend":{"type":"local","directory":path("published")}}]
-            }),
+            })
+            .to_string(),
         );
         std::fs::write(path("blocked"), b"not a directory").unwrap();
         let document = sonic_rs::to_string(&sonic_rs::json!({
@@ -354,7 +350,7 @@ async fn documents_are_read_after_every_check_before_them() {
 /// Certificates are loaded before the service touches the disk; the port is taken last.
 #[tokio::test]
 async fn run_file_loads_certificates_first_and_binds_after_opening() {
-    use super::super::run_file;
+    use crate::run_file;
     let capture = Capture::start();
     let setup = Setup::new();
     let file = setup.path("service.yaml");

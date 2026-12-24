@@ -5,5 +5,6 @@ mod record;
 mod template;
 mod trust;
 
-pub use config::{Config, InvalidConfig};
-pub use middleware::{AccessLog, ClientIp, RequestId};
+pub use config::Config;
+pub(crate) use config::InvalidConfig;
+pub(crate) use middleware::AccessLog;

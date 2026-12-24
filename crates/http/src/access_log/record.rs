@@ -39,7 +39,7 @@ pub(super) fn or_dash(value: Option<impl ToString>) -> String {
     value.map_or_else(|| "-".into(), |value| value.to_string())
 }
 /// A valid `format`, together with its template if it has one.
-pub(super) enum Layout {
+pub(crate) enum Layout {
     Json,
     Text,
     Template(Template),

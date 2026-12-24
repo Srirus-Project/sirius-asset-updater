@@ -8,16 +8,16 @@ use sirius_asset_app::Refusal;
 use sirius_asset_jobs::{Job, JobError};
 use std::collections::BTreeMap;
 
-pub(super) fn json(status: StatusCode, value: &impl Serialize) -> Response {
+pub(crate) fn json(status: StatusCode, value: &impl Serialize) -> Response {
     match sonic_rs::to_string(value) {
         Ok(body) => (status, [(header::CONTENT_TYPE, "application/json")], body).into_response(),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
 }
-pub(super) fn error(status: StatusCode, message: &str) -> Response {
+pub(crate) fn error(status: StatusCode, message: &str) -> Response {
     json(status, &BTreeMap::from([("error", message)]))
 }
-pub(super) fn failure(e: JobError) -> Response {
+pub(crate) fn failure(e: JobError) -> Response {
     let status = match e {
         JobError::Invalid => StatusCode::BAD_REQUEST,
         JobError::Full => StatusCode::TOO_MANY_REQUESTS,
@@ -27,7 +27,7 @@ pub(super) fn failure(e: JobError) -> Response {
     };
     error(status, &e.to_string())
 }
-pub(super) fn refused(refusal: Refusal) -> Response {
+pub(crate) fn refused(refusal: Refusal) -> Response {
     match refusal {
         Refusal::Closed => StatusCode::SERVICE_UNAVAILABLE.into_response(),
         Refusal::CancelDisabled => error(
@@ -38,7 +38,7 @@ pub(super) fn refused(refusal: Refusal) -> Response {
     }
 }
 /// The job as it is after an accepted change, or why nothing changed.
-pub(super) fn changed(result: Result<Job, Refusal>) -> Response {
+pub(crate) fn changed(result: Result<Job, Refusal>) -> Response {
     match result {
         Ok(job) => json(StatusCode::ACCEPTED, &job),
         Err(refusal) => refused(refusal),

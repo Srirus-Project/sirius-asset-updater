@@ -1,3 +1,2 @@
-//! Library tests, one module per layer. Synthetic data comes from the testkit.
+//! Library tests, one module per layer.
 mod documents;
-mod service;

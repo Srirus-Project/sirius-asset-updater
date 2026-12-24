@@ -1,4 +1,5 @@
 //! The service document: its settings, their defaults, and which of them the engine gets.
+use crate::{access_log, TlsConfig};
 use serde::Deserialize;
 use sirius_asset_app::{completion, EngineConfig, Profile};
 use sirius_asset_core::Error;
@@ -15,9 +16,9 @@ pub struct ServiceConfig {
     pub logging: Option<sirius_asset_logging::Config>,
     pub listen: SocketAddr,
     #[serde(default)]
-    pub tls: Option<sirius_asset_http::TlsConfig>,
+    pub tls: Option<TlsConfig>,
     #[serde(default)]
-    pub access_log: Option<sirius_asset_http::access_log::Config>,
+    pub access_log: Option<access_log::Config>,
     pub token_env: String,
     #[serde(default)]
     pub user_agent_prefix: Option<String>,
@@ -60,7 +61,7 @@ fn timeout() -> u64 {
 }
 impl ServiceConfig {
     /// Checks what the engine does not get, without a file or a secret.
-    pub(super) fn validate(&self) -> Result<(), Error> {
+    pub(crate) fn validate(&self) -> Result<(), Error> {
         if let Some(log) = &self.logging {
             log.validate().map_err(|_| Error::Config)?;
         }
@@ -75,7 +76,7 @@ impl ServiceConfig {
         Ok(())
     }
     /// The bearer token clients must present.
-    pub(super) fn token(&self) -> Result<String, Error> {
+    pub(crate) fn token(&self) -> Result<String, Error> {
         let token = std::env::var(&self.token_env).map_err(|_| Error::Secret)?;
         if token.trim().is_empty() || token.contains(['\r', '\n']) {
             return Err(Error::Config);
@@ -84,7 +85,7 @@ impl ServiceConfig {
     }
     /// The settings that do not depend on how clients reach the service. Every setting is named,
     /// so a new one cannot miss the engine unnoticed.
-    pub(super) fn engine(&self) -> EngineConfig {
+    pub(crate) fn engine(&self) -> EngineConfig {
         let Self {
             logging: _,
             listen: _,

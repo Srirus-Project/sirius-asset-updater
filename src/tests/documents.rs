@@ -1,8 +1,9 @@
 //! Documents that belong to several layers at once.
-use crate::{region, service, storage};
+use crate::{region, storage};
 use sirius_asset_catalog::CdnAuthorization;
 use sirius_asset_client::Config;
 use sirius_asset_export::ExportConfig;
+use sirius_asset_http::ServiceConfig;
 
 /// Every shipped example document decodes with its own type (unknown fields rejected) and,
 /// where validation needs no files or secrets, passes it. The client crate checks the Global examples.
@@ -30,7 +31,7 @@ fn shipped_root_examples_parse_and_validate() {
     assert_eq!(publish.region, region::Region::Jp);
     publish.storage.validate().unwrap();
 
-    let service: service::ServiceConfig =
+    let service: ServiceConfig =
         yaml_serde::from_str(include_str!("../../sirius-service-config.example.yaml")).unwrap();
     let profile = &service.profiles["jp-full"];
     assert_eq!(profile.region, region::Region::Jp);

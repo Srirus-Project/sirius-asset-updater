@@ -11,10 +11,8 @@ publish.workspace = true
 [dependencies]
 sirius-asset-core.workspace = true
 cridecoder.workspace = true
-serde.workspace = true
 sonic-rs.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
 sirius-asset-testkit.workspace = true
-tempfile.workspace = true

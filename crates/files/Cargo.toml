@@ -16,5 +16,4 @@ tempfile.workspace = true
 tokio = { workspace = true, features = ["fs", "io-util"] }
 
 [dev-dependencies]
-sirius-asset-testkit.workspace = true
 tokio = { workspace = true, features = ["macros", "rt"] }

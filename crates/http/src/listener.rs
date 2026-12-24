@@ -4,7 +4,7 @@ use axum::Router;
 use std::{future::Future, io, net::SocketAddr};
 
 /// The caller validates/loads TLS before binding and before starting background work.
-pub async fn serve(
+pub(crate) async fn serve(
     listener: tokio::net::TcpListener,
     router: Router,
     tls: Option<LoadedTls>,

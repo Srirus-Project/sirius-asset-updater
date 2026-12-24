@@ -71,14 +71,4 @@ targets = [
 [files]
 max_lines = 500
 
-# What the code does not satisfy yet. The list only shrinks: an entry that is no longer needed fails the check,
-# and CI rejects entries and higher numbers that the target branch does not have.
 [exceptions]
-# The root package holds the code until it has moved into the crates.
-edges = [
-  "root -> app",
-  "root -> jobs",
-]
-owners = [
-  "root -> axum",
-]

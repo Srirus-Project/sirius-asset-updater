@@ -1,6 +1,5 @@
 //! Sirius snapshot consumption and bounded asset acquisition.
 pub mod config_source;
-pub mod service;
 pub mod storage;
 
 #[cfg(test)]

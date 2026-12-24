@@ -8,19 +8,19 @@ use axum::{
 use std::sync::Arc;
 
 /// What a client must present.
-pub(super) struct Access {
+pub(crate) struct Access {
     token: String,
     user_agent_prefix: Option<String>,
 }
 impl Access {
-    pub(super) fn new(token: String, user_agent_prefix: Option<String>) -> Self {
+    pub(crate) fn new(token: String, user_agent_prefix: Option<String>) -> Self {
         Self {
             token,
             user_agent_prefix,
         }
     }
 }
-pub(super) async fn authorize(
+pub(crate) async fn authorize(
     State(access): State<Arc<Access>>,
     request: axum::extract::Request,
     next: Next,

@@ -8,19 +8,13 @@ const PREVIEW: &str = r#"{"region":"jp","profile":"download","operation":"update
 const INVALID: &str = r#"{"error":"invalid job request or service limits"}"#;
 
 async fn send(service: &Service, method: &str, path: &str) -> (StatusCode, String) {
-    use tower::ServiceExt;
     let request = axum::http::Request::builder()
         .method(method)
         .uri(path)
         .header(header::AUTHORIZATION, "Bearer synthetic-service-token")
-        .body(axum::body::Body::empty())
+        .body(Body::empty())
         .unwrap();
-    let response = service.router().oneshot(request).await.unwrap();
-    let status = response.status();
-    let body = axum::body::to_bytes(response.into_body(), 65536)
-        .await
-        .unwrap();
-    (status, String::from_utf8(body.to_vec()).unwrap())
+    answer(service, request).await
 }
 
 #[tokio::test]

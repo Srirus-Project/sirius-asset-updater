@@ -1,11 +1,12 @@
 //! The `serve` command: one listener, the workers behind it and an orderly end of both.
-use super::{config::ServiceConfig, service::Service};
+use crate::{config::ServiceConfig, listener::serve, service::Service, tls::TlsConfig};
 use sirius_asset_config::{load, Document};
 use sirius_asset_core::{cancel::cancelled, identity::AppIdentity, log, Error};
-use sirius_asset_http::{serve, TlsConfig};
 use std::path::Path;
 use tokio::sync::watch;
 
+/// Serves the document at `path` until the process is told to stop. Running jobs are cancelled and awaited
+/// then. `identity` is what the jobs call the program towards the Game API and the CDN.
 pub async fn run_file(path: &Path, identity: AppIdentity) -> Result<(), Error> {
     let config: ServiceConfig = load(path, Document::Service)?;
     let listen = config.listen;

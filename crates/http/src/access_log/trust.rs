@@ -4,7 +4,7 @@ use axum::http::{HeaderMap, HeaderName};
 use ipnet::IpNet;
 use std::net::IpAddr;
 
-pub(super) struct Trust {
+pub(crate) struct Trust {
     proxies: Vec<IpNet>,
     header: HeaderName,
 }

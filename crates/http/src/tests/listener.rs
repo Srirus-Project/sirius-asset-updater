@@ -107,7 +107,7 @@ async fn https_listener_preserves_auth_http2_peer_address_and_graceful_shutdown(
     let access = crate::access_log::AccessLog::new(access_log_config(log_path.clone())).unwrap();
     let router = access.wrap(router);
     let (stop, signal) = tokio::sync::oneshot::channel();
-    let task = tokio::spawn(crate::serve(listener, router, Some(tls), async {
+    let task = tokio::spawn(crate::listener::serve(listener, router, Some(tls), async {
         let _ = signal.await;
     }));
     let certificate = reqwest::Certificate::from_pem(fixtures::LISTENER_CERT).unwrap();
@@ -209,7 +209,7 @@ async fn plain_listener_remains_available_without_tls_configuration() {
     let address = listener.local_addr().unwrap();
     let (stop, signal) = tokio::sync::oneshot::channel();
     let router = axum::Router::new().route("/health", axum::routing::get(|| async { "ok" }));
-    let task = tokio::spawn(crate::serve(listener, router, None, async {
+    let task = tokio::spawn(crate::listener::serve(listener, router, None, async {
         let _ = signal.await;
     }));
     let client = reqwest::Client::builder()

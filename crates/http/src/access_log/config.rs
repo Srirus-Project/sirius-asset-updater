@@ -32,7 +32,7 @@ impl Default for Config {
 }
 /// The access log cannot be used as it is configured. The text names neither the setting nor the file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct InvalidConfig;
+pub(crate) struct InvalidConfig;
 impl fmt::Display for InvalidConfig {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("invalid access log configuration")
@@ -45,16 +45,16 @@ impl From<InvalidOutput> for InvalidConfig {
     }
 }
 impl Config {
-    pub fn validate(&self) -> Result<(), InvalidConfig> {
-        self.trust()?;
-        self.layout()?;
+    /// Checks every setting without opening the output.
+    pub(crate) fn validate(&self) -> Result<(Trust, Layout), InvalidConfig> {
+        let parts = (self.trust()?, self.layout()?);
         self.output.validate(self.queue_capacity)?;
-        Ok(())
+        Ok(parts)
     }
-    pub(super) fn trust(&self) -> Result<Trust, InvalidConfig> {
+    fn trust(&self) -> Result<Trust, InvalidConfig> {
         Trust::new(&self.trusted_proxies, &self.proxy_header)
     }
-    pub(super) fn layout(&self) -> Result<Layout, InvalidConfig> {
+    fn layout(&self) -> Result<Layout, InvalidConfig> {
         match (&self.format, &self.template) {
             (Format::Template, Some(template)) => Template::parse(template).map(Layout::Template),
             (Format::Template, None) | (_, Some(_)) => Err(InvalidConfig),
