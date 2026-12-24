@@ -5,8 +5,8 @@ use super::{
 };
 use futures_util::{FutureExt, Stream, StreamExt};
 use opendal::Operator;
-use sha2::{Digest, Sha256};
 use sirius_asset_core::{cancel::cancelled, Error};
+use sirius_asset_files::digest::{self, Meter};
 use sirius_asset_journal::verify::Object;
 use sirius_asset_layout::content_type;
 use std::{
@@ -43,7 +43,7 @@ impl Publisher<'_> {
         bytes: Vec<u8>,
         stop: &mut watch::Receiver<bool>,
     ) -> Result<(), Error> {
-        let expected = hex::encode(Sha256::digest(&bytes));
+        let expected = digest::sha256(&bytes);
         for attempt in 0..self.config.attempts {
             let task = async {
                 let _permit = self.acquire_upload().await?;
@@ -244,24 +244,22 @@ impl Publisher<'_> {
         let operation = async {
             let mut file = tokio::fs::File::open(source).await.map_err(|_| Error::Io)?;
             let mut buffer = vec![0; 64 * 1024];
-            let mut hasher = Sha256::new();
-            let mut size = 0_u64;
+            let mut meter = Meter::new(object.bytes);
             loop {
                 let n = file.read(&mut buffer).await.map_err(|_| Error::Io)?;
                 if n == 0 {
                     break;
                 }
-                size = size.checked_add(n as u64).ok_or(Error::Verification)?;
-                if size > object.bytes {
-                    return Err(Error::Verification);
-                }
-                hasher.update(&buffer[..n]);
+                meter
+                    .update(&buffer[..n])
+                    .map_err(|_| Error::Verification)?;
                 writer
                     .write(buffer[..n].to_vec())
                     .await
                     .map_err(storage_error)?;
             }
-            if size != object.bytes || hex::encode(hasher.finalize()) != object.sha256 {
+            let sent = meter.finish();
+            if sent.bytes != object.bytes || sent.sha256 != object.sha256 {
                 return Err(Error::Verification);
             }
             writer.close().await.map_err(storage_error)?;

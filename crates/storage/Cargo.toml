@@ -17,7 +17,6 @@ base64.workspace = true
 bytes.workspace = true
 chrono.workspace = true
 futures-util.workspace = true
-hex.workspace = true
 http.workspace = true
 opendal.workspace = true
 opendal-http-transport-reqwest.workspace = true
@@ -25,7 +24,6 @@ reqsign-aws-v4.workspace = true
 reqsign-core.workspace = true
 reqwest.workspace = true
 serde.workspace = true
-sha2.workspace = true
 sonic-rs.workspace = true
 tokio = { workspace = true, features = ["fs", "io-util", "macros", "rt", "signal", "sync", "time"] }
 uuid.workspace = true

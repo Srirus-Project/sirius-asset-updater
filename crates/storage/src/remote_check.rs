@@ -2,8 +2,8 @@
 use super::backend::storage_error;
 use futures_util::StreamExt;
 use opendal::Operator;
-use sha2::{Digest, Sha256};
 use sirius_asset_core::Error;
+use sirius_asset_files::digest::Meter;
 
 pub(super) async fn check_remote(
     op: &Operator,
@@ -24,8 +24,7 @@ pub(super) async fn check_remote(
         .into_bytes_stream(0..bytes)
         .await
         .map_err(storage_error)?;
-    let mut hasher = Sha256::new();
-    let mut size = 0_u64;
+    let mut meter = Meter::new(bytes);
     while let Some(part) = stream.next().await {
         let part = part.map_err(|error| {
             if error
@@ -38,15 +37,10 @@ pub(super) async fn check_remote(
                 Error::Storage
             }
         })?;
-        size = size
-            .checked_add(part.len() as u64)
-            .ok_or(Error::Verification)?;
-        if size > bytes {
-            return Err(Error::Verification);
-        }
-        hasher.update(&part);
+        meter.update(&part).map_err(|_| Error::Verification)?;
     }
-    if size != bytes || hex::encode(hasher.finalize()) != hash {
+    let stored = meter.finish();
+    if stored.bytes != bytes || stored.sha256 != hash {
         return Err(Error::Verification);
     }
     Ok(())

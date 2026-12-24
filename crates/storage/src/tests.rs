@@ -1,6 +1,6 @@
 use super::{runtime::Publisher, *};
-use sha2::{Digest, Sha256};
 use sirius_asset_core::{region::Region, Error};
+use sirius_asset_files::digest::sha256;
 use sirius_asset_testkit::s3::Fault;
 use std::{
     path::{Path, PathBuf},
@@ -70,7 +70,7 @@ fn large_source() -> tempfile::TempDir {
     let mut report: sirius_asset_journal::report::ResourceReport =
         sonic_rs::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     report.outputs[0].bytes = data.len() as u64;
-    report.outputs[0].sha256 = hex::encode(Sha256::digest(&data));
+    report.outputs[0].sha256 = sha256(&data);
     let mut bytes = sonic_rs::to_vec(&report).unwrap();
     bytes.push(b'\n');
     std::fs::write(path, bytes).unwrap();

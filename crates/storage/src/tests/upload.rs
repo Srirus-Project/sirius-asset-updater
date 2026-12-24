@@ -1,5 +1,9 @@
 use super::*;
-use crate::{remote_check::check_remote, upload::WRITE_CHUNK};
+use crate::{
+    destination::Destination, progress::Reporter, remote_check::check_remote, upload::WRITE_CHUNK,
+};
+use futures_util::stream;
+use sirius_asset_journal::verify::Object;
 
 #[tokio::test]
 async fn s3_signed_upload_retry_readback_and_failure_preserves_source() {
@@ -97,9 +101,7 @@ async fn storage_timeouts_are_bounded_and_zero_byte_objects_roundtrip() {
         .operator(source.path(), false)
         .unwrap();
     op.write("empty", Vec::<u8>::new()).await.unwrap();
-    check_remote(&op, "empty", 0, &hex::encode(Sha256::digest([])))
-        .await
-        .unwrap();
+    check_remote(&op, "empty", 0, &sha256(&[])).await.unwrap();
 }
 
 #[tokio::test]
@@ -208,4 +210,65 @@ async fn large_in_memory_objects_are_streamed_as_multipart_and_verified() {
         .await
         .unwrap();
     assert_eq!(server.s3.part_writes(), multipart);
+}
+
+#[tokio::test]
+async fn files_that_differ_from_the_inventory_are_not_stored() {
+    let server = server().await;
+    let source = fixture();
+    let (path, content) = ("00000/payload.bin", b"synthetic export");
+    let id = "publication";
+    let provider = &server.config.providers[0];
+    let destination = Destination::open(provider, source.path(), Region::Jp, id).unwrap();
+    let (_tx, stop) = watch::channel(false);
+    let upload = async |bytes: u64, sha256: String| {
+        let object = Object {
+            path: path.into(),
+            bytes,
+            sha256,
+        };
+        let objects = stream::iter([Ok((path.to_owned(), object))]);
+        let mut progress = Reporter::new(1, None);
+        publisher(&server.config)
+            .upload_all(&destination, source.path(), objects, &stop, &mut progress)
+            .await
+    };
+    let bytes = content.len() as u64;
+    for (bytes, digest) in [
+        (bytes, sha256(b"other content")),
+        (bytes - 1, sha256(&content[1..])),
+        (bytes + 1, sha256(content)),
+    ] {
+        let result = upload(bytes, digest).await;
+        assert!(matches!(result, Err(Error::Verification)), "{bytes}");
+    }
+    assert!(server.s3.names().is_empty());
+    let stored = upload(bytes, sha256(content)).await;
+    assert_eq!(stored.unwrap(), (1, bytes));
+}
+
+#[tokio::test]
+async fn stored_objects_must_have_the_size_and_digest_that_was_sent() {
+    let server = server().await;
+    let root = tempfile::tempdir().unwrap();
+    let backend = &server.config.providers[0].backend;
+    let op = backend.operator(root.path(), false).unwrap();
+    server.s3.put("/synthetic-bucket/key", "content");
+    let check = |key, bytes, digest: String| {
+        let op = &op;
+        async move { check_remote(op, key, bytes, &digest).await }
+    };
+    check("key", 7, sha256(b"content")).await.unwrap();
+    for (bytes, digest) in [
+        (6, sha256(b"conten")),
+        (8, sha256(b"content")),
+        (7, sha256(b"Content")),
+        // The digest is compared as it is written, in lowercase.
+        (7, sha256(b"content").to_uppercase()),
+    ] {
+        let result = check("key", bytes, digest).await;
+        assert!(matches!(result, Err(Error::Verification)), "{bytes}");
+    }
+    let absent = check("absent", 7, sha256(b"content")).await;
+    assert!(matches!(absent, Err(Error::Storage)));
 }

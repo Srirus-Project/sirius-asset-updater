@@ -28,7 +28,7 @@ pub(super) fn stable_fixture(files: &[FixtureFile]) -> tempfile::TempDir {
         for (d, name, data, kind, object) in files.iter().filter(|f| f.0 == dir) {
             std::fs::write(root.path().join(d).join(name), data).unwrap();
             let mut output = sonic_rs::json!({"path": name, "kind": kind, "bytes": data.len(),
-                "sha256": hex::encode(Sha256::digest(data))});
+                "sha256": sha256(data)});
             if let Some((class_id, object_name, container)) = object {
                 objects += 1;
                 output["object"] = sonic_rs::json!({"source_file": "b.bundle::CAB", "path_id": objects,
