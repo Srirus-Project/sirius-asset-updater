@@ -26,7 +26,7 @@ fn files(containers: &[(&str, i64)], rules: &str) -> BTreeSet<String> {
     export.config.ffmpeg = counting_ffmpeg(root.path(), "echo 1");
     export.config.selection.unity_class_ids = vec![28, 187, 213];
     let rules: Vec<_> = yaml_serde::from_str(rules).unwrap();
-    export.image_rules = ImageRules::new(&rules).unwrap();
+    export.rules.images = ImageRules::new(&rules).unwrap();
     let out = root.path().join("out");
     fs::create_dir(&out).unwrap();
     let report = export

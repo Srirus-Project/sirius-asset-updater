@@ -6,7 +6,7 @@ use crate::{
     plan::Dependencies,
     Exporter,
 };
-use sirius_asset_catalog::AssetReceipt;
+use sirius_asset_catalog::{directory, AssetReceipt};
 use sirius_asset_core::{log, provider::Provider, Error};
 use sirius_asset_journal::report::ResourceReport;
 use std::{
@@ -120,8 +120,8 @@ impl Exporter {
             dependencies.filter(|_| self.budget.is_some() || self.runtime.budget.is_some())
         {
             for dependency in dependencies {
-                let metadata =
-                    fs::symlink_metadata(input.join("assets").join(dependency)).map_err(err)?;
+                let metadata = fs::symlink_metadata(input.join(directory::ASSETS).join(dependency))
+                    .map_err(err)?;
                 if !metadata.is_file() || metadata.file_type().is_symlink() {
                     return Err(Error::Verification);
                 }
@@ -143,7 +143,7 @@ impl Exporter {
             .prefix(".export-")
             .tempdir_in(root)
             .map_err(err)?;
-        let path = input.join("assets").join(&asset.relative_path);
+        let path = input.join(directory::ASSETS).join(&asset.relative_path);
         let mut report = ResourceReport {
             source: asset.relative_path.clone(),
             output_directory: format!("{i:05}"),
@@ -152,7 +152,7 @@ impl Exporter {
         };
         let result = (|| -> Result<(), Error> {
             if let Some(raw) = &self.config.raw_bundles {
-                if self.raw.contains(&asset.relative_path) {
+                if self.rules.raw.contains(&asset.relative_path) {
                     self.copy_raw_bundle(&path, work.path(), asset, raw, &mut report)?;
                 }
             }
@@ -166,7 +166,7 @@ impl Exporter {
                     key,
                     &mut report,
                     dependencies,
-                    &input.join("assets"),
+                    &input.join(directory::ASSETS),
                 ),
                 Provider::Cri => self.cri(&path, work.path(), key, &mut report),
             }

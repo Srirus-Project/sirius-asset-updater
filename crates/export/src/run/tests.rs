@@ -235,13 +235,20 @@ fn export_cached(
     config.retain_outputs = true;
     config.cache_directory = Some(root.join("cache"));
     options(&mut config);
-    let receipt = sonic_rs::from_slice(&fs::read(input.join("receipt.json")).unwrap()).unwrap();
+    let read = |name| fs::read(input.join(name)).unwrap();
     fs::create_dir(output).unwrap();
-    let compiled = config.checked().unwrap();
-    let exporter = Exporter::new(config, ExportRuntime::default());
-    exporter
-        .execute(input, output.into(), receipt, 0, compiled)
-        .unwrap()
+    let run = Run {
+        compiled: config.checked().unwrap(),
+        config,
+        runtime: ExportRuntime::default(),
+        key: 0,
+        receipt: sonic_rs::from_slice(&read("receipt.json")).unwrap(),
+        catalog: Catalog::parse(&read("catalog_main.bin")).unwrap(),
+        input,
+        watcher: None,
+        cancel: Arc::default(),
+    };
+    run.export(output.into()).unwrap()
 }
 
 #[tokio::test]

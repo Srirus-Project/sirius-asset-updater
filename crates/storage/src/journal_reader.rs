@@ -1,6 +1,6 @@
 //! Reads what the layout planner needs from an export directory: the journal and the cue files.
 use sirius_asset_core::Error;
-use sirius_asset_journal::report::ResourceReport;
+use sirius_asset_journal::{directory, report::ResourceReport};
 use sirius_asset_layout::{plan_resources, Options, Plan};
 use sonic_rs::{JsonContainerTrait, JsonValueTrait};
 use std::{io::BufRead, path::Path};
@@ -15,7 +15,7 @@ pub(super) fn plan(export: &Path, options: &Options) -> Result<Plan, Error> {
 }
 
 fn records(export: &Path) -> Result<Vec<ResourceReport>, Error> {
-    let journal = std::fs::File::open(export.join("resources.jsonl")).map_err(|_| Error::Io)?;
+    let journal = std::fs::File::open(export.join(directory::RESOURCES)).map_err(|_| Error::Io)?;
     let mut resources = Vec::new();
     for line in std::io::BufReader::new(journal).lines() {
         let line = line.map_err(|_| Error::Io)?;

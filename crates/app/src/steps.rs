@@ -1,6 +1,7 @@
 //! The pipeline of one job: download, verify, export, verify the export, publish.
 mod download;
 mod export;
+mod follow;
 mod publish;
 mod verify;
 
@@ -117,7 +118,7 @@ impl Run<'_> {
             failed: summary.failed,
         });
         if !summary.retained {
-            return Ok(export::progress(&summary));
+            return Ok(export::progress(&(&summary).into()));
         }
         let report = self
             .verify_export(&output, summary.output_files, max_failed)

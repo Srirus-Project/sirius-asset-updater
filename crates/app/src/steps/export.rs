@@ -1,13 +1,11 @@
 //! Runs the exporter with the limits of the service and judges its summary.
-use super::Run;
+use super::{follow::Early, Run};
 use sirius_asset_core::{log, Error};
 use sirius_asset_export::{ExportConfig, ExportRuntime};
 use sirius_asset_jobs::Progress;
 use sirius_asset_journal::summary::ExportSummary;
-use std::{
-    path::{Path, PathBuf},
-    time::Duration,
-};
+use std::path::{Path, PathBuf};
+use tokio::sync::watch;
 
 impl Run<'_> {
     /// Accepts a complete export, or one with up to `max_failed` failed resources.
@@ -26,25 +24,10 @@ impl Run<'_> {
         };
         config.input = input;
         config.output = output.to_path_buf();
-        let task = config.run(runtime, self.stop.clone());
-        tokio::pin!(task);
-        let summary = loop {
-            tokio::select! {
-                result = &mut task => break result?,
-                _ = tokio::time::sleep(Duration::from_secs(1)) => {
-                    if let Ok(bytes) = tokio::fs::read(output.join("summary.json")).await {
-                        if let Ok(summary) = sonic_rs::from_slice::<ExportSummary>(&bytes) {
-                            if self.progress.record(progress(&summary)).await.is_err() {
-                                // Signal cancellation and await the exporter; dropping it would detach blocking workers.
-                                let _ = self.cancel.send(true);
-                                let _ = task.await;
-                                return Err(Error::Io);
-                            }
-                        }
-                    }
-                }
-            }
-        };
+        let (progress_tx, progress_rx) = watch::channel(sirius_asset_export::Progress::default());
+        let task = config.run_with_progress(runtime, self.stop.clone(), progress_tx);
+        let record = || self.progress.record(progress(&progress_rx.borrow()));
+        let summary = self.follow(task, Early::Await, record).await?;
         let partial = summary.failed > 0
             && summary.failed <= max_failed
             && summary.succeeded > 0
@@ -64,12 +47,12 @@ impl Run<'_> {
         Ok(summary)
     }
 }
-pub(super) fn progress(summary: &ExportSummary) -> Progress {
+pub(super) fn progress(export: &sirius_asset_export::Progress) -> Progress {
     Progress {
         phase: "export".into(),
-        completed: summary.succeeded as u64,
-        failed: summary.failed as u64,
-        total: Some(summary.input_files as u64),
-        bytes: summary.output_bytes,
+        completed: export.completed,
+        failed: export.failed,
+        total: export.total,
+        bytes: export.bytes,
     }
 }

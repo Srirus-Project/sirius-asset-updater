@@ -1,6 +1,6 @@
 //! Configurations and programs shared by the export tests.
-use crate::{ExportConfig, ExportRuntime, Exporter};
-use std::path::Path;
+use crate::{runtime::Rules, ExportConfig, ExportRuntime, Exporter};
+use std::{path::Path, sync::Arc};
 
 pub(crate) fn config(root: &Path) -> ExportConfig {
     ExportConfig {
@@ -38,7 +38,14 @@ pub(crate) fn config(root: &Path) -> ExportConfig {
 }
 /// An export that runs on its own.
 pub(crate) fn exporter(root: &Path) -> Exporter {
-    Exporter::new(config(root), ExportRuntime::default())
+    alone(config(root))
+}
+pub(crate) fn alone(config: ExportConfig) -> Exporter {
+    within(config, ExportRuntime::default())
+}
+/// An export in a process with these limits.
+pub(crate) fn within(config: ExportConfig, runtime: ExportRuntime) -> Exporter {
+    Exporter::new(config, runtime, Rules::default(), Arc::default())
 }
 /// Every gate of the export admits one, and so do the gates of a service around it.
 pub(crate) fn single_permit_exporter(root: &Path) -> Exporter {
@@ -51,7 +58,7 @@ pub(crate) fn single_permit_exporter(root: &Path) -> Exporter {
         cpu_gate: Some((Default::default(), 1)),
         budget: None,
     };
-    let mut export = Exporter::new(config, runtime);
+    let mut export = within(config, runtime);
     export.detected_cpus = 1;
     export
 }

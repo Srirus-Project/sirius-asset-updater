@@ -19,14 +19,18 @@ pub struct ExportRuntime {
     pub budget: Option<Arc<Budget>>,
 }
 
+/// What a run finds out from its configuration and the resources that it exports.
+#[derive(Default)]
+pub(crate) struct Rules {
+    pub(crate) raw: RawBundles,
+    pub(crate) images: ImageRules,
+}
+
 /// Executes one configuration once. Its methods are next to the work they do.
 pub(crate) struct Exporter {
     pub(crate) config: ExportConfig,
     pub(crate) runtime: ExportRuntime,
-    /// None until the resources of the run are known.
-    pub(crate) raw: RawBundles,
-    /// None until a run starts, as well.
-    pub(crate) image_rules: ImageRules,
+    pub(crate) rules: Rules,
     pub(crate) detected_cpus: usize,
     /// Bytes of source files in work, if the configuration limits them.
     pub(crate) budget: Option<Budget>,
@@ -38,16 +42,20 @@ pub(crate) struct Exporter {
     media_gate: Gate,
 }
 impl Exporter {
-    pub(crate) fn new(config: ExportConfig, runtime: ExportRuntime) -> Self {
+    pub(crate) fn new(
+        config: ExportConfig,
+        runtime: ExportRuntime,
+        rules: Rules,
+        cancel: Arc<AtomicBool>,
+    ) -> Self {
         let limit = config.max_in_flight_bundle_bytes;
         Self {
             runtime,
-            raw: RawBundles::default(),
-            image_rules: ImageRules::default(),
+            rules,
             detected_cpus: available_cpus(),
             budget: (limit > 0).then(|| Budget::new(limit)),
             counters: Counters::default(),
-            cancel: Arc::default(),
+            cancel,
             cpu_gate: Gate::default(),
             stage_gates: Gates::default(),
             media_gate: Gate::default(),

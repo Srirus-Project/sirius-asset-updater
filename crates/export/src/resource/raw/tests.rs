@@ -52,7 +52,7 @@ async fn raw_bundles_publish_verified_source_bytes_alone_or_with_decoded_images(
             ))
             .unwrap(),
         );
-        export.raw = choose(&export, &asset);
+        export.rules.raw = choose(&export, &asset);
         let out = root.path().join("exports");
         fs::create_dir(&out).unwrap();
         let report = export
@@ -136,7 +136,7 @@ fn raw_bundles_fail_without_partial_publication_on_corruption_limits_and_cancell
         } else {
             asset.stored_sha256 = sha256(&source)
         }
-        export.raw = choose(&export, &asset);
+        export.rules.raw = choose(&export, &asset);
         if failure == "limit" {
             export.config.max_resource_output_bytes = source.len() as u64 - 1
         }

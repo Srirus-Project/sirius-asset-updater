@@ -4,8 +4,8 @@ use super::{
 };
 use crate::{
     plan::{Dependencies, RawBundles},
-    tests::config,
-    ExportConfig, ExportRuntime, Exporter,
+    tests::{alone, config},
+    ExportConfig,
 };
 use sirius_asset_catalog::{AssetReceipt, MissingAsset, Snapshot};
 use sirius_asset_core::{provider::Provider, region::Region};
@@ -281,7 +281,7 @@ fn incremental_export_reuses_verified_audio_repairs_corruption_and_keeps_old_out
     config.cache_directory = Some(root.join("cache"));
     config.retain_outputs = true;
     config.ffmpeg = std::env::current_exe().unwrap();
-    let export = Exporter::new(config, ExportRuntime::default());
+    let export = alone(config);
     let cfg = &export.config;
     fs::create_dir_all(cfg.input.join("assets")).unwrap();
     fs::create_dir(&cfg.output).unwrap();

@@ -1,6 +1,9 @@
 use super::*;
 use crate::{
-    config::max_output, recorder::write_json, tests::exporter, ExportConfig, ExportRuntime,
+    config::max_output,
+    recorder::write_json,
+    tests::{alone, exporter},
+    ExportConfig,
 };
 use sirius_asset_admission::stages::Stage;
 use sirius_asset_catalog::AssetReceipt;
@@ -260,7 +263,7 @@ fn real_ffmpeg_decodes_short_final_adx_packet_without_losing_samples() {
     ))
     .unwrap();
     let path = root.path().join("audio.wav");
-    let export = Exporter::new(config, ExportRuntime::default());
+    let export = alone(config);
     export.adx(&synthetic_adx(), &path).unwrap();
     export.media().check_file(&path).unwrap();
 }

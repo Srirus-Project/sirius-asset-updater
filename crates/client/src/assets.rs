@@ -11,7 +11,7 @@ use crate::{
 };
 use missing::Refused;
 use sirius_asset_catalog::{
-    Asset, AssetReceipt, Catalog, CatalogTarget, Plan, SnapshotResponse, UpdateReceipt,
+    directory, Asset, AssetReceipt, Catalog, CatalogTarget, Plan, SnapshotResponse, UpdateReceipt,
 };
 use sirius_asset_core::{log, provider::Provider, secret, Error};
 use sirius_asset_files::{
@@ -95,7 +95,7 @@ impl Run<'_> {
         format!("{}/{relative_path}", self.remote_dir)
     }
     fn path(&self, relative_path: &str) -> PathBuf {
-        self.stage.join("assets").join(relative_path)
+        self.stage.join(directory::ASSETS).join(relative_path)
     }
     /// The resource from its cache entry. An entry that is not what the resource must be, or that the
     /// key does not decrypt, counts as none, and the download replaces it: a name in the cache does not
@@ -200,7 +200,7 @@ impl CatalogClient {
         config: &AssetConfig,
         mut cache: Option<&mut Cache>,
     ) -> Result<UpdateReceipt, Error> {
-        let catalog_bytes = tokio::fs::read(stage.join("catalog_main.bin"))
+        let catalog_bytes = tokio::fs::read(stage.join(directory::CATALOG))
             .await
             .map_err(|_| Error::Io)?;
         let catalog = Catalog::parse(&catalog_bytes)?;
@@ -246,7 +246,7 @@ impl CatalogClient {
         let receipt = self.download_plan(snapshot, &run, &plan).await?;
         // Preserve the provider/dependency graph, not just a list of bundle names.
         let graph = sonic_rs::to_vec(&catalog).map_err(|_| Error::Catalog)?;
-        staged::write(&stage.join("locations.json"), &graph).await?;
+        staged::write(&stage.join(directory::LOCATIONS), &graph).await?;
         tracing::info!(
             target: log::UPDATE,
             stage = "version_recheck",

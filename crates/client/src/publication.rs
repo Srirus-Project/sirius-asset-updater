@@ -1,6 +1,6 @@
 //! The download directory. It is filled under a private name and becomes visible, complete with its
 //! receipt, through one rename.
-use sirius_asset_catalog::Receipt;
+use sirius_asset_catalog::{directory, Receipt};
 use sirius_asset_core::Error;
 use sirius_asset_files::staged;
 use std::path::{Path, PathBuf};
@@ -36,7 +36,7 @@ impl Publication {
     }
     pub(crate) async fn write_receipt(&self, receipt: &Receipt) -> Result<(), Error> {
         let bytes = sonic_rs::to_vec_pretty(receipt).map_err(|_| Error::Io)?;
-        staged::write(&self.path().join("receipt.json"), &bytes).await
+        staged::write(&self.path().join(directory::RECEIPT), &bytes).await
     }
     pub(crate) async fn publish(self, target: PathBuf) -> Result<PathBuf, Error> {
         tokio::fs::rename(self.staging.path(), &target)

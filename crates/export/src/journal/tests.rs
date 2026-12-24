@@ -35,7 +35,16 @@ fn both_files_tell_about_every_finished_resource_and_only_the_last_step_complete
         input_files: 3,
         ..ExportSummary::default()
     };
-    let mut journal = Journal::create(root.path(), expected, ImageRules::default()).unwrap();
+    let (watcher, watched) = tokio::sync::watch::channel(Progress::default());
+    let progress = |completed, failed, bytes| Progress {
+        completed,
+        failed,
+        total: Some(3),
+        bytes,
+    };
+    let rules = ImageRules::default();
+    let mut journal = Journal::create(root.path(), expected, rules, Some(watcher)).unwrap();
+    assert_eq!(*watched.borrow(), progress(0, 0, 0));
     assert!(root.path().join("resources.jsonl").is_file());
     assert!(!root.path().join("summary.json").exists());
 
@@ -46,6 +55,7 @@ fn both_files_tell_about_every_finished_resource_and_only_the_last_step_complete
     assert_eq!((summary.succeeded, summary.failed), (1, 0));
     assert_eq!((summary.output_files, summary.output_bytes), (2, 12));
     assert_eq!(summary.payloads["raw_object"], 2);
+    assert_eq!(*watched.borrow(), progress(1, 0, 12));
 
     media.retries.store(4, Ordering::Relaxed);
     let hit = ResourceReport {
@@ -69,6 +79,7 @@ fn both_files_tell_about_every_finished_resource_and_only_the_last_step_complete
     assert_eq!(sources, ["second", "third", "first"]);
     assert_eq!((summary.succeeded, summary.failed), (2, 1));
     assert_eq!((summary.output_files, summary.output_bytes), (4, 15));
+    assert_eq!(*watched.borrow(), progress(2, 1, 15));
     assert_eq!(
         (
             summary.unity_objects,
@@ -88,7 +99,8 @@ fn a_run_is_complete_with_all_resources_and_at_least_one_output() {
             input_files: 2,
             ..ExportSummary::default()
         };
-        let mut journal = Journal::create(root.path(), expected, ImageRules::default()).unwrap();
+        let mut journal =
+            Journal::create(root.path(), expected, ImageRules::default(), None).unwrap();
         for size in sizes {
             journal
                 .add(&report("resource", size), &Counters::default())

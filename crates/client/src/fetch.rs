@@ -6,7 +6,9 @@ use crate::{
     CatalogClient,
 };
 use chrono::Utc;
-use sirius_asset_catalog::{Catalog, CatalogTarget, Receipt, SnapshotResponse, VersionPolicy};
+use sirius_asset_catalog::{
+    directory, Catalog, CatalogTarget, Receipt, SnapshotResponse, VersionPolicy,
+};
 use sirius_asset_core::{log, Error};
 use std::path::{Path, PathBuf};
 
@@ -55,7 +57,7 @@ impl CatalogClient {
         let catalog_hash = self.pin_catalog(&snapshot, &target, &credentials).await?;
         self.log_stage("catalog_download");
         let publication = Publication::stage(&self.config.output).await?;
-        let catalog_path = publication.path().join("catalog_main.bin");
+        let catalog_path = publication.path().join(directory::CATALOG);
         let catalog = self
             .download_catalog(&target.catalog_url, &credentials, &catalog_path)
             .await?;

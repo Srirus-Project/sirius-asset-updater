@@ -1,6 +1,6 @@
 use super::*;
 use crate::{
-    tests::{config, exporter},
+    tests::{alone, config, exporter, within},
     ExportRuntime,
 };
 use sirius_asset_admission::{budget::Budget, stages::Stage};
@@ -32,7 +32,7 @@ fn resource_byte_budget_cancels_before_decode_and_releases_for_recovery() {
         budget: Some(budget.clone()),
         ..ExportRuntime::default()
     };
-    let export = Exporter::new(config, runtime);
+    let export = within(config, runtime);
     let hold = budget.acquire(1, &export.cancel).unwrap();
     std::thread::scope(|scope| {
         let worker =
@@ -83,7 +83,7 @@ fn resources_are_recorded_in_the_order_in_which_they_finish_and_run_side_by_side
     config.concurrency = 2;
     config.stage_limits.acb = Some(1);
     config.stage_limits.wait_timeout_seconds = 30;
-    let export = Exporter::new(config, ExportRuntime::default());
+    let export = alone(config);
     let mut held = export.admission().stage(Stage::Acb).unwrap();
     assert!(held.is_some());
     let work = Work {

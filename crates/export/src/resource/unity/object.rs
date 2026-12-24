@@ -131,7 +131,7 @@ impl Exporter {
     }
     /// The formats for the pictures of this object.
     fn image_formats(&self, object: Object<'_>) -> &ImageFormats {
-        let ruled = self.image_rules.formats(object.container());
+        let ruled = self.rules.images.formats(object.container());
         ruled.unwrap_or(&self.config.image)
     }
     /// The default representation of every other class, and the audio inside a MonoBehaviour.

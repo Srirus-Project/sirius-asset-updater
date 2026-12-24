@@ -1,10 +1,10 @@
 //! Publishes a verified export to every configured provider.
-use super::Run;
+use super::{follow::Early, Run};
 use sirius_asset_catalog::verify::Verification;
 use sirius_asset_core::Error;
 use sirius_asset_jobs::Progress;
 use sirius_asset_storage::{Config, Publication, PublishRuntime, ReleaseInfo, UploadProgress};
-use std::{path::Path, time::Duration};
+use std::path::Path;
 use tokio::sync::watch;
 
 impl Run<'_> {
@@ -31,29 +31,24 @@ impl Run<'_> {
             self.stop.clone(),
             Some(progress_tx),
         );
-        tokio::pin!(task);
-        let publication = loop {
-            tokio::select! {
-                result = &mut task => break result?,
-                _ = tokio::time::sleep(Duration::from_secs(1)) => {
-                    let current = progress_rx.borrow().clone();
-                    if !current.phase.is_empty() {
-                        let progress = Progress {
-                            phase: current.phase,
-                            completed: current.completed,
-                            failed: 0,
-                            total: Some(current.total),
-                            bytes: current.bytes,
-                        };
-                        if self.progress.record(progress).await.is_err() {
-                            let _ = self.cancel.send(true);
-                            let _ = task.await;
-                            return Err(Error::Io);
-                        }
-                    }
+        let record = || {
+            let current = progress_rx.borrow().clone();
+            async move {
+                // Nothing is uploaded yet.
+                if current.phase.is_empty() {
+                    return Ok(());
                 }
+                let progress = Progress {
+                    phase: current.phase,
+                    completed: current.completed,
+                    failed: 0,
+                    total: Some(current.total),
+                    bytes: current.bytes,
+                };
+                self.progress.record(progress).await
             }
         };
+        let publication = self.follow(task, Early::Await, record).await?;
         self.write_report("publication.json", &publication).await?;
         Ok(publication)
     }

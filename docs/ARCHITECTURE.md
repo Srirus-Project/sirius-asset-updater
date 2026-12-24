@@ -165,9 +165,10 @@ so changing it changes behavior.
 
 | State | Written by | Format |
 | --- | --- | --- |
-| `receipt.json`, `locations.json`, `catalog_main.bin` | `client` | types of `catalog` |
+| `receipt.json`, `locations.json`, `catalog_main.bin`, `assets/` | `client` | types of `catalog`, names in its module `directory` |
 | Download cache | `client` | identity in `crates/client/src/cache/identity.rs` |
-| `resources.jsonl`, `summary.json` | `export` | types of `journal` |
+| `resources.jsonl`, `summary.json` | `export` | types of `journal`, names in its module `directory` |
+| `verification.json` | `app`, from the verification in `catalog` | types of `catalog` |
 | `export-verification.json` | `app`, from the verification in `journal` | types of `journal` |
 | Decoded-output cache | `export` | identity in `crates/export/src/cache/scope.rs` |
 | `jobs.json`, with the completion outbox | `jobs` | schema number in the file |

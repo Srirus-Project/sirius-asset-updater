@@ -1,8 +1,13 @@
 //! `resources.jsonl` and `summary.json` of a run. Both tell about every finished resource at any time, so
 //! that a job can report its progress and an interrupted run shows what it had done.
-use crate::{err, recorder::write_json};
+use crate::{
+    err,
+    progress::{Progress, Watcher},
+    recorder::write_json,
+};
 use sirius_asset_core::{log, Error};
 use sirius_asset_journal::{
+    directory,
     options::{ImageRules, UnusedRules},
     report::ResourceReport,
     summary::ExportSummary,
@@ -20,20 +25,31 @@ pub(crate) struct Journal {
     resources: fs::File,
     summary: ExportSummary,
     unused_rules: UnusedRules,
+    watcher: Watcher,
 }
 impl Journal {
-    /// Starts both files with the first resource. `summary` describes the run and counts nothing yet.
+    /// Starts both files with the first resource. `summary` describes the run and counts nothing yet. The
+    /// watcher gets the counters now and with every resource.
     pub(crate) fn create(
         root: &Path,
         summary: ExportSummary,
         image_rules: ImageRules,
+        watcher: Watcher,
     ) -> Result<Self, Error> {
-        Ok(Self {
+        let journal = Self {
             root: root.into(),
-            resources: fs::File::create(root.join("resources.jsonl")).map_err(err)?,
+            resources: fs::File::create(root.join(directory::RESOURCES)).map_err(err)?,
             summary,
             unused_rules: UnusedRules::new(image_rules),
-        })
+            watcher,
+        };
+        journal.report();
+        Ok(journal)
+    }
+    fn report(&self) {
+        if let Some(watcher) = &self.watcher {
+            watcher.send_replace(Progress::from(&self.summary));
+        }
     }
     /// Appends one resource and replaces the summary. `media` has the counts of the run so far.
     pub(crate) fn add(&mut self, report: &ResourceReport, media: &Counters) -> Result<(), Error> {
@@ -75,7 +91,9 @@ impl Journal {
         summary.ffi_conversions = media.ffi_conversions.load(Ordering::Relaxed);
         summary.media_fallbacks = media.fallbacks.load(Ordering::Relaxed);
         summary.media_retries = media.retries.load(Ordering::Relaxed);
-        self.write_summary()
+        self.write_summary()?;
+        self.report();
+        Ok(())
     }
     /// Says whether every resource was exported, after the last one was added.
     pub(crate) fn finish(mut self) -> Result<ExportSummary, Error> {
@@ -87,7 +105,7 @@ impl Journal {
         Ok(self.summary)
     }
     fn write_summary(&self) -> Result<(), Error> {
-        write_json(&self.root.join("summary.json"), &self.summary)
+        write_json(&self.root.join(directory::SUMMARY), &self.summary)
     }
 }
 

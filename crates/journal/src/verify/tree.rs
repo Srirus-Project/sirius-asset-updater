@@ -1,5 +1,6 @@
 //! The export directory on disk: regular files only, with exactly the declared names and contents.
 use super::MAX_RESOURCES;
+use crate::directory;
 use sirius_asset_core::Error;
 use sirius_asset_files::{
     digest::{self, Expect},
@@ -84,7 +85,7 @@ pub(super) async fn only_declared(root: &Path, directories: &HashSet<String>) ->
             .map_err(|_| Error::Verification)?;
         let kind = entry.file_type().await.map_err(|_| Error::Io)?;
         if !((kind.is_dir() && directories.contains(&name))
-            || (kind.is_file() && matches!(name.as_str(), "summary.json" | "resources.jsonl")))
+            || (kind.is_file() && [directory::SUMMARY, directory::RESOURCES].contains(&&*name)))
         {
             return Err(Error::Verification);
         }

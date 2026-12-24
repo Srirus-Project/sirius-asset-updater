@@ -6,6 +6,7 @@ mod tree;
 
 pub use inventory::Object;
 
+use crate::directory;
 use serde::Serialize;
 use sirius_asset_core::{region::Region, Error};
 use std::path::Path;
@@ -76,7 +77,7 @@ pub async fn prepare_partial(
     prepare_with_progress(directory, region, max_failed, None).await
 }
 async fn prepare_with_progress(
-    directory: &Path,
+    export: &Path,
     region: Region,
     max_failed: usize,
     progress: Option<watch::Sender<VerificationProgress>>,
@@ -84,13 +85,13 @@ async fn prepare_with_progress(
     if region == Region::Cn {
         return Err(Error::ReservedRegion);
     }
-    regular(directory, true).await?;
-    let summary_path = directory.join("summary.json");
+    regular(export, true).await?;
+    let summary_path = export.join(directory::SUMMARY);
     let summary = summary::read(&summary_path, region, max_failed).await?;
     let mut inventory = inventory::Writer::create()?;
-    let journal_path = directory.join("resources.jsonl");
+    let journal_path = export.join(directory::RESOURCES);
     let journal = journal::check(
-        directory,
+        export,
         &journal_path,
         &summary,
         max_failed,
@@ -98,7 +99,7 @@ async fn prepare_with_progress(
         progress.as_ref(),
     )
     .await?;
-    only_declared(directory, &journal.directories).await?;
+    only_declared(export, &journal.directories).await?;
     // Detect receipt edits during verification before returning the allowlist.
     if file_hash(&summary_path, summary.bytes).await? != summary.sha256
         || file_hash(&journal_path, journal.journal_bytes).await? != journal.journal_sha256
@@ -107,14 +108,14 @@ async fn prepare_with_progress(
     }
     inventory
         .append(&Object {
-            path: "summary.json".into(),
+            path: directory::SUMMARY.into(),
             bytes: summary.bytes,
             sha256: summary.sha256.clone(),
         })
         .await?;
     inventory
         .append(&Object {
-            path: "resources.jsonl".into(),
+            path: directory::RESOURCES.into(),
             bytes: journal.journal_bytes,
             sha256: journal.journal_sha256.clone(),
         })

@@ -1,6 +1,7 @@
 //! What the game published: snapshots, catalogs, selections, download plans, receipts and their offline
 //! verification.
 mod content;
+pub mod directory;
 mod parser;
 mod plan;
 mod receipt;

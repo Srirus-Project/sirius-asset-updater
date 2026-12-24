@@ -1,5 +1,5 @@
 //! Offline verification of a finished download.
-use super::{verify, verify_with_versions};
+use super::{read, verify};
 use crate::{Catalog, MissingAsset, Receipt};
 use sirius_asset_core::{provider::Provider, Error};
 use sirius_asset_testkit::{
@@ -92,7 +92,8 @@ async fn generated_downloads_are_verified_and_serialized_like_the_product_does()
         assert_eq!(report.region.name(), region);
         assert_eq!(report.asset_files_verified, files);
         assert_eq!(report.decrypted_bundles, decrypted);
-        let (_, versions) = verify_with_versions(&path).await.unwrap();
+        let read = read(&path).await.unwrap();
+        let versions = read.receipt.snapshot.versions();
         let expected = if region == "jp" {
             ["r1", "1.0.4", "1.0.4"]
         } else {
@@ -105,8 +106,11 @@ async fn generated_downloads_are_verified_and_serialized_like_the_product_does()
         ];
         assert_eq!(named, expected);
         let text = std::fs::read_to_string(path.join("receipt.json")).unwrap();
-        let receipt: Receipt = sonic_rs::from_str(&text).unwrap();
-        assert_eq!(sonic_rs::to_string_pretty(&receipt).unwrap(), text);
+        assert_eq!(sonic_rs::to_string_pretty(&read.receipt).unwrap(), text);
+        let bytes = std::fs::read(path.join("catalog_main.bin")).unwrap();
+        let catalog = Catalog::parse(&bytes).unwrap();
+        let graph = sonic_rs::to_vec(&catalog).unwrap();
+        assert_eq!(sonic_rs::to_vec(&read.catalog).unwrap(), graph);
     }
 }
 

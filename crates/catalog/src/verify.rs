@@ -1,5 +1,5 @@
 //! Offline receipt verification; never follows asset symlinks or contacts a server.
-use crate::{Catalog, MissingAsset, Receipt, Versions};
+use crate::{directory, Catalog, MissingAsset, Receipt};
 use serde::{Deserialize, Serialize};
 use sirius_asset_core::{provider::Provider, region::Region, stored::is_zero, Error};
 use sirius_asset_files::{
@@ -11,6 +11,9 @@ use std::{
     path::{Path, PathBuf},
 };
 use tokio::io::AsyncReadExt;
+
+/// The receipt or the catalog.
+const MAX_DOCUMENT: usize = 64 * 1024 * 1024;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Verification {
@@ -53,7 +56,7 @@ async fn file(root: &Path, relative: &str) -> Result<PathBuf, Error> {
     }
     Ok(path)
 }
-async fn read(path: &Path, max: usize) -> Result<Vec<u8>, Error> {
+async fn bounded(path: &Path, max: usize) -> Result<Vec<u8>, Error> {
     let mut bytes = Vec::new();
     tokio::fs::File::open(path)
         .await
@@ -72,21 +75,26 @@ async fn hash(path: &Path, bytes: u64) -> Result<Digested, Error> {
         .await
         .map_err(|_| Error::Verification)
 }
-pub async fn verify(directory: &Path) -> Result<Verification, Error> {
-    verify_with_versions(directory)
-        .await
-        .map(|(report, _)| report)
+/// A download that is what its receipt and its catalog say, with these two as they were checked.
+pub struct Verified {
+    pub report: Verification,
+    pub receipt: Receipt,
+    pub catalog: Catalog,
 }
-/// Also returns the versions that the receipt names. The report itself repeats only the resource version.
-pub async fn verify_with_versions(directory: &Path) -> Result<(Verification, Versions), Error> {
-    let root = tokio::fs::canonicalize(directory)
+pub async fn verify(download: &Path) -> Result<Verification, Error> {
+    Ok(read(download).await?.report)
+}
+/// The same, and returns what it has read.
+pub async fn read(download: &Path) -> Result<Verified, Error> {
+    let root = tokio::fs::canonicalize(download)
         .await
         .map_err(|_| Error::Verification)?;
-    let receipt: Receipt =
-        sonic_rs::from_slice(&read(&file(&root, "receipt.json").await?, 64 * 1024 * 1024).await?)
-            .map_err(|_| Error::Verification)?;
+    let receipt: Receipt = sonic_rs::from_slice(
+        &bounded(&file(&root, directory::RECEIPT).await?, MAX_DOCUMENT).await?,
+    )
+    .map_err(|_| Error::Verification)?;
     let region = receipt.snapshot.region_identity()?;
-    let bytes = read(&file(&root, "catalog_main.bin").await?, 64 * 1024 * 1024).await?;
+    let bytes = bounded(&file(&root, directory::CATALOG).await?, MAX_DOCUMENT).await?;
     if bytes.len() as u64 != receipt.bytes || digest::sha256(&bytes) != receipt.sha256 {
         return Err(Error::Verification);
     }
@@ -118,7 +126,7 @@ pub async fn verify_with_versions(directory: &Path) -> Result<(Verification, Ver
         embedded_locations: plan.embedded_locations,
         decrypted_bundles: 0,
     };
-    if let Some(update) = receipt.update {
+    if let Some(update) = &receipt.update {
         // Every file of the plan is there or missing. The two loops below take each of them out once.
         if update.assets.len().checked_add(update.missing.len()) != Some(plan.assets.len())
             || update.embedded_locations != plan.embedded_locations
@@ -128,7 +136,11 @@ pub async fn verify_with_versions(directory: &Path) -> Result<(Verification, Ver
         }
         // The serialized graph must still be exactly the graph decoded from this catalog.
         let graph = sonic_rs::to_vec(&catalog).map_err(|_| Error::Verification)?;
-        let actual = hash(&file(&root, "locations.json").await?, graph.len() as u64).await?;
+        let actual = hash(
+            &file(&root, directory::LOCATIONS).await?,
+            graph.len() as u64,
+        )
+        .await?;
         if actual.sha256 != digest::sha256(&graph) {
             return Err(Error::Verification);
         }
@@ -137,7 +149,7 @@ pub async fn verify_with_versions(directory: &Path) -> Result<(Verification, Ver
             .into_iter()
             .map(|a| (a.relative_path, a.provider))
             .collect();
-        for asset in update.assets {
+        for asset in &update.assets {
             if expected.remove(&asset.relative_path) != Some(asset.provider)
                 || asset.bytes == 0
                 || asset.bytes > 2 * 1024 * 1024 * 1024
@@ -146,7 +158,11 @@ pub async fn verify_with_versions(directory: &Path) -> Result<(Verification, Ver
             {
                 return Err(Error::Verification);
             }
-            let path = file(&root, &format!("assets/{}", asset.relative_path)).await?;
+            let path = file(
+                &root,
+                &format!("{}/{}", directory::ASSETS, asset.relative_path),
+            )
+            .await?;
             let actual = hash(&path, asset.bytes).await?;
             if actual.sha256 != asset.stored_sha256
                 || ((asset.decrypted || asset.provider == Provider::UnityBundle)
@@ -164,7 +180,7 @@ pub async fn verify_with_versions(directory: &Path) -> Result<(Verification, Ver
             result.asset_files_verified += 1;
             result.decrypted_bundles += usize::from(asset.decrypted);
         }
-        for asset in update.missing {
+        for asset in &update.missing {
             if expected.remove(&asset.relative_path) != Some(asset.provider)
                 || !MissingAsset::HTTP_STATUS.contains(&asset.http_status)
             {
@@ -176,7 +192,11 @@ pub async fn verify_with_versions(directory: &Path) -> Result<(Verification, Ver
             return Err(Error::Verification);
         }
     }
-    Ok((result, receipt.snapshot.versions()))
+    Ok(Verified {
+        report: result,
+        receipt,
+        catalog,
+    })
 }
 
 #[cfg(test)]

@@ -7,7 +7,10 @@ use crate::{
 };
 use futures_util::stream;
 use sirius_asset_core::{region::Region, Error};
-use sirius_asset_journal::verify::{self, Object};
+use sirius_asset_journal::{
+    directory,
+    verify::{self, Object},
+};
 use std::{borrow::Cow, path::Path, time::Duration};
 use tokio::sync::watch;
 
@@ -90,7 +93,7 @@ impl Publisher<'_> {
         let reference = manifest::Reference::to(&entries);
         self.write_at(destination, manifest::PATH, entries, stop)
             .await?;
-        let summary = tokio::fs::read(context.input.join("summary.json"))
+        let summary = tokio::fs::read(context.input.join(directory::SUMMARY))
             .await
             .map_err(|_| Error::Io)?;
         self.write_at(destination, SUMMARY, summary, stop).await?;

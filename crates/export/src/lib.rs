@@ -7,6 +7,7 @@ mod cache;
 mod config;
 mod journal;
 mod plan;
+mod progress;
 mod recorder;
 mod resource;
 mod run;
@@ -16,6 +17,7 @@ mod tests;
 mod worker;
 
 pub use config::{ExportConfig, MediaRetry};
+pub use progress::Progress;
 pub use runtime::ExportRuntime;
 
 use runtime::Exporter;
