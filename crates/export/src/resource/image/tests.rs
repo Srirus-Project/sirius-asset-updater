@@ -361,3 +361,46 @@ fn all_image_rendition_sets_export_and_decode_with_independent_ffmpeg() {
     ));
     assert!(cancelled.outputs.is_empty());
 }
+
+/// An alpha channel in steps shows the order of the rows; the colors only come close.
+#[test]
+#[ignore = "requires SIRIUS_TEST_FFMPEG for independent decoding of lossy WebP"]
+fn lossy_webp_is_recorded_after_ffmpeg_decoded_it() {
+    const SIDE: u32 = 32;
+    let pixel = |x: u32, y: u32| [40 + x * 5, 60 + y * 4, 128, 255 - x - y * 7].map(|n| n as u8);
+    let shown: Vec<u8> = (0..SIDE)
+        .flat_map(|y| (0..SIDE).flat_map(move |x| pixel(x, y)))
+        .collect();
+    let stored: Vec<_> = shown.rchunks(SIDE as usize * 4).collect();
+    let picture = Picture::new(SIDE, SIDE, stored.concat(), RowOrder::BottomUp);
+    let root = tempfile::tempdir().unwrap();
+    let mut export = exporter(root.path());
+    export.config.ffmpeg = std::env::var("SIRIUS_TEST_FFMPEG").unwrap().into();
+    export.config.image = yaml_serde::from_str("{format: webp, quality: 90}").unwrap();
+    let mut report = ResourceReport::default();
+    export
+        .image_outputs(&picture, root.path(), "0_7", &mut report)
+        .unwrap();
+    let [record] = &report.outputs[..] else {
+        panic!("one rendition gives one file");
+    };
+    assert_eq!((&*record.path, &*record.kind), ("0_7.webp", "image_webp"));
+    let raw = root.path().join("decoded.rgba");
+    real_ffmpeg(&[
+        "-i".into(),
+        root.path().join(&record.path).into_os_string(),
+        "-f".into(),
+        "rawvideo".into(),
+        "-pix_fmt".into(),
+        "rgba".into(),
+        raw.as_os_str().to_owned(),
+    ]);
+    let decoded = fs::read(raw).unwrap();
+    assert_eq!(decoded.len(), shown.len());
+    let pixels = |bytes: &[u8]| bytes.as_chunks::<4>().0.to_vec();
+    for (actual, expected) in pixels(&decoded).iter().zip(pixels(&shown)) {
+        assert_eq!(actual[3], expected[3]);
+        let near = |n: usize| actual[n].abs_diff(expected[n]) <= 16;
+        assert!((0..3).all(near), "{actual:?} for {expected:?}");
+    }
+}

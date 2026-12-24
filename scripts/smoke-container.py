@@ -19,8 +19,8 @@ def docker(*args):
 assert docker("run", "--rm", "--network", "none", a.image, "--version") == name + " " + version
 uid = docker("run", "--rm", "--network", "none", "--entrypoint", "id", a.image, "-u")
 assert uid != "0"
-docker("run", "--rm", "--network", "none", "--entrypoint", "sh", a.image,
-       "-c", f"test -f /usr/share/licenses/{name}/LICENSE")
+licenses = docker("run", "--rm", "--network", "none", "--entrypoint", "ls", a.image, f"/usr/share/licenses/{name}")
+assert {file.name for pattern in ("LICENSE*", "NOTICE*") for file in root.glob(pattern)} <= set(licenses.split())
 with tempfile.TemporaryDirectory() as tmp:
     config_name = "sirius-api-config" if name == "sirius-api-proxy" else "sirius-asset-config"
     config = Path(tmp) / (config_name + ".yaml")

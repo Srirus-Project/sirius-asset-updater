@@ -23,6 +23,11 @@ package manager. It is not included in the standalone release archives.
 Storage uses [Apache OpenDAL](https://opendal.apache.org/) under Apache-2.0.
 Its [license](../LICENSE-opendal) and [notice](../NOTICE-opendal) are included in archives and images.
 
+Lossy WebP files are encoded by [libwebp](https://chromium.googlesource.com/webm/libwebp), which is
+compiled into the program through the MIT-licensed `webp` and `libwebp-sys` crates. Its
+[BSD license](../LICENSE-libwebp) is included in archives and images. The encoder settings are those of
+Haruki's `encode_webp` at commit `9b9d6e9`.
+
 The optional FFmpeg FFI codec bridge in `crates/media/src/ffi*` is adapted from Haruki's generic
 media layer at commit `3d33ed037f0ef5009e361e0535b3b19f8c239947` and retains its MIT attribution.
 It uses MIT-licensed [rsmpeg](https://github.com/larksuite/rsmpeg) and separately installed

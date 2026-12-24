@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([str(exe), "--help"], cwd=root, env=env, check=True, capture_output=True, timeout=15)
         check = subprocess.run([str(exe), "check"], cwd=root, env=env, check=True, capture_output=True, timeout=15)
         assert json.loads(check.stdout)["ready"]
-        assert {"storage-config.example.yaml", "publish-config.example.yaml", "LICENSE-opendal", "NOTICE-opendal"} <= actual
+        assert {"storage-config.example.yaml", "publish-config.example.yaml", "LICENSE-libwebp", "LICENSE-opendal", "NOTICE-opendal"} <= actual
         export = root / "synthetic-export"
         (export / "00000").mkdir(parents=True)
         payload = b"synthetic publication smoke"

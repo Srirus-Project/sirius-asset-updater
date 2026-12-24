@@ -134,7 +134,7 @@ codec coverage for every Unity AudioClip/VideoClip format.
 
 ## Image output
 
-PNG remains the default. PNG, lossless WebP, BMP and TGA use the native Rust encoder
+PNG remains the default. PNG, WebP without a quality, BMP and TGA use the native Rust encoder
 and preserve RGBA. Texture rows retain the existing Unity-to-display transformation;
 Sprites are already in display order. Non-PNG results are additionally decoded by
 FFmpeg before being recorded. The same per-resource size limit applies to every format.
@@ -148,6 +148,26 @@ image: {format: jpeg, quality: 90, background: [255, 255, 255]}
 JPEG is lossy and cannot store alpha. Both quality (1..100) and RGB background are
 mandatory so transparency handling is intentional. Unknown format options fail parsing.
 
+WebP is lossless, unless it has a quality from 1 to 100:
+
+```yaml
+image: {format: webp, quality: 85}
+```
+
+libwebp encodes these files with method 5 and sharp chroma subsampling. A higher quality gives a
+larger file with fewer changes of the colors.
+
+- The alpha channel is exact at every quality.
+- The color of a fully transparent pixel is not kept.
+- libwebp takes pictures of at most 16383 pixels in width and height. A picture with a side of 16384
+  pixels, which is the most that the format allows, becomes a lossless WebP file of the same name.
+  A larger one fails, with or without a quality.
+- `max_resource_output_bytes` limits the file. Lossless WebP and JPEG count their input pixels
+  against it, too.
+
+Quality takes part in export-cache identity and summaries, and `{format: webp}` serializes as before.
+Program versions up to 1.2.9 do not know the option and refuse a summary that has it.
+
 PNG supports `image: {format: png, compression: fast}` with `fast` (default), `default`
 or `best`. These select encoder effort, not image quality: all preserve RGBA and row order.
 Encoded file sizes and CPU time depend on image content; `best` is not a promise of a smaller
@@ -156,9 +176,8 @@ Omitted compression and explicit `fast` serialize identically for legacy configu
 The same encoded-output limit applies to all modes. Compression on a non-PNG format and unknown
 options are rejected rather than silently ignored.
 
-The original Haruki `webp_lossless` flag is not reproduced: at the audited baseline its dynamic
-and native RGBA export paths always use `WebPEncoder::new_lossless`, regardless of that flag.
-Sirius likewise exports lossless WebP. Multiple image renditions use the list form below.
+The Haruki options `webp_lossless` and `webp_quality` are one option here: a WebP rendition is lossy
+when it has a `quality`. Multiple image renditions use the list form below.
 
 ### Multiple image renditions
 
@@ -173,7 +192,8 @@ image:
 
 Select any combination of PNG, WebP, BMP, TGA and JPEG (one of each, up to five).
 Duplicate formats are rejected even if their compression, quality or background differs,
-preventing output-path collisions. Invalid options and empty lists fail configuration loading.
+preventing output-path collisions. So a picture cannot have a lossy and a lossless WebP file.
+Invalid options and empty lists fail configuration loading.
 Lists are canonicalized by format extension; order does not change cache identity. A singleton
 list serializes as the legacy object, including omitted/explicit-fast PNG equivalence.
 

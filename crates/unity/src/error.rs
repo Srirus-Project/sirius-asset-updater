@@ -10,6 +10,9 @@ pub enum UnityError {
     /// Reported by unity-rs.
     #[error("{0}")]
     Decoder(String),
+    /// Reported by an image encoder that is not a part of unity-rs.
+    #[error("{0}")]
+    Encoder(String),
     /// A bundle or one of its dependencies could not be inspected.
     #[error("{0}")]
     File(#[from] std::io::Error),
@@ -39,6 +42,7 @@ impl From<UnityError> for Error {
             UnityError::Options => Self::Config,
             UnityError::Format(_)
             | UnityError::Decoder(_)
+            | UnityError::Encoder(_)
             | UnityError::File(_)
             | UnityError::Json(_) => Self::Export(error.to_string()),
         }

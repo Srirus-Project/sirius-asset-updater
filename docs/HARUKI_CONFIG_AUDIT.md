@@ -139,7 +139,7 @@ certificates. Developer-feature-unified tests alone do not prove production HTTP
 | `media.ffmpeg_path` | reused | Export `ffmpeg`, required unless raw-only |
 | `image.backend` | not applicable | Single-valued enum `rust` (`Haruki-Sekai-Asset-Updater@3d33ed03:src/core/config/schema.rs:194-197`) |
 | `image.png_compression` | adapted | Per-rendition `{format: png, compression}` (`journal::ImageExport`) |
-| `image.webp_lossless` | not applicable | Ignored by the original encoder; see [WebP](#webp-lossless) |
+| `image.webp_lossless` | adapted | `{format: webp}` is lossless, `{format: webp, quality}` is lossy; see [WebP](#webp-lossless) |
 | `image.jpeg_quality` (95) | adapted | Per-rendition `{format: jpeg, quality, background}` (`journal::ImageExport`); both required |
 
 ## Concurrency and resources (`Haruki-Sekai-Asset-Updater@3d33ed03:src/core/config/schema.rs:444-526`)
@@ -398,8 +398,13 @@ mapped to resource concurrency, and no missing parallel decoder is claimed from 
 
 `backends.image.webp_lossless` had no effect at this baseline: it is forwarded into pipeline
 options, but `Haruki-Sekai-Asset-Updater@3d33ed03:crates/sekai-asset-pipeline/src/export/images.rs` always calls
-`WebPEncoder::new_lossless` in `encode_dynamic_image` and `encode_native_rgba_ir`. Sirius always
-writes lossless WebP, matching the actual behavior. Original lossy WebP support is not claimed.
+`WebPEncoder::new_lossless` in `encode_dynamic_image` and `encode_native_rgba_ir`. Later versions
+encode lossy WebP with libwebp and add `webp_quality`
+(`Haruki-Sekai-Asset-Updater@9b9d6e9:crates/sekai-asset-pipeline/src/export/images.rs`, `encode_webp`).
+
+Sirius uses the same encoder settings when a WebP rendition has a `quality`, and writes lossless WebP
+without one. There is no separate flag and no default quality, so nothing is ignored or contradicts
+itself ([EXPORT_OPTIONS.md](EXPORT_OPTIONS.md#image-output)).
 
 ### Unity object representation and Animator
 
@@ -451,5 +456,5 @@ as a destructive mode; `cri.acb: preserve` keeps full ACBs. It is not raw-wavefo
 ## Original-side silent ignores not reproduced
 
 - `execution.max_in_flight_bundle_bytes`: parsed, never read.
-- `backends.image.webp_lossless: false`: ignored by the encoder.
+- `backends.image.webp_lossless: false`: ignored by the encoder at this baseline.
 - Unknown keys outside `images`/`video`/`audio`: dropped silently.

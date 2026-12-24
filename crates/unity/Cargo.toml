@@ -15,6 +15,7 @@ serde.workspace = true
 sonic-rs.workspace = true
 thiserror.workspace = true
 unity-rs-core.workspace = true
+webp.workspace = true
 
 [dev-dependencies]
 sirius-asset-testkit.workspace = true

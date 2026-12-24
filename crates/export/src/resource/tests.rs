@@ -85,7 +85,7 @@ fn configurable_images_preserve_rgba_orientation_and_flac_preserves_pcm() {
         ImageExport::Png {
             compression: PngCompression::Best,
         },
-        ImageExport::Webp {},
+        ImageExport::Webp { quality: None },
         ImageExport::Bmp {},
         ImageExport::Tga {},
     ]

@@ -420,15 +420,17 @@ fn incremental_identity_tracks_content_dependencies_formats_regions_tools_and_ke
     snapshot.region = Some(Region::Jp);
     cfg.image = yaml_serde::from_str("format: png\ncompression: fast").unwrap();
     assert_eq!(base, id(&cfg, &snapshot, &asset, &deps, 1));
-    let mut compression_keys = std::collections::HashSet::new();
-    compression_keys.insert(base.clone());
+    let mut image_keys = std::collections::HashSet::new();
+    image_keys.insert(base.clone());
     for compression in ["default", "best"] {
         cfg.image =
             yaml_serde::from_str(&format!("format: png\ncompression: {compression}")).unwrap();
-        assert!(compression_keys.insert(id(&cfg, &snapshot, &asset, &deps, 1)));
+        assert!(image_keys.insert(id(&cfg, &snapshot, &asset, &deps, 1)));
     }
-    cfg.image = ImageExport::Webp {}.into();
-    assert_ne!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    for quality in [None, Some(85), Some(86)] {
+        cfg.image = ImageExport::Webp { quality }.into();
+        assert!(image_keys.insert(id(&cfg, &snapshot, &asset, &deps, 1)));
+    }
     cfg.image = Default::default();
     cfg.cri.acb = ContainerMode::Preserve;
     let preserved_acb = id(&cfg, &snapshot, &asset, &deps, 1);

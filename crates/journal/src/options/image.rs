@@ -23,7 +23,11 @@ pub enum ImageExport {
         #[serde(default, skip_serializing_if = "PngCompression::is_fast")]
         compression: PngCompression,
     },
-    Webp {},
+    /// Lossless without a quality.
+    Webp {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        quality: Option<u8>,
+    },
     Bmp {},
     Tga {},
     Jpeg {
@@ -43,7 +47,7 @@ impl ImageExport {
     pub fn extension(&self) -> &'static str {
         match self {
             Self::Png { .. } => ".png",
-            Self::Webp {} => ".webp",
+            Self::Webp { .. } => ".webp",
             Self::Bmp {} => ".bmp",
             Self::Tga {} => ".tga",
             Self::Jpeg { .. } => ".jpg",
@@ -53,17 +57,20 @@ impl ImageExport {
     pub fn kind(&self) -> &'static str {
         match self {
             Self::Png { .. } => "image_png",
-            Self::Webp {} => "image_webp",
+            Self::Webp { .. } => "image_webp",
             Self::Bmp {} => "image_bmp",
             Self::Tga {} => "image_tga",
             Self::Jpeg { .. } => "image_jpeg",
         }
     }
     pub fn validate(&self) -> Result<(), Error> {
-        if matches!(self, Self::Jpeg { quality, .. } if !(1..=100).contains(quality)) {
-            return Err(Error::Config);
+        match self {
+            Self::Jpeg { quality, .. }
+            | Self::Webp {
+                quality: Some(quality),
+            } if !(1..=100).contains(quality) => Err(Error::Config),
+            _ => Ok(()),
         }
-        Ok(())
     }
 }
 /// Canonical, nonempty rendition set; single objects preserve the legacy format.
@@ -150,6 +157,39 @@ mod tests {
             "[{format: jpeg, quality: 90, background: [0,0,0]}, {format: jpeg, quality: 100, background: [255,255,255]}]",
             "[{format: jpeg, quality: 0, background: [0,0,0]}]", "[{format: webp, compression: best}]", "[null]"] {
             assert!(yaml_serde::from_str::<ImageFormats>(invalid).is_err(),"accepted {invalid}");
+        }
+    }
+    #[test]
+    fn webp_records_a_quality_only_when_it_has_one() {
+        let json = |yaml: &str| {
+            let formats: ImageFormats = yaml_serde::from_str(yaml).unwrap();
+            let json = sonic_rs::to_string(&formats).unwrap();
+            assert_eq!(
+                sonic_rs::from_str::<ImageFormats>(&json).unwrap(),
+                formats,
+                "{yaml}"
+            );
+            json
+        };
+        assert_eq!(json("{format: webp}"), r#"{"format":"webp"}"#);
+        for quality in [1, 85, 100] {
+            assert_eq!(
+                json(&format!("{{format: webp, quality: {quality}}}")),
+                format!(r#"{{"format":"webp","quality":{quality}}}"#)
+            );
+        }
+        for invalid in [
+            "{format: webp, quality: 0}",
+            "{format: webp, quality: 101}",
+            "{format: webp, quality: 84.5}",
+            "{format: webp, quality: 85, background: [0, 0, 0]}",
+            // Both would have the same name.
+            "[{format: webp}, {format: webp, quality: 85}]",
+        ] {
+            assert!(
+                yaml_serde::from_str::<ImageFormats>(invalid).is_err(),
+                "accepted {invalid}"
+            );
         }
     }
 }
