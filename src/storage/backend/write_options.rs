@@ -1,7 +1,8 @@
 //! Write options of an S3 backend.
-use crate::{storage::rules::secret, Error};
+use crate::Error;
 use opendal::services;
 use serde::Deserialize;
+use sirius_asset_core::secret;
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -53,7 +54,7 @@ impl S3WriteOptions {
             return Err(Error::Config);
         }
         if let Some(name) = &self.kms_key_id_env {
-            let value = secret(name)?;
+            let value = secret::storage(name)?;
             if value.len() > 2048 || !value.bytes().all(|b| (33..=126).contains(&b)) {
                 return Err(Error::Config);
             }
@@ -73,7 +74,7 @@ impl S3WriteOptions {
         if self.server_side_encryption.is_some() || self.kms_key_id_env.is_some() {
             return Err(Error::Config);
         }
-        let value = secret(name)?;
+        let value = secret::storage(name)?;
         let bytes = base64::engine::general_purpose::STANDARD
             .decode(value)
             .map_err(|_| Error::Config)?;
@@ -95,7 +96,7 @@ impl S3WriteOptions {
             builder = builder.server_side_encryption(value);
         }
         if let Some(name) = &self.kms_key_id_env {
-            builder = builder.server_side_encryption_aws_kms_key_id(&secret(name)?);
+            builder = builder.server_side_encryption_aws_kms_key_id(&secret::storage(name)?);
         }
         Ok(builder)
     }

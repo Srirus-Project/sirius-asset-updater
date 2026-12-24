@@ -2,7 +2,7 @@
 use super::{fingerprint, Budget, Cache};
 use crate::{
     export::{err, media::Strategy, ExportConfig},
-    update::AssetReceipt,
+    receipt::AssetReceipt,
     Error, Snapshot,
 };
 use sha2::{Digest, Sha256};

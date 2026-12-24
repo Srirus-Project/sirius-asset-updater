@@ -11,7 +11,7 @@ impl ExportConfig {
         &self,
         source: &Path,
         root: &Path,
-        asset: &crate::update::AssetReceipt,
+        asset: &crate::receipt::AssetReceipt,
         raw: &crate::raw_bundles::Config,
         report: &mut ResourceReport,
     ) -> Result<(), Error> {

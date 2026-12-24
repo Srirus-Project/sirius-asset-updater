@@ -1,9 +1,10 @@
 //! Provider classes and path safety of a download plan.
 use crate::{
-    assets, catalog,
+    catalog,
     test_support::catalog::{catalog_fixture, global_catalog, CRI_PROVIDER, CRYPT_PROVIDER},
     Error,
 };
+use sirius_asset_core::provider::Provider;
 use sirius_asset_files::path::is_bundle_path;
 
 #[test]
@@ -127,9 +128,9 @@ fn global_placeholder_maps_only_dummy_net_and_rejects_other_absolute_hosts() {
             .map(|a| (a.relative_path.as_str(), a.provider))
             .collect::<Vec<_>>(),
         [
-            ("fixture.bundle", assets::Provider::EncryptedBundle),
-            ("plain.bundle", assets::Provider::UnityBundle),
-            ("sound.acb", assets::Provider::Cri)
+            ("fixture.bundle", Provider::EncryptedBundle),
+            ("plain.bundle", Provider::UnityBundle),
+            ("sound.acb", Provider::Cri)
         ]
     );
     assert_eq!(plan.embedded_locations, 1);

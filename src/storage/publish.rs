@@ -10,9 +10,9 @@ use super::{
 use crate::{
     export_verify::{self, VerifiedExport},
     region::Region,
-    service::cancelled,
     Error,
 };
+use sirius_asset_core::cancel::cancelled;
 use std::path::Path;
 use tokio::sync::watch;
 

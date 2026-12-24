@@ -1,6 +1,7 @@
 //! Filtered publication of verified, decrypted Unity bundle bytes.
-use crate::{assets::Provider, Error};
+use crate::Error;
 use serde::{Deserialize, Serialize};
+use sirius_asset_core::provider::Provider;
 use sirius_asset_files::path::is_raw_bundle_path as safe_path;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]

@@ -1,6 +1,7 @@
 //! Which providers, Unity classes and embedded audio an export covers.
-use crate::{assets::Provider, Error};
+use crate::Error;
 use serde::{Deserialize, Serialize};
+use sirius_asset_core::provider::Provider;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]

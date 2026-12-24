@@ -15,7 +15,7 @@ impl Strategy {
             #[cfg(not(feature = "media-ffi"))]
             return Err(Error::Config);
             #[cfg(feature = "media-ffi")]
-            crate::media_ffi::runtime_identity().map_err(|_| Error::Config)?;
+            sirius_asset_media::ffi::runtime_identity().map_err(|_| Error::Config)?;
         }
         Ok(())
     }
@@ -26,7 +26,7 @@ impl Strategy {
         }
         #[cfg(feature = "media-ffi")]
         {
-            crate::media_ffi::runtime_identity().unwrap_or_else(|_| "ffi-unavailable".into())
+            sirius_asset_media::ffi::runtime_identity().unwrap_or_else(|_| "ffi-unavailable".into())
         }
         #[cfg(not(feature = "media-ffi"))]
         {

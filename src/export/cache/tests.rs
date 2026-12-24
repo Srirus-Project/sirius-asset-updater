@@ -1,9 +1,7 @@
 use super::{store::Entry, *};
-use crate::{
-    assets::Provider,
-    export::{cache, media::validate_wav, tests::config, ExportConfig, OutputRecord},
-};
+use crate::export::{cache, media::validate_wav, tests::config, ExportConfig, OutputRecord};
 use eviction::tree_size;
+use sirius_asset_core::provider::Provider;
 use sirius_asset_testkit::acb::synthetic_acb;
 use std::{collections::BTreeMap, fs, time::SystemTime};
 
@@ -222,7 +220,7 @@ fn incremental_export_reuses_verified_audio_repairs_corruption_and_keeps_old_out
     fs::create_dir(&cfg.output).unwrap();
     let bytes = synthetic_acb(0x12345678);
     fs::write(cfg.input.join("assets/test.acb"), &bytes).unwrap();
-    let asset = crate::update::AssetReceipt {
+    let asset = crate::receipt::AssetReceipt {
         relative_path: "test.acb".into(),
         provider: Provider::Cri,
         bytes: bytes.len() as u64,
@@ -328,7 +326,7 @@ fn incremental_identity_tracks_content_dependencies_formats_regions_tools_and_ke
     fs::create_dir(&cfg.input).unwrap();
     fs::create_dir(&cfg.output).unwrap();
     let mut snapshot = cache_snapshot();
-    let mut asset = crate::update::AssetReceipt {
+    let mut asset = crate::receipt::AssetReceipt {
         relative_path: "test".into(),
         provider: Provider::UnityBundle,
         bytes: 1,
@@ -338,7 +336,7 @@ fn incremental_identity_tracks_content_dependencies_formats_regions_tools_and_ke
     };
     let id = |cfg: &ExportConfig,
               snapshot: &crate::Snapshot,
-              asset: &crate::update::AssetReceipt,
+              asset: &crate::receipt::AssetReceipt,
               deps: &BTreeMap<String, String>,
               key| {
         cache::Cache::open(cfg, &cfg.input, &cfg.output, snapshot, key)

@@ -1,12 +1,12 @@
 //! Offline preview of a submission: what would run, and what a worker would fail on.
-use super::{cancelled, documents, profiles::Profile};
+use super::{documents, profiles::Profile};
 use crate::{
     jobs::{Operation, Request},
     region::Platform,
     Error,
 };
 use serde::Serialize;
-use sirius_asset_core::log;
+use sirius_asset_core::{cancel::cancelled, log};
 use std::{path::Path, time::Duration};
 use tokio::sync::watch;
 

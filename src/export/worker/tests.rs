@@ -12,7 +12,7 @@ fn resource_byte_budget_cancels_before_decode_and_releases_for_recovery() {
     fs::create_dir_all(&cfg.output).unwrap();
     let bytes = synthetic_acb(0x12345678);
     fs::write(cfg.input.join("assets/test.acb"), &bytes).unwrap();
-    let asset = crate::update::AssetReceipt {
+    let asset = crate::receipt::AssetReceipt {
         relative_path: "test.acb".into(),
         provider: Provider::Cri,
         bytes: bytes.len() as u64,

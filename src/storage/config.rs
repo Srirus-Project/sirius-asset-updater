@@ -1,11 +1,11 @@
 //! Storage configuration and its validation; nothing here touches storage.
 use super::{
     backend::{validate_backend, Backend, PublicReadPolicy},
-    rules::component,
     template::region_template,
 };
 use crate::{region::Region, stable_layout::Options, Error};
 use serde::{Deserialize, Serialize};
+use sirius_asset_files::path::is_storage_name;
 use std::{collections::HashSet, sync::Arc};
 
 #[derive(Clone, Deserialize)]
@@ -147,10 +147,10 @@ impl Config {
         for p in &self.providers {
             PublicReadPolicy::of(&p.backend)?;
             p.public_base()?;
-            if !component(&p.name)
+            if !is_storage_name(&p.name)
                 || !names.insert(&p.name)
                 || p.prefix.len() > 512
-                || !p.prefix.split('/').all(component)
+                || !p.prefix.split('/').all(is_storage_name)
             {
                 return Err(Error::Config);
             }

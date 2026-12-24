@@ -1,7 +1,7 @@
 //! One export run: input checks, resource plan, worker pool, journal and summary.
 use super::{cache, err, recorder::write_json, ExportConfig, ExportSummary, ResourceReport};
-use crate::{assets::Provider, Error, Receipt};
-use sirius_asset_core::log;
+use crate::{Error, Receipt};
+use sirius_asset_core::{cancel::cancelled, log, provider::Provider};
 use std::{
     collections::BTreeMap,
     fs,
@@ -46,7 +46,7 @@ impl ExportConfig {
         let input = fs::canonicalize(&self.input).map_err(err)?;
         let verified = tokio::select! {
             result = crate::verify::verify(&input) => result?,
-            _ = crate::service::cancelled(&mut stop) => return Err(Error::Cancelled),
+            _ = cancelled(&mut stop) => return Err(Error::Cancelled),
         };
         if verified.asset_files_verified != verified.planned_remote_files
             || verified.asset_files_verified == 0
@@ -76,7 +76,7 @@ impl ExportConfig {
         let mut job = tokio::task::spawn_blocking(move || self.execute(input, root, receipt, key));
         tokio::select! {
             result = &mut job => result.map_err(err)?,
-            _ = crate::service::cancelled(&mut stop) => {
+            _ = cancelled(&mut stop) => {
                 cancel.store(true, Ordering::Relaxed);
                 let _ = job.await;
                 Err(Error::Cancelled)

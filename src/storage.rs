@@ -7,7 +7,6 @@ mod journal_reader;
 mod progress;
 mod publish;
 mod remote_check;
-mod rules;
 mod stable;
 mod target;
 mod template;
@@ -20,7 +19,6 @@ pub use progress::UploadProgress;
 pub use target::{Plan, Publication, StableCounts, Target};
 
 pub(crate) use backend::{s3_operator, validate_backend};
-pub(crate) use rules::secret;
 
 use crate::region::Region;
 use serde::Deserialize;

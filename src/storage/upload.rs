@@ -3,10 +3,11 @@ use super::{
     backend::storage_error, config::Config, destination::Destination, progress::Reporter,
     remote_check::check_remote,
 };
-use crate::{export_verify::Object, service::cancelled, stable_layout::content_type, Error};
+use crate::{export_verify::Object, stable_layout::content_type, Error};
 use futures_util::{FutureExt, Stream, StreamExt};
 use opendal::Operator;
 use sha2::{Digest, Sha256};
+use sirius_asset_core::cancel::cancelled;
 use std::{
     path::Path,
     sync::{

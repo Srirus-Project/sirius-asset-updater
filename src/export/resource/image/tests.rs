@@ -1,9 +1,7 @@
 use super::*;
-use crate::{
-    assets::Provider,
-    export::{image::RowOrder, tests::config},
-};
+use crate::export::{image::RowOrder, tests::config};
 use sha2::{Digest, Sha256};
+use sirius_asset_core::provider::Provider;
 use sirius_asset_testkit::unity::{synthetic_texture, synthetic_texture_array};
 use std::io::Cursor;
 
@@ -15,7 +13,7 @@ fn texture_arrays_export_every_mip_zero_layer_with_correct_stride_and_scope() {
         fs::create_dir_all(input.join("assets")).unwrap();
         let (file, layers, payload) = synthetic_texture_array(streamed, false, 4);
         fs::write(input.join("assets/array.assets"), &file).unwrap();
-        let asset = crate::update::AssetReceipt {
+        let asset = crate::receipt::AssetReceipt {
             relative_path: "array.assets".into(),
             provider: Provider::UnityBundle,
             bytes: file.len() as u64,
@@ -117,7 +115,7 @@ fn texture_arrays_preserve_each_layer_across_image_renditions() {
     let (file, layers, _) = synthetic_texture_array(false, false, 4);
     fs::create_dir(root.path().join("assets")).unwrap();
     fs::write(root.path().join("assets/array.assets"), &file).unwrap();
-    let asset = crate::update::AssetReceipt {
+    let asset = crate::receipt::AssetReceipt {
         relative_path: "array.assets".into(),
         provider: Provider::UnityBundle,
         bytes: file.len() as u64,
@@ -254,7 +252,7 @@ fn all_image_rendition_sets_export_and_decode_with_independent_ffmpeg() {
     fs::write(&input, &texture).unwrap();
     fs::create_dir(root.path().join("assets")).unwrap();
     fs::write(root.path().join("assets/texture.assets"), &texture).unwrap();
-    let asset = crate::update::AssetReceipt {
+    let asset = crate::receipt::AssetReceipt {
         relative_path: "texture.assets".into(),
         provider: Provider::UnityBundle,
         bytes: texture.len() as u64,

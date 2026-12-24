@@ -1,11 +1,9 @@
 use super::*;
-use crate::{
-    assets::Provider,
-    export::{
-        media::{Retry, Strategy},
-        tests::config,
-    },
+use crate::export::{
+    media::{Retry, Strategy},
+    tests::config,
 };
+use sirius_asset_core::provider::Provider;
 
 #[test]
 fn secrets_ready_requires_the_split_acb_secret_a_job_would_read() {

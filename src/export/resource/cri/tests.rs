@@ -1,11 +1,9 @@
 use super::*;
-use crate::{
-    assets::Provider,
-    export::{
-        config::max_output, media::validate_wav, recorder::write_json, tests::config, ExportSummary,
-    },
+use crate::export::{
+    config::max_output, media::validate_wav, recorder::write_json, tests::config, ExportSummary,
 };
 use sha2::{Digest, Sha256};
+use sirius_asset_core::provider::Provider;
 use sirius_asset_testkit::{acb::synthetic_acb, adx::synthetic_adx};
 use std::collections::BTreeMap;
 
@@ -20,7 +18,7 @@ async fn cri_container_preservation_keeps_exact_bytes_and_rejects_decoded_comple
         fs::create_dir_all(input.join("assets")).unwrap();
         let name = format!("source.{extension}");
         fs::write(input.join("assets").join(&name), &bytes).unwrap();
-        let asset = crate::update::AssetReceipt {
+        let asset = crate::receipt::AssetReceipt {
             relative_path: name,
             provider: Provider::Cri,
             bytes: bytes.len() as u64,

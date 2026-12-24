@@ -3,10 +3,9 @@ use super::{config::ServiceConfig, service::Service};
 use crate::{
     config_env::{load, Document},
     server::{serve, TlsConfig},
-    service::cancelled,
     Error,
 };
-use sirius_asset_core::log;
+use sirius_asset_core::{cancel::cancelled, log};
 use std::path::Path;
 use tokio::sync::watch;
 

@@ -1,12 +1,13 @@
 //! Addressables decoding, native keys and selection.
 use crate::{
-    assets, catalog,
+    catalog,
     test_support::catalog::{
         catalog_fixture, labeled_catalog, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER,
     },
     Error,
 };
 use sha2::{Digest, Sha256};
+use sirius_asset_core::provider::Provider;
 
 #[test]
 fn catalog_parser_preserves_dependencies_and_rejects_malformed_buffers() {
@@ -25,7 +26,7 @@ fn catalog_parser_preserves_dependencies_and_rejects_malformed_buffers() {
         .plan("https://static.example/asset/r1/iOS/h1")
         .unwrap();
     assert_eq!(plan.assets.len(), 2);
-    assert_eq!(plan.assets[0].provider, assets::Provider::EncryptedBundle);
+    assert_eq!(plan.assets[0].provider, Provider::EncryptedBundle);
     for end in 0..bytes.len() {
         assert!(Catalog::parse(&bytes[..end]).is_err(), "truncated at {end}");
     }

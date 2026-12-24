@@ -1,6 +1,7 @@
 use super::*;
-use crate::{assets::Provider, export::tests::config};
+use crate::export::tests::config;
 use sha2::{Digest, Sha256};
+use sirius_asset_core::provider::Provider;
 use sirius_asset_testkit::unity::{
     synthetic_texture, synthetic_typed_object, synthetic_unity_media,
 };
@@ -22,7 +23,7 @@ fn unity_media_extracts_inline_and_dependency_payloads_with_safe_object_names() 
             fs::create_dir_all(input.join("assets")).unwrap();
             let (file, payload) = synthetic_unity_media(class, external, false, false);
             fs::write(input.join("assets/media.assets"), &file).unwrap();
-            let asset = crate::update::AssetReceipt {
+            let asset = crate::receipt::AssetReceipt {
                 relative_path: "media.assets".into(),
                 provider: Provider::UnityBundle,
                 bytes: file.len() as u64,

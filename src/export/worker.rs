@@ -1,6 +1,7 @@
 //! One resource: byte budgets, staging directory, engine dispatch and atomic publication.
 use super::{err, ExportConfig, ResourceReport};
-use crate::{assets::Provider, Error};
+use crate::Error;
+use sirius_asset_core::provider::Provider;
 use std::{fs, path::Path};
 
 impl ExportConfig {
@@ -8,7 +9,7 @@ impl ExportConfig {
         &self,
         input: &Path,
         root: &Path,
-        asset: &crate::update::AssetReceipt,
+        asset: &crate::receipt::AssetReceipt,
         i: usize,
         key: u64,
         dependencies: Option<&std::collections::BTreeSet<String>>,

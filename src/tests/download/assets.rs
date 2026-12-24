@@ -1,7 +1,8 @@
 //! Resource downloads: decryption, limits, retries, concurrency, cancellation and progress.
 use super::upstream::{enable_assets, serve};
 use crate::{
-    assets, jobs,
+    crypt::BundleKey,
+    jobs,
     test_support::{
         catalog::{catalog, catalog_fixture, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
         fixtures,
@@ -14,8 +15,7 @@ use std::{sync::Arc, time::Duration};
 
 #[test]
 fn bundle_ctr_matches_independent_openssl_vector_and_preserves_tail() {
-    let key = assets::BundleKey::from_hex("000102030405060708090a0b0c0d0e0f", "1011121314151617")
-        .unwrap();
+    let key = BundleKey::from_hex("000102030405060708090a0b0c0d0e0f", "1011121314151617").unwrap();
     let raw = fixtures::BUNDLE_PREFIX;
     let mut expected: Vec<u8> = (0..raw.len()).map(|i| (i % 251) as u8).collect();
     expected[..8].copy_from_slice(b"UnityFS\0");

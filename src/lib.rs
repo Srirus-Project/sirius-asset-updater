@@ -1,7 +1,6 @@
 //! Sirius snapshot consumption and bounded asset acquisition.
 pub mod access_log;
 pub mod application_log;
-pub mod assets;
 mod cache;
 pub mod catalog;
 mod client;
@@ -16,8 +15,6 @@ pub mod export_options;
 pub mod export_verify;
 pub mod jobs;
 pub mod media_backend;
-#[cfg(feature = "media-ffi")]
-pub mod media_ffi;
 mod media_gate;
 pub mod network;
 pub mod proxy;
@@ -35,7 +32,6 @@ pub mod stage_limits;
 pub mod storage;
 pub mod storage_credentials;
 pub mod storage_sts;
-mod update;
 pub mod verify;
 
 #[cfg(test)]
@@ -46,7 +42,7 @@ mod tests;
 use sirius_asset_core::identity::AppIdentity;
 
 pub use client::CatalogClient;
-pub use download_config::{CdnAuth, Config};
+pub use download_config::{AssetConfig, CdnAuth, Config, DecryptConfig};
 pub use receipt::Receipt;
 pub use sirius_asset_core::{region, Error};
 pub use snapshot::{

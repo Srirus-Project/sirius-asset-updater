@@ -1,9 +1,8 @@
 //! Fake Game API and CDN on one loopback listener, in the JP and the Global layout.
 use crate::{
-    assets,
     test_support::fixtures,
     tests::{global_snapshot, snapshot, GLOBAL_BASE_HASH},
-    CatalogClient, CdnAuth, CdnAuthorization, Config, SnapshotResponse,
+    AssetConfig, CatalogClient, CdnAuth, CdnAuthorization, Config, DecryptConfig, SnapshotResponse,
 };
 use axum::{
     extract::State,
@@ -196,13 +195,13 @@ pub(in crate::tests) fn enable_assets(cfg: &mut Config, decrypt: bool) {
     let seed = format!("BUNDLE_SEED_{id}");
     std::env::set_var(&key, "000102030405060708090a0b0c0d0e0f");
     std::env::set_var(&seed, "1011121314151617");
-    cfg.assets = Some(assets::AssetConfig {
+    cfg.assets = Some(AssetConfig {
         selection: Default::default(),
         concurrency: 1,
         cache_directory: None,
         max_file_bytes: 1024 * 1024,
         max_total_bytes: 4 * 1024 * 1024,
-        decrypt: decrypt.then_some(assets::DecryptConfig {
+        decrypt: decrypt.then_some(DecryptConfig {
             key_hex_env: key,
             nonce_seed_hex_env: seed,
         }),

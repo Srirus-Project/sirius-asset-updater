@@ -172,14 +172,14 @@ impl Media<'_> {
         output: &Path,
         deadline: Instant,
     ) -> Result<bool, FfmpegError> {
-        use crate::media_ffi::{self, MediaError};
+        use sirius_asset_media::ffi::{self, MediaError};
         let result = {
             let _permit = self.admission.media_until(deadline)?;
             let _cpu = self.admission.cpu_until(deadline)?;
-            media_ffi::controlled(self.admission.cancel.clone(), deadline, || match encoding {
-                Encoding::Flac => media_ffi::convert_wav_to_flac(input, output),
-                Encoding::Mp3 => media_ffi::convert_wav_to_mp3(input, output),
-                Encoding::Mp4 => media_ffi::convert_video_to_mp4(input, output),
+            ffi::controlled(self.admission.cancel.clone(), deadline, || match encoding {
+                Encoding::Flac => ffi::convert_wav_to_flac(input, output),
+                Encoding::Mp3 => ffi::convert_wav_to_mp3(input, output),
+                Encoding::Mp4 => ffi::convert_video_to_mp4(input, output),
             })
         };
         let Err(error) = result else {

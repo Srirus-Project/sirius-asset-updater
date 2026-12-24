@@ -6,6 +6,7 @@ use reqsign_aws_v4::{
 };
 use reqsign_core::{Context, HttpSend, ProvideCredential, ProvideCredentialChain, Signer};
 use serde::Deserialize;
+use sirius_asset_core::secret;
 use std::{fmt, time::Duration};
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -49,7 +50,7 @@ impl Config {
         }
         let mut grant = AssumeRoleGrant::new(&self.role_arn, &self.session_name);
         if let Some(name) = &self.external_id_env {
-            grant = grant.with_external_id(crate::storage::secret(name)?);
+            grant = grant.with_external_id(secret::storage(name)?);
         }
         grant
             .validate_for_region(&self.region)
@@ -90,7 +91,7 @@ impl Config {
             .with_role_session_name(self.session_name.clone())
             .with_duration_seconds(self.duration_seconds);
         if let Some(name) = &self.external_id_env {
-            inner = inner.with_external_id(crate::storage::secret(name)?);
+            inner = inner.with_external_id(secret::storage(name)?);
         }
         Ok(ProvideCredentialChain::new().push(Provider { context, inner }))
     }

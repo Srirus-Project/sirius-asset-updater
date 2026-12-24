@@ -1,7 +1,7 @@
 //! The download cache: identity, reuse, repair and its writer lock.
 use super::upstream::{enable_assets, serve};
 use crate::{
-    assets, cache,
+    cache,
     test_support::{
         catalog::{catalog_fixture, CRI_PROVIDER, CRYPT_PROVIDER},
         fixtures,
@@ -12,6 +12,7 @@ use crate::{
 use axum::http::StatusCode;
 use chrono::Utc;
 use sha2::{Digest, Sha256};
+use sirius_asset_core::provider::Provider;
 use sirius_asset_files::digest;
 use std::time::Duration;
 
@@ -63,7 +64,7 @@ async fn cache_survives_failed_runs_reuses_verified_bytes_and_repairs_corruption
         &format!("jp:release:iOS:{url}"),
         &hex::encode(Sha256::digest(&bytes)),
         "a",
-        assets::Provider::Cri,
+        Provider::Cri,
     );
     std::fs::write(cache.path().join(id).join("data"), b"wrong").unwrap();
     let repaired = client.fetch().await.unwrap();
@@ -130,7 +131,7 @@ async fn encrypted_cache_preserves_ciphertext_and_can_be_redecrypted_on_rerun() 
         &format!("jp:release:iOS:{url}"),
         &hex::encode(Sha256::digest(&bytes)),
         "fixture.bundle",
-        assets::Provider::EncryptedBundle,
+        Provider::EncryptedBundle,
     );
     assert_eq!(
         std::fs::read(cache.path().join(id).join("data")).unwrap(),
@@ -141,7 +142,6 @@ async fn encrypted_cache_preserves_ciphertext_and_can_be_redecrypted_on_rerun() 
 
 #[test]
 fn cache_identity_isolated_by_origin_catalog_version_path_and_provider_and_lock_excludes_writers() {
-    use crate::assets::Provider;
     let id = crate::cache::identity(
         "https://one/asset/r1/iOS/h1/catalog_main.bin",
         "hash1",
@@ -198,17 +198,14 @@ fn cache_identity_separates_regions_even_with_shared_cdn_and_catalog() {
         "en:release:Android:https://shared/catalog",
         "same",
         "a",
-        assets::Provider::Cri,
+        Provider::Cri,
     );
     for scope in [
         "kr:release:Android:https://shared/catalog",
         "en:review:Android:https://shared/catalog",
         "en:release:iOS:https://shared/catalog",
     ] {
-        assert_ne!(
-            id,
-            cache::identity(scope, "same", "a", assets::Provider::Cri)
-        );
+        assert_ne!(id, cache::identity(scope, "same", "a", Provider::Cri));
     }
 }
 

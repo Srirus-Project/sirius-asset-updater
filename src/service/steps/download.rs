@@ -1,6 +1,7 @@
 //! Fetches the current catalog and its files into the job's directory.
-use super::{super::cancelled, documents, Run};
+use super::{documents, Run};
 use crate::{jobs::Progress, CatalogClient, Error};
+use sirius_asset_core::cancel::cancelled;
 use std::{path::PathBuf, time::Duration};
 use tokio::sync::watch;
 

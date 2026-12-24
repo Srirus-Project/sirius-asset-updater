@@ -8,10 +8,11 @@ pub(super) use acl::PublicReadPolicy;
 pub(crate) use s3::s3_operator;
 pub use write_options::S3WriteOptions;
 
-use super::rules::{component, secret};
 use crate::Error;
 use opendal::Operator;
 use serde::Deserialize;
+use sirius_asset_core::secret;
+use sirius_asset_files::path::is_storage_name;
 use std::path::{Path, PathBuf};
 
 fn path_style() -> bool {
@@ -105,7 +106,7 @@ pub(crate) fn validate_backend(backend: &Backend) -> Result<(), Error> {
                 || !bucket
                     .bytes()
                     .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'.')
-                || !component(region)
+                || !is_storage_name(region)
             {
                 return Err(Error::Config);
             }
@@ -118,10 +119,10 @@ pub(crate) fn validate_backend(backend: &Backend) -> Result<(), Error> {
                 }
                 file.read()?;
             } else {
-                secret(access_key_id_env)?;
-                secret(secret_access_key_env)?;
+                secret::storage(access_key_id_env)?;
+                secret::storage(secret_access_key_env)?;
                 if let Some(env) = session_token_env {
-                    secret(env)?;
+                    secret::storage(env)?;
                 }
             }
         }

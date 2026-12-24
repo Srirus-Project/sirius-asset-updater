@@ -1,7 +1,8 @@
 //! S3-compatible storage.
 use super::{storage_error, Backend};
-use crate::{storage::rules::secret, Error};
+use crate::Error;
 use opendal::{services, HttpTransporter, OperationContext, Operator};
+use sirius_asset_core::secret;
 use std::time::Duration;
 
 /// Build a signed, verified-TLS, no-proxy, no-redirect S3 operator for a validated backend.
@@ -52,19 +53,19 @@ pub(crate) fn s3_operator(backend: &Backend, public: bool) -> Result<Operator, E
                 builder = builder.credential_provider_chain(chain);
             } else {
                 builder = builder
-                    .access_key_id(&secret(access_key_id_env)?)
-                    .secret_access_key(&secret(secret_access_key_env)?);
+                    .access_key_id(&secret::storage(access_key_id_env)?)
+                    .secret_access_key(&secret::storage(secret_access_key_env)?);
                 let token = session_token_env
                     .as_ref()
-                    .map(|name| secret(name))
+                    .map(|name| secret::storage(name))
                     .transpose()?;
                 if let Some(value) = &token {
                     builder = builder.session_token(value);
                 }
                 if let Some(role) = assume_role {
                     builder = builder.credential_provider_chain(role.chain(
-                        &secret(access_key_id_env)?,
-                        &secret(secret_access_key_env)?,
+                        &secret::storage(access_key_id_env)?,
+                        &secret::storage(secret_access_key_env)?,
                         token.as_deref(),
                     )?);
                 }

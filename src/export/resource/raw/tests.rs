@@ -1,8 +1,6 @@
 use super::*;
-use crate::{
-    assets::Provider,
-    export::{recorder::write_json, tests::config, ExportSummary},
-};
+use crate::export::{recorder::write_json, tests::config, ExportSummary};
+use sirius_asset_core::provider::Provider;
 use sirius_asset_testkit::unity::synthetic_texture;
 
 #[tokio::test]
@@ -18,7 +16,7 @@ async fn raw_bundles_publish_verified_source_bytes_alone_or_with_decoded_images(
             texture
         };
         fs::write(input.join("assets/nested/a.bundle"), &source).unwrap();
-        let asset = crate::update::AssetReceipt {
+        let asset = crate::receipt::AssetReceipt {
             relative_path: "nested/a.bundle".into(),
             provider: Provider::EncryptedBundle,
             bytes: source.len() as u64,
@@ -128,7 +126,7 @@ fn raw_bundles_fail_without_partial_publication_on_corruption_limits_and_cancell
     fs::create_dir_all(input.join("assets")).unwrap();
     let (source, _) = synthetic_texture();
     fs::write(input.join("assets/a.bundle"), &source).unwrap();
-    let mut asset = crate::update::AssetReceipt {
+    let mut asset = crate::receipt::AssetReceipt {
         relative_path: "a.bundle".into(),
         provider: Provider::UnityBundle,
         bytes: source.len() as u64,
