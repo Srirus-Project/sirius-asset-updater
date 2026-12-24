@@ -9,11 +9,13 @@ mod credentials;
 mod fake_s3;
 mod locations;
 mod publication;
+mod remote_object;
 mod s3_options;
 mod stable;
 mod stable_export;
 mod upload;
 
+use credentials::role;
 use fake_s3::server;
 
 fn local(directory: PathBuf) -> Provider {

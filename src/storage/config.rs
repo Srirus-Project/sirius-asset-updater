@@ -1,6 +1,6 @@
 //! Storage configuration and its validation; nothing here touches storage.
 use super::{
-    backend::{validate_backend, Backend, PublicReadPolicy},
+    backend::{Backend, PublicReadPolicy},
     template::region_template,
 };
 use crate::{region::Region, Error};
@@ -155,7 +155,7 @@ impl Config {
             {
                 return Err(Error::Config);
             }
-            validate_backend(&p.backend)?;
+            p.backend.validate()?;
             if let Some(options) = p.layout.stable() {
                 options.validate()?;
             }

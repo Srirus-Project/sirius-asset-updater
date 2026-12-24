@@ -1,6 +1,18 @@
 use super::*;
 use sirius_asset_testkit::sts::{self, Sts};
 
+/// The role of the fixture, which this server hands out.
+pub(super) fn role(sts: &Sts) -> crate::storage_sts::Config {
+    crate::storage_sts::Config {
+        role_arn: "arn:aws:iam::123456789012:role/fixture".into(),
+        region: "us-east-1".into(),
+        session_name: "sirius-fixture".into(),
+        external_id_env: None,
+        duration_seconds: 3600,
+        test_endpoint: Some(sts.endpoint().into()),
+    }
+}
+
 #[tokio::test]
 async fn s3_assume_role_publishes_with_temporary_keys_and_bounds_stalled_acquisition() {
     for stalled in [false, true] {
@@ -18,14 +30,7 @@ async fn s3_assume_role_publishes_with_temporary_keys_and_bounds_stalled_acquisi
         storage.config.object_timeout_seconds = if stalled { 1 } else { 5 };
         storage.config.remove_local_after_upload = stalled;
         if let Backend::S3 { assume_role, .. } = &mut storage.config.providers[0].backend {
-            *assume_role = Some(Box::new(crate::storage_sts::Config {
-                role_arn: "arn:aws:iam::123456789012:role/fixture".into(),
-                region: "us-east-1".into(),
-                session_name: "sirius-fixture".into(),
-                external_id_env: None,
-                duration_seconds: 3600,
-                test_endpoint: Some(sts.endpoint().into()),
-            }));
+            *assume_role = Some(Box::new(role(&sts)));
         }
         let credential_root = tempfile::tempdir().unwrap();
         if !stalled {

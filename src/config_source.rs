@@ -4,11 +4,13 @@
 //! the OpenDAL backends Sirius already builds for publication (`fs`, `s3`). The URI names only
 //! the backend and object key; every backend setting, including credential *references*, comes
 //! from typed `SIRIUS_ASSET_CONFIG_SOURCE__*` variables decoded with `deny_unknown_fields`.
-//! S3 access reuses the storage validation, credential-file, STS and transport code, so the same
-//! verified-TLS, no-proxy, no-redirect policy applies. Errors are static and never contain the
-//! URI, endpoint, key, credential names or credential values.
-use crate::{storage, Error};
-use opendal::{services, Operator};
+//! The storage code validates the backend and reads the object with its credential-file, STS and
+//! transport code, so the same verified-TLS, no-proxy, no-redirect policy applies. Errors are static
+//! and never contain the URI, endpoint, key, credential names or credential values.
+use crate::{
+    storage::{remote_object, Backend},
+    Error,
+};
 use serde::Deserialize;
 use sirius_asset_config::Document;
 use std::{
@@ -86,8 +88,8 @@ pub(crate) enum Location {
 /// A validated remote source. Deliberately not `Debug`: it carries the object key.
 pub(crate) struct Remote {
     key: String,
-    source: Source,
-    scheme: Scheme,
+    backend: Backend,
+    timeout: Duration,
 }
 
 /// Resolve the download configuration location from a variable snapshot.
@@ -123,23 +125,16 @@ pub(crate) fn locate(vars: &[(String, String)]) -> Result<Location, Error> {
     if !(1..=300).contains(&source.timeout_seconds) {
         return Err(Error::Config);
     }
-    match (scheme, &source.fs, &source.s3) {
-        (Scheme::Fs, Some(fs), None) => {
-            let root = &fs.root;
-            if !root.is_absolute()
-                || root.to_str().is_none()
-                || root.components().any(|c| matches!(c, Component::ParentDir))
-            {
-                return Err(Error::Config);
-            }
-        }
-        (Scheme::S3, None, Some(s3)) => storage::validate_backend(&s3.backend())?,
+    let backend = match (scheme, source.fs, source.s3) {
+        (Scheme::Fs, Some(fs), None) => fs.backend()?,
+        (Scheme::S3, None, Some(s3)) => s3.backend(),
         _ => return Err(Error::Config),
-    }
+    };
+    backend.validate()?;
     Ok(Location::Remote(Box::new(Remote {
         key,
-        source,
-        scheme,
+        backend,
+        timeout: Duration::from_secs(source.timeout_seconds),
     })))
 }
 
@@ -169,75 +164,44 @@ fn parse_uri(uri: &str) -> Result<(Scheme, String), Error> {
     Ok((scheme, key.to_owned()))
 }
 
+impl FsSource {
+    fn backend(self) -> Result<Backend, Error> {
+        let root = self.root;
+        if !root.is_absolute()
+            || root.to_str().is_none()
+            || root.components().any(|c| matches!(c, Component::ParentDir))
+        {
+            return Err(Error::Config);
+        }
+        Ok(Backend::Local { directory: root })
+    }
+}
 impl S3Source {
-    fn backend(&self) -> storage::Backend {
-        storage::Backend::S3 {
-            credentials_file: self.credentials_file.clone(),
-            assume_role: self.assume_role.clone(),
+    fn backend(self) -> Backend {
+        Backend::S3 {
+            credentials_file: self.credentials_file,
+            assume_role: self.assume_role,
             request_payer: self.request_payer,
-            endpoint: self.endpoint.clone(),
+            endpoint: self.endpoint,
             write_options: Box::default(),
             path_style: self.path_style,
             public_read: false,
             public_read_include: vec![],
             public_read_exclude: vec![],
-            bucket: self.bucket.clone(),
-            region: self.region.clone(),
-            access_key_id_env: self.access_key_id_env.clone(),
-            secret_access_key_env: self.secret_access_key_env.clone(),
-            session_token_env: self.session_token_env.clone(),
+            bucket: self.bucket,
+            region: self.region,
+            access_key_id_env: self.access_key_id_env,
+            secret_access_key_env: self.secret_access_key_env,
+            session_token_env: self.session_token_env,
         }
     }
 }
 
 impl Remote {
-    fn operator(&self) -> Result<Operator, Error> {
-        match (self.scheme, &self.source.fs, &self.source.s3) {
-            (Scheme::Fs, Some(fs), _) => {
-                Operator::new(services::Fs::default().root(fs.root.to_str().ok_or(Error::Config)?))
-                    .map_err(|_| Error::Config)
-            }
-            (Scheme::S3, _, Some(s3)) => storage::s3_operator(&s3.backend(), false),
-            _ => Err(Error::Config),
-        }
-    }
-    /// Fetch one bounded snapshot of the object: stat, reject non-files and oversize objects,
-    /// then read exactly the stated length so a concurrently growing object cannot exceed the cap.
+    /// Fetch one bounded snapshot of the object.
     pub(crate) async fn fetch(&self) -> Result<String, Error> {
-        let limit = Duration::from_secs(self.source.timeout_seconds);
-        let bytes = tokio::time::timeout(limit, async {
-            let op = self.operator()?;
-            let meta = op.stat(&self.key).await.map_err(source_error)?;
-            if !meta.mode().is_file() {
-                return Err(Error::RemoteConfig);
-            }
-            let length = meta.content_length();
-            if length > MAX_BYTES {
-                return Err(Error::Size);
-            }
-            if length == 0 {
-                return Err(Error::Config);
-            }
-            let data = op
-                .read_with(&self.key)
-                .range(0..length)
-                .await
-                .map_err(source_error)?;
-            if data.len() as u64 != length {
-                return Err(Error::RemoteConfig);
-            }
-            Ok(data.to_vec())
-        })
-        .await
-        .map_err(|_| Error::Transport)??;
+        let bytes = remote_object::read(&self.backend, &self.key, MAX_BYTES, self.timeout).await?;
         String::from_utf8(bytes).map_err(|_| Error::Config)
-    }
-}
-fn source_error(error: opendal::Error) -> Error {
-    if error.is_temporary() {
-        Error::Transport
-    } else {
-        Error::RemoteConfig
     }
 }
 

@@ -4,6 +4,7 @@ use crate::Error;
 use opendal::{services, Operator};
 use std::path::{Component, Path};
 
+/// Open a destination, which must neither contain the export `source` nor lie in it.
 pub(super) fn operator(directory: &Path, source: &Path) -> Result<Operator, Error> {
     let source = std::fs::canonicalize(source).map_err(|_| Error::Io)?;
     let absolute = if directory.is_absolute() {
@@ -43,4 +44,10 @@ pub(super) fn operator(directory: &Path, source: &Path) -> Result<Operator, Erro
             .atomic_write_dir(staging.to_str().ok_or(Error::Config)?),
     )
     .map_err(storage_error)
+}
+
+/// Unlike a destination, a directory that is only read has no place it must not be in.
+pub(super) fn reader(directory: &Path) -> Result<Operator, Error> {
+    let root = directory.to_str().ok_or(Error::Config)?;
+    Operator::new(services::Fs::default().root(root)).map_err(|_| Error::Config)
 }

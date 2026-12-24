@@ -6,7 +6,7 @@ use sirius_asset_core::secret;
 use std::time::Duration;
 
 /// Build a signed, verified-TLS, no-proxy, no-redirect S3 operator for a validated backend.
-pub(crate) fn s3_operator(backend: &Backend, public: bool) -> Result<Operator, Error> {
+pub(super) fn operator(backend: &Backend, public: bool) -> Result<Operator, Error> {
     match backend {
         Backend::S3 {
             credentials_file,
