@@ -14,5 +14,4 @@ sirius-asset-journal.workspace = true
 serde.workspace = true
 
 [dev-dependencies]
-sirius-asset-testkit.workspace = true
 sonic-rs.workspace = true

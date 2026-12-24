@@ -1,7 +1,6 @@
 //! What a configuration can change about the keys and the publication under them.
 use serde::{Deserialize, Serialize};
-
-use crate::Error;
+use sirius_asset_core::Error;
 
 const DEFAULT_STRIP_PREFIXES: [&str; 1] = ["Assets/AddressableResources"];
 
@@ -45,7 +44,7 @@ impl Default for Options {
     }
 }
 impl Options {
-    pub(crate) fn validate(&self) -> Result<(), Error> {
+    pub fn validate(&self) -> Result<(), Error> {
         if self.strip_prefixes.len() > 16
             || self
                 .strip_prefixes

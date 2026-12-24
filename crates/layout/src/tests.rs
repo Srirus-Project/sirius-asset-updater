@@ -1,5 +1,5 @@
 use super::{class_names::snake_case, *};
-use crate::export::{ObjectIdentity, OutputRecord, ResourceReport};
+use sirius_asset_journal::report::{ObjectIdentity, OutputRecord, ResourceReport};
 
 fn out(
     path: &str,

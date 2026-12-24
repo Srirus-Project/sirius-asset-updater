@@ -1,7 +1,7 @@
 //! Content types of published objects.
 
 /// `Content-Type` for an object key, from its extension (served as-is by S3 website endpoints).
-pub(crate) fn content_type(key: &str) -> &'static str {
+pub fn content_type(key: &str) -> &'static str {
     let name = key.rsplit('/').next().unwrap_or(key).to_ascii_lowercase();
     let ext = name.rsplit_once('.').map_or("", |x| x.1);
     match ext {

@@ -1,5 +1,5 @@
 //! Plans the stable keys of an export from its records.
-use super::{
+use crate::{
     claim::Claims,
     cri_keys::{acb_track, cri_key, CueNames},
     entry::{Entry, Plan},
@@ -7,12 +7,12 @@ use super::{
     object_keys::ObjectKeys,
     options::Options,
 };
-use crate::export::{ObjectIdentity, OutputRecord, ResourceReport};
-use crate::Error;
+use sirius_asset_core::Error;
+use sirius_asset_journal::report::{ObjectIdentity, OutputRecord, ResourceReport};
 
 /// Plan stable keys for the records of a verified export, in the order of its journal. Nothing is
 /// read from disk here: `cue_names` supplies the content of the cue files.
-pub(crate) fn plan_resources(
+pub fn plan_resources(
     resources: &[ResourceReport],
     options: &Options,
     cue_names: &CueNames<'_>,

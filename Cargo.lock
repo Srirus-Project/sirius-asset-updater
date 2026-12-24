@@ -2837,7 +2837,6 @@ dependencies = [
  "serde",
  "sirius-asset-core",
  "sirius-asset-journal",
- "sirius-asset-testkit",
  "sonic-rs",
 ]
 

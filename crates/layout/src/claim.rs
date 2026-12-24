@@ -1,12 +1,12 @@
 //! Hands out unique keys.
 use std::collections::HashMap;
 
-use super::{
+use crate::{
     content_type::content_type,
     entry::{Entry, Plan},
     names::{join_ext, split_ext},
 };
-use crate::Error;
+use sirius_asset_core::Error;
 
 /// The plan under construction and the index of the entry holding each lowercased key.
 #[derive(Default)]

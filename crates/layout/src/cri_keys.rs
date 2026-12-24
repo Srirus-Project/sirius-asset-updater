@@ -1,10 +1,10 @@
 //! Keys of CRI resources and the cue names of their tracks.
-use super::names::{file_name, fix_file_name, join_ext, split_ext};
-use crate::export::{OutputRecord, ResourceReport};
+use crate::names::{file_name, fix_file_name, join_ext, split_ext};
+use sirius_asset_journal::report::{OutputRecord, ResourceReport};
 
 /// Reads the cue names, in file order, from the cue file at a path inside the export
 /// (`00007/00000.cues.json`). A file that cannot be used has no names.
-pub(crate) type CueNames<'a> = dyn Fn(&str) -> Vec<String> + 'a;
+pub type CueNames<'a> = dyn Fn(&str) -> Vec<String> + 'a;
 
 /// Addressables key `x_assets_x/dir/name_<32 hex>` -> (`x/dir`, `name`), e.g.
 /// `cri_assets_cri/sound/voice_<hash>` -> (`cri/sound`, `voice`).

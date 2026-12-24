@@ -1,13 +1,13 @@
 //! Keys of Unity objects.
 use std::collections::{HashMap, HashSet};
 
-use super::{
+use crate::{
     class_names::{class_name, semantic_dir},
     container::{container_key, strip_container},
     cri_keys::cri_location,
     names::{file_name, fix_file_name, join_ext, loose, split_ext, with_extension},
 };
-use crate::export::{ObjectIdentity, OutputRecord, ResourceReport};
+use sirius_asset_journal::report::{ObjectIdentity, OutputRecord, ResourceReport};
 
 pub(super) struct ObjectKeys<'a> {
     strip_prefixes: &'a [String],
