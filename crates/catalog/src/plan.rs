@@ -1,5 +1,5 @@
 //! The remote files behind a catalog, by provider and with safe paths.
-use super::Catalog;
+use crate::Catalog;
 use serde::Serialize;
 use sirius_asset_core::{provider::Provider, Error};
 use sirius_asset_files::path::is_bundle_path;

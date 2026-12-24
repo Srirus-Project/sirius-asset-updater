@@ -3,13 +3,10 @@ mod assets;
 
 pub use assets::{AssetConfig, DecryptConfig};
 
-use crate::{
-    application_log,
-    network::Network,
-    snapshot::{CdnAccess, CdnAuthorization, Expected, CATALOG_LOCALES},
-};
+use crate::{application_log, network::Network};
 use reqwest::Url;
 use serde::Deserialize;
+use sirius_asset_catalog::{CdnAccess, CdnAuthorization, Expected, CATALOG_LOCALES};
 use sirius_asset_core::{
     region::{Platform, Region},
     Error,

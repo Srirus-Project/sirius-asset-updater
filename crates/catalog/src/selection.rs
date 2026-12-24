@@ -1,5 +1,5 @@
 //! Which part of a catalog to download, and in which order.
-use super::{Catalog, Plan};
+use crate::{Catalog, Plan};
 use serde::{Deserialize, Serialize};
 use sirius_asset_core::{
     pattern::{Limits, Patterns},

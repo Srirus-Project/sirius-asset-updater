@@ -1,6 +1,6 @@
 //! Which resources to download, how many at once and within which limits.
-use crate::catalog::Selection;
 use serde::Deserialize;
+use sirius_asset_catalog::Selection;
 use sirius_asset_core::Error;
 use std::path::PathBuf;
 
