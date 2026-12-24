@@ -43,8 +43,8 @@ servers. It depends on no other workspace crate and may only be a dev-dependency
   runtime are not dependencies.
 - `layout` only computes: no file system, environment, network, process or tokio.
 - `CARGO_PKG_*` is read only by the root, which passes its identity down.
-- Every log event names its target with a constant from `crates/core/src/log.rs`; the filter passes
-  no others.
+- Every log event names its target with a constant from `crates/core/src/log.rs` and has only fields that
+  the log writes; the filter drops all others.
 - A source file has at most 500 lines without its tests.
 
 The script reads sources and manifests only, so it needs neither Cargo nor Git. There are no
@@ -57,8 +57,8 @@ Reviews keep the rest:
   without an error of a step: `worker_panicked`, `service_interrupted` and `partial_failure`
   ([the list](JOB_SERVICE.md#failed-jobs)). Other crates may have narrower types for their own
   callers. No error text, record or log event contains a secret.
-- The log writes only the fields that `crates/logging/src/layer.rs` permits and drops all others
-  silently. A new field is added there and to [APPLICATION_LOG.md](APPLICATION_LOG.md) on purpose.
+- The log writes only the fields that `crates/logging/src/layer.rs` permits. A new field is added there and to
+  [APPLICATION_LOG.md](APPLICATION_LOG.md) on purpose.
 - Limits that belong to the process, such as CPU permits and stage gates, are passed as runtime
   values. They are not hidden in a configuration structure, because the configuration is recorded.
 - Path and name rules differ on purpose (catalog paths, storage prefixes, readable keys). Each rule

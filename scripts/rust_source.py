@@ -192,7 +192,8 @@ class Source:
             index += 1
 
     def log_events(self):
-        """Line and target tokens of every event, span and #[instrument] in product code."""
+        """Line, target tokens and field names of every event, span and #[instrument] in product code. The names of
+        spans and #[instrument] are left out, because the log only writes events."""
         tokens = self.tokens
         for index, token in enumerate(tokens):
             if self.test[index]:
@@ -203,11 +204,19 @@ class Source:
                 arguments, sign = index + 1, "="
             else:
                 continue
-            target = None
-            for part in split(tokens[arguments + 1 : self.close.get(arguments, arguments)]):
+            target, parts = None, split(tokens[arguments + 1 : self.close.get(arguments, arguments)])
+            for part in parts:
                 if part[:2] == ["target", sign]:
                     target = part[2:]
-            yield self.lines[index], target
+            yield self.lines[index], target, [] if token.endswith("span") or sign == "=" else field_names(parts)
+
+    def strings_of(self, name):
+        """The strings in the constant array of this name."""
+        for index, token in enumerate(self.tokens):
+            if token == "const" and self.tokens[index + 1] == name:
+                start = self.tokens.index("=", index)
+                return [literal(value) for value in self.tokens[start : self.close.get(start + 1, start)] if is_literal(value)]
+        return []
 
     def constants(self):
         """String constants declared in this file."""
@@ -218,6 +227,19 @@ class Source:
                 if is_literal(value):
                     found[self.tokens[index + 1]] = literal(value)
         return found
+
+
+def field_names(parts):
+    """Names of the fields among the arguments of an event macro, up to its message."""
+    names = []
+    for part in parts:
+        if is_literal(part[0]) and part[1:2] != ["="]:
+            break
+        if part[1:2] in ([":"], ["::"]) or part == ["parent"]:  # target, name, parent or level
+            continue
+        name = part[: part.index("=")] if "=" in part else part
+        names.append("".join(literal(token) if is_literal(token) else token for token in name).lstrip("%?"))
+    return names
 
 
 def expand_use(tree, prefix=()):

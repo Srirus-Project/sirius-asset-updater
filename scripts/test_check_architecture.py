@@ -14,6 +14,7 @@ spec.loader.exec_module(architecture)
 RULES = tomllib.loads((scripts / "architecture.toml").read_text(encoding="utf-8"))
 ROOT = RULES["workspace"]["root"]
 LOG = "pub const ROOT: &str = \"sirius_asset_updater\";\npub const EXPORT: &str = \"sirius_asset_updater::export\";\n"
+FILTER = 'const PERMITTED: [&str; 3] = [\n    "message",\n    "id",\n    "a.b",\n];\nconst OTHER: &str = "secret";\n'
 
 
 class Workspace(unittest.TestCase):
@@ -29,6 +30,7 @@ class Workspace(unittest.TestCase):
             name = ROOT if short == "root" else RULES["workspace"]["prefix"] + short
             self.manifests[short] = {"name": name, "dependencies": list(edges), "dev-dependencies": []}
         self.write("crates/core/src/log.rs", LOG)
+        self.write("crates/logging/src/layer.rs", FILTER)
         for short in RULES["edges"]:
             self.write(self.path(short, "src/lib.rs"), "")
 
@@ -148,7 +150,7 @@ class Workspace(unittest.TestCase):
         for code in (
             "use sirius_asset_core::log;\nfn f() { tracing::info!(target: log::EXPORT, id = 1, \"done\"); }",
             "use sirius_asset_core::log::{ROOT as TARGET};\nfn f() { warn!(name: \"n\", target: TARGET, \"done\"); }",
-            "fn f() { tracing::error!(target: sirius_asset_core::log::ROOT, target = 1); }",
+            "fn f() { tracing::error!(target: sirius_asset_core::log::ROOT, a.b = 1); }",
             "#[tracing::instrument(skip(a), target = sirius_asset_core::log::ROOT)]\nfn f(a: u8) {}",
             "#[error(\"thiserror\")] struct E;\n#[cfg(test)] fn f() { tracing::info!(\"test\"); }",
         ):
@@ -168,6 +170,22 @@ class Workspace(unittest.TestCase):
             with self.subTest(code):
                 self.write("crates/export/src/lib.rs", code)
                 self.expect("crates/export/src/lib.rs", message)
+
+    def test_log_fields_are_written(self):
+        event = "use sirius_asset_core::log;\nfn f() { tracing::%s!(target: log::ROOT, %s); }"
+        for macro, fields in (
+            ("info", 'id = %x.secret, "secret {}", secret(1)'),
+            ("warn", "%id, a.b = ?secret, message = secret"),
+            ("event", 'tracing::Level::INFO, "a.b" = 1, id'),
+            ("info_span", '"a span", secret = 1'),
+        ):
+            with self.subTest(fields):
+                self.write("crates/export/src/lib.rs", event % (macro, fields))
+                self.assertEqual(self.problems(), [])
+        for fields in ("secret = 1", "id = 1, ?secret", 'secret, "text"', "id.secret = 1", "OTHER = 1"):
+            with self.subTest(fields):
+                self.write("crates/export/src/lib.rs", event % ("info", fields))
+                self.expect("crates/export/src/lib.rs:2", "the log drops the field")
 
     def test_log_constants_have_known_values(self):
         self.write("crates/core/src/log.rs", LOG + 'pub const CLIENT: &str = "sirius_asset_client";\n')

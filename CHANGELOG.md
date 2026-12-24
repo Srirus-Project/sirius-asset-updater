@@ -168,6 +168,13 @@ Content that changes without a new option, in every layout:
   document fails an update before the download instead of after it, and an edit made while a job runs
   counts for the next job.
 
+### Application log
+
+- An event and the end of its line are written together. Before, events of several threads could end up in one
+  line, and a full queue could drop only the end of a line; `queue_capacity` now counts events.
+- The log no longer drops the fields `ready` of a dry run, `max_failed` of an export with failed resources,
+  `max_attempts` and `delay_ms` of a repeated FFmpeg process and the sizes of a worker pool.
+
 ### Stable layout
 
 - A publication that failed or was cancelled can no longer leave a manifest that describes files it had already

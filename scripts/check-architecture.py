@@ -148,7 +148,9 @@ def check_identity(packages, rules, report):
                     report.problem(f"{source.name}:{line}", "only the root package knows its name and version")
 
 
-def check_log_targets(repo, packages, rules, report):
+def check_log_events(repo, packages, rules, report):
+    layer = repo / rules["log"]["filter"]
+    written = Source(layer, rules["log"]["filter"]).strings_of("PERMITTED") if layer.is_file() else []
     known, file = rules["log"]["targets"], repo / rules["log"]["constants"]
     constants = Source(file, rules["log"]["constants"]).constants() if file.is_file() else {}
     for name, value in constants.items():
@@ -157,7 +159,11 @@ def check_log_targets(repo, packages, rules, report):
     for package in packages.values():
         for source in package.product:
             default = []
-            for line, target in source.log_events():
+            for line, target, fields in source.log_events():
+                for field in fields:
+                    if field not in written:
+                        message = f"the log drops the field {field}; permit it in {rules['log']['filter']} or remove it"
+                        report.problem(f"{source.name}:{line}", message)
                 if target is None:
                     default.append(line)
                     continue
@@ -188,7 +194,7 @@ def check(repo, rules):
     check_dependencies(packages, shared, rules, report)
     check_pure(packages, rules, report)
     check_identity(packages, rules, report)
-    check_log_targets(repo, packages, rules, report)
+    check_log_events(repo, packages, rules, report)
     check_sizes(packages, rules, report)
     return report, packages
 

@@ -87,12 +87,12 @@ date: <HTTP DATE>
 exit code 0
 === log
 <TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"listen":"127.0.0.1:<PORT>","message":"Sirius asset service listening"}
-<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Update","region":"hk"}
-<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Export","region":"hk"}
-<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Verify","region":"hk"}
-<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Update","region":"hk"}
-<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Update","region":"hk"}
-<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Update","region":"hk"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Update","ready":true,"region":"hk"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Export","ready":true,"region":"hk"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Verify","ready":true,"region":"hk"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Update","ready":false,"region":"hk"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Update","ready":false,"region":"hk"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"message":"Dry-run plan","operation":"Update","ready":false,"region":"hk"}
 === state/jobs.json
 {"schema_version":2,"jobs":[],"completions":[]}
 (no newline at the end)

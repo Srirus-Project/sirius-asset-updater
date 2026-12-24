@@ -39,7 +39,10 @@ fn application_logging_filters_levels_fields_and_dependency_targets_and_flushes_
                 provider = %"garage",
                 bytes = 3_u64,
                 expected_bytes = 4_u64,
-                "all of these fields are written"
+                ready = true,
+                acb = Some(2_usize),
+                usm = None::<usize>,
+                "all of these fields with a value are written"
             );
         });
         drop(guard);
@@ -57,7 +60,7 @@ fn application_logging_filters_levels_fields_and_dependency_targets_and_flushes_
     );
     assert_eq!(rows[1]["level"].as_str(), Some("WARN"));
     assert!(text.contains(
-        r#""fields":{"bytes":3,"client_version":"1.1.0","expected_bytes":4,"message":"all of these fields are written","protocol_version":"1.0.4","provider":"garage","resource_version":"r1"}"#
+        r#""fields":{"acb":2,"bytes":3,"client_version":"1.1.0","expected_bytes":4,"message":"all of these fields with a value are written","protocol_version":"1.0.4","provider":"garage","ready":true,"resource_version":"r1"}"#
     ));
     assert!(!text.contains("must-not-appear"));
     assert!(!text.contains("\nforged-line"));
@@ -235,6 +238,52 @@ fn application_log_level_directives_filter_emitted_events_by_target() {
         Some("sirius_asset_updater::export::media")
     );
     assert!(!text.contains("-dropped"));
+}
+
+/// A line is one entry of the queue, so lines of different threads never mix and a full queue drops whole ones.
+#[test]
+fn concurrent_events_keep_their_lines() {
+    const THREADS: usize = 8;
+    const EVENTS: usize = 500;
+    for queue_capacity in [THREADS * EVENTS, 16] {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("application.log");
+        let config = Config {
+            format: Format::Json,
+            output: Output::File {
+                path: path.clone(),
+                rotation: Rotation::Never,
+                max_files: 7,
+            },
+            queue_capacity,
+            ..Default::default()
+        };
+        let (subscriber, guard) = config.subscriber().unwrap();
+        let subscriber = tracing::Dispatch::new(subscriber);
+        std::thread::scope(|scope| {
+            for _ in 0..THREADS {
+                scope.spawn(|| {
+                    tracing::dispatcher::with_default(&subscriber, || {
+                        for completed in 0..EVENTS {
+                            tracing::info!(target: log::ROOT, completed, "one of many events");
+                        }
+                    })
+                });
+            }
+        });
+        drop(guard);
+        let text = std::fs::read_to_string(&path).unwrap();
+        for line in text.lines() {
+            let row: sonic_rs::Value = sonic_rs::from_str(line).unwrap();
+            assert_eq!(
+                row["fields"]["message"].as_str(),
+                Some("one of many events")
+            );
+        }
+        if queue_capacity == THREADS * EVENTS {
+            assert_eq!(text.lines().count(), THREADS * EVENTS);
+        }
+    }
 }
 
 /// Sends one event to every given constant of `core::log`. A target is part of the static data of

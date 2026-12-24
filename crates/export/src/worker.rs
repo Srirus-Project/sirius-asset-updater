@@ -51,8 +51,8 @@ impl Exporter {
             target: log::EXPORT,
             workers,
             stage_auto_tune = stages.auto_tune,
-            acb = ?stages.acb, usm = ?stages.usm, hca = ?stages.hca, image = ?stages.image,
-            audio_encode = ?stages.audio_encode, video_encode = ?stages.video_encode,
+            acb = stages.acb, usm = stages.usm, hca = stages.hca, image = stages.image,
+            audio_encode = stages.audio_encode, video_encode = stages.video_encode,
             configured_workers = config.concurrency,
             auto_tune = config.cpu.auto_tune,
             "export resource worker pool"

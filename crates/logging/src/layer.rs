@@ -23,30 +23,45 @@ enum Value {
 }
 #[derive(Default)]
 struct Fields(BTreeMap<String, Value>);
+/// Every other field of an event is dropped. scripts/check-architecture.py compares the events with this list.
+const PERMITTED: [&str; 34] = [
+    "message",
+    "event",
+    "stage",
+    "region",
+    "job_id",
+    "status",
+    "error_code",
+    "completed",
+    "failed",
+    "max_failed",
+    "total",
+    "bytes",
+    "expected_bytes",
+    "cache_hits",
+    "listen",
+    "operation",
+    "ready",
+    "attempt",
+    "max_attempts",
+    "delay_ms",
+    "resource_version",
+    "client_version",
+    "protocol_version",
+    "provider",
+    "workers",
+    "configured_workers",
+    "auto_tune",
+    "stage_auto_tune",
+    "acb",
+    "usm",
+    "hca",
+    "image",
+    "audio_encode",
+    "video_encode",
+];
 fn permitted(name: &str) -> bool {
-    matches!(
-        name,
-        "message"
-            | "event"
-            | "stage"
-            | "region"
-            | "job_id"
-            | "status"
-            | "error_code"
-            | "completed"
-            | "failed"
-            | "total"
-            | "bytes"
-            | "expected_bytes"
-            | "cache_hits"
-            | "listen"
-            | "operation"
-            | "attempt"
-            | "resource_version"
-            | "client_version"
-            | "protocol_version"
-            | "provider"
-    )
+    PERMITTED.contains(&name)
 }
 fn bounded(value: &str) -> String {
     let mut end = value.len().min(1024);
@@ -111,7 +126,7 @@ impl<S: Subscriber> Layer<S> for AppLayer {
         let Ok(fields) = sonic_rs::to_string(&record.fields) else {
             return;
         };
-        let line = match self.format {
+        let mut line = match self.format {
             Format::Json => match sonic_rs::to_string(&record) {
                 Ok(line) => line,
                 Err(_) => return,
@@ -122,6 +137,8 @@ impl<S: Subscriber> Layer<S> for AppLayer {
                 record.timestamp, record.level, record.target, record.queue_dropped_records, fields
             ),
         };
-        let _ = writeln!(self.sink.clone(), "{line}");
+        // One write for the whole line, so that no other event gets between its text and its end.
+        line.push('\n');
+        let _ = self.sink.clone().write_all(line.as_bytes());
     }
 }

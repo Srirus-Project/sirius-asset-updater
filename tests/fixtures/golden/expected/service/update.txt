@@ -18,7 +18,7 @@ exit code 0
 <TIME>+00:00 INFO sirius_asset_updater dropped=0 {"message":"Download stage","region":"jp","stage":"publish"}
 <TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"verify"}
 <TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"export"}
-<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"auto_tune":false,"configured_workers":1,"message":"export resource worker pool","stage_auto_tune":false,"workers":1}
 <TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"verify_export"}
 <TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"publish"}
 <TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"client_version":"1.0.4","job_id":"<UUID 1>","message":"Job ended","protocol_version":"1.0.4","region":"jp","resource_version":"5.0.0","stage":"publish","status":"Completed"}

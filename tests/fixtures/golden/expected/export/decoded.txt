@@ -63,7 +63,7 @@ exit code 0
   "retained": true
 }
 === log
-<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"auto_tune":false,"configured_workers":1,"message":"export resource worker pool","stage_auto_tune":false,"workers":1}
 === files in native
 00000/0_41_layer_0000.png 129 cbe9389119a5e83bb39ac173c9e9154e5aef69eaadd40de2a36ccbde7774078c
 00000/0_41_layer_0000.webp 202 4b299d49a2edc1f21a122198c9a1eb25d19666e8bdbb85c3dea1dfac2b5088d3
@@ -164,7 +164,7 @@ exit code 0
   "retained": true
 }
 === log
-<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"auto_tune":false,"configured_workers":1,"message":"export resource worker pool","stage_auto_tune":false,"workers":1}
 === files in raw
 00000/0_41.object.bin 128 5567bb408406f3dfdfe39eca395e306be1bcfd8e17f067c03a0e261e07b04a21
 00001/0_29.object.bin 111 6d12e4a0230fbaa3f0195c397f9e1f421c104495acfe9dc3bba17a4cfb6bc3ef
@@ -256,7 +256,7 @@ exit code 0
   "retained": true
 }
 === log
-<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"auto_tune":false,"configured_workers":1,"message":"export resource worker pool","stage_auto_tune":false,"workers":1}
 === files in selected
 00002/0_7.png 209 b4d9db0b80aacd859eb6021565f31fbbe6141735699c7db67789fbc04a3e86be
 00002/0_7.webp 204 3706cfd9173e9786360e3d03b356c1bc383c362c7c7b60770aec234777699726

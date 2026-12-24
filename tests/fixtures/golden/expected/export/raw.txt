@@ -54,7 +54,7 @@ exit code 0
   "retained": true
 }
 === log
-<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"auto_tune":false,"configured_workers":1,"message":"export resource worker pool","stage_auto_tune":false,"workers":1}
 === files in all
 00000/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
 00001/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
@@ -143,7 +143,7 @@ exit code 0
   "retained": true
 }
 === log
-<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"auto_tune":false,"configured_workers":1,"message":"export resource worker pool","stage_auto_tune":false,"workers":1}
 === files in filtered
 00000/kept/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
 00001/kept/raw/bundles/texture.bundle 2312 ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1
@@ -224,7 +224,7 @@ exit code 0
   "retained": true
 }
 === log
-<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"auto_tune":false,"configured_workers":1,"message":"export resource worker pool","stage_auto_tune":false,"workers":1}
 === files in paths
 00000/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
 00001/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
@@ -303,7 +303,7 @@ exit code 0
   "retained": false
 }
 === log
-<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"auto_tune":false,"configured_workers":1,"message":"export resource worker pool","stage_auto_tune":false,"workers":1}
 === files in dropped
 resources.jsonl 1915 e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f
 summary.json 1002 ada2239f487f8e5617ab7e121e3a9392c7626f4deb77e4c0c9d5ba3d9cd22547
@@ -375,7 +375,7 @@ exit code 0
   "retained": true
 }
 === log
-<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"auto_tune":false,"configured_workers":1,"message":"export resource worker pool","stage_auto_tune":false,"workers":1}
 === files in cold
 00000/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
 00001/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
@@ -460,7 +460,7 @@ exit code 0
   "retained": true
 }
 === log
-<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
+<TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"auto_tune":false,"configured_workers":1,"message":"export resource worker pool","stage_auto_tune":false,"workers":1}
 === files in warm
 00000/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
 00001/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c

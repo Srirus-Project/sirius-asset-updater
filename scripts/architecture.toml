@@ -55,9 +55,11 @@ methods = ["canonicalize", "exists", "is_dir", "is_file", "is_symlink", "metadat
 crates = ["root"]
 
 # The log filter passes these targets only, and a target defaults to the module path. Every event and span
-# therefore names its target with a constant from this module.
+# therefore names its target with a constant from this module. The filter also drops every field that its
+# list PERMITTED does not have.
 [log]
 constants = "crates/core/src/log.rs"
+filter = "crates/logging/src/layer.rs"
 targets = [
   "sirius_asset_updater",
   "sirius_asset_updater::export",

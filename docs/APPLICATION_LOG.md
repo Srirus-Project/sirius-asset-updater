@@ -53,11 +53,10 @@ retains at most `max_files` (1–3650) matching its filename prefix. Use separat
 for application and access logs. An invalid or unwritable configured sink fails startup
 before the server binds or workers start. Relative paths use the process working directory.
 
-The nonblocking queue has 1–65536 places, default 4096. An event takes two of them, one for its text
-and one for the end of the line. A full queue drops what does not fit instead of blocking requests; the
-next event reports the cumulative number as `queue_dropped_records`. The guard flushes on normal
-process exit after worker shutdown. Abrupt process termination can lose queued events. The access log
-uses the same kind of queue, file output and rotation, but one place for each record.
+The nonblocking queue holds 1–65536 events, default 4096. A full queue drops whole events instead of
+blocking requests; the next event reports the cumulative number as `queue_dropped_records`. The guard
+flushes on normal process exit after worker shutdown. Abrupt process termination can lose queued events.
+The access log uses the same kind of queue, file output and rotation.
 
 JSON events contain UTC `timestamp`, `level`, `target`, `queue_dropped_records`, and `fields`.
 Text events use the same fields encoded as escaped JSON after a timestamp/level prefix, so
@@ -66,9 +65,11 @@ on a UTF-8 boundary. Only application targets are enabled, even at debug/trace; 
 HTTP/TLS/debug payload logging is disabled. `RUST_LOG` is not an alternate configuration path.
 
 Allowed fields are message/event/stage/region/job_id/status/error_code, progress counters
-(completed/failed/total/bytes/cache_hits), expected_bytes, listen/operation/attempt,
-resource_version/client_version/protocol_version of a snapshot and the configured name of a storage
-provider. The log drops every other field of an event without a trace. Headers, bodies, URLs,
+(completed/failed/max_failed/total/bytes/cache_hits), expected_bytes, listen/operation/ready,
+attempt/max_attempts/delay_ms of a retry, resource_version/client_version/protocol_version of a snapshot,
+the configured name of a storage provider and the size of a worker pool (workers/configured_workers/
+auto_tune, and the stages stage_auto_tune/acb/usm/hca/image/audio_encode/video_encode if they are limited).
+The log drops every other field; a check in CI refuses events with such a field. Headers, bodies, URLs,
 credentials, raw decoder errors and resource names are not recorded by application call sites. This
 is a field/target policy, not a sanitizer for arbitrary secrets embedded in allowed fields; keep
 future event messages static and use sanitized error codes. CLI error diagnostics and per-resource
