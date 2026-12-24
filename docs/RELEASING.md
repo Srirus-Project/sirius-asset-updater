@@ -40,8 +40,10 @@ the section is missing, empty or there twice.
    verifies the exact manifest/file hashes and starts the packaged application offline: it validates the
    example configuration with synthetic environment secrets and publishes a synthetic export to a local
    directory.
-5. Build the Dockerfile with `--build-arg VERSION=vX.Y.Z`. Validate non-root startup,
-   mounted configuration and runtime dependencies with `python3 scripts/smoke-container.py IMAGE`.
+5. Build the image with `docker build --pull --no-cache-filter runtime --build-arg VERSION=vX.Y.Z -t IMAGE .`.
+   The two cache options bring current root certificates and FFmpeg packages; the compiled dependencies
+   stay cached. Validate non-root startup, mounted configuration and runtime dependencies with
+   `python3 scripts/smoke-container.py IMAGE`.
 6. Audit the tracked tree and every public branch/tag for credentials, private paths and
    unnecessary history. Keep any development-history backup outside the repository.
 

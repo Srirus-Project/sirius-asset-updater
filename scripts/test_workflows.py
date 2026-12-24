@@ -76,6 +76,13 @@ class Workflows(unittest.TestCase):
         self.assertNotIn("push: true", docker["build"])
         self.assertNotIn("build-push-action", docker["publish"])
 
+    def test_the_published_image_has_no_cached_packages(self):
+        """A cached runtime stage would keep old root certificates and an old FFmpeg."""
+        build = jobs("docker.yml")["build"]
+        self.assertIn("\n          pull: true\n          no-cache-filters: runtime\n", build)
+        stages = re.findall(r"^FROM .* AS (\S+)$", (ROOT / "Dockerfile").read_text(encoding="utf-8"), re.MULTILINE)
+        self.assertEqual(stages[-1], "runtime")
+
     def test_a_release_uses_the_changelog_and_marks_prereleases(self):
         self.assertIn("run: python3 scripts/release-notes.py\n", jobs("release-gate.yml")["gate"])
         publish = jobs("release.yml")["publish"]

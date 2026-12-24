@@ -89,6 +89,9 @@ jobs:
         with:
           context: .
           load: true
+          # The cache is for the compiled dependencies. Base images and Alpine packages are always the current ones.
+          pull: true
+          no-cache-filters: runtime
           tags: ${{ env.SMOKE_IMAGE }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
