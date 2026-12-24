@@ -6,6 +6,7 @@ use crate::{
     service::cancelled,
     Error,
 };
+use sirius_asset_core::log;
 use std::path::Path;
 use tokio::sync::watch;
 
@@ -23,7 +24,7 @@ pub async fn run_file(path: &Path) -> Result<(), Error> {
         .await
         .map_err(|_| Error::Io)?;
     tracing::info!(
-        target: "sirius_asset_updater::service",
+        target: log::SERVICE,
         %listen,
         "Sirius asset service listening"
     );

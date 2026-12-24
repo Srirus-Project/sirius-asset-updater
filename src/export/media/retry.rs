@@ -1,5 +1,6 @@
 //! FFmpeg commands with retries: one deadline for all attempts and the waits between them.
 use super::{process::AttemptError, FfmpegError, Media};
+use sirius_asset_core::log;
 use std::{fs, path::Path};
 
 /// How often a command may run when it fails for a reason that can pass.
@@ -69,7 +70,7 @@ impl Media<'_> {
                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             // Paths and stderr are deliberately not logged here.
             tracing::warn!(
-                target: "sirius_asset_updater::export",
+                target: log::EXPORT,
                 stage = "media_retry",
                 attempt = retry,
                 max_attempts = self.retry.attempts,

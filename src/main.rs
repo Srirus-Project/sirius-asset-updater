@@ -1,3 +1,4 @@
+use sirius_asset_core::log;
 use sirius_asset_updater::{CatalogClient, Config, Error};
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
@@ -41,7 +42,11 @@ async fn main() -> std::process::ExitCode {
     match run(download).await {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
-            tracing::error!(error_code = error.code(), "Sirius asset command failed");
+            tracing::error!(
+                target: log::ROOT,
+                error_code = error.code(),
+                "Sirius asset command failed"
+            );
             eprintln!("{error}");
             std::process::ExitCode::from(if matches!(error, Error::Cancelled) {
                 130

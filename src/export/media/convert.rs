@@ -5,6 +5,7 @@ use super::{
     pcm_identity, FfmpegError, Media,
 };
 use crate::{stage_limits::Stage, Error};
+use sirius_asset_core::log;
 use std::{
     fs,
     io::Write,
@@ -156,7 +157,7 @@ impl Media<'_> {
         let _ = input;
         self.counters.fallbacks.fetch_add(1, Ordering::Relaxed);
         tracing::warn!(
-            target: "sirius_asset_updater::export",
+            target: log::EXPORT,
             stage = "media_cli_fallback",
             "Media encoding fell back to CLI"
         );

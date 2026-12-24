@@ -5,6 +5,7 @@ use crate::{
     jobs::Progress,
     Error,
 };
+use sirius_asset_core::log;
 use std::{
     path::{Path, PathBuf},
     time::Duration,
@@ -54,7 +55,7 @@ impl Run<'_> {
         }
         if partial {
             tracing::warn!(
-                target: "sirius_asset_updater::service",
+                target: log::SERVICE,
                 failed = summary.failed,
                 max_failed,
                 "Export finished with failed resources; publishing the rest"

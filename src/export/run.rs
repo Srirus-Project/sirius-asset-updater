@@ -1,6 +1,7 @@
 //! One export run: input checks, resource plan, worker pool, journal and summary.
 use super::{cache, err, recorder::write_json, ExportConfig, ExportSummary, ResourceReport};
 use crate::{assets::Provider, Error, Receipt};
+use sirius_asset_core::log;
 use std::{
     collections::BTreeMap,
     fs,
@@ -197,7 +198,7 @@ impl ExportConfig {
             .min(assets.len());
         let stages = self.admission().effective_stage_limits()?;
         tracing::info!(
-            target: "sirius_asset_updater::export",
+            target: log::EXPORT,
             workers,
             stage_auto_tune = stages.auto_tune,
             acb = ?stages.acb, usm = ?stages.usm, hca = ?stages.hca, image = ?stages.image,
@@ -284,7 +285,7 @@ impl ExportConfig {
                 let completed = summary.succeeded + summary.failed;
                 if completed.is_multiple_of(25) || !report.errors.is_empty() {
                     tracing::info!(
-                        target: "sirius_asset_updater::export",
+                        target: log::EXPORT,
                         stage = "export",
                         completed,
                         total = assets.len(),

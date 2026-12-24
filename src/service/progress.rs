@@ -3,6 +3,7 @@ use crate::{
     jobs::{JobStore, Progress},
     Error,
 };
+use sirius_asset_core::log;
 use tokio::sync::Mutex;
 
 pub(super) struct Reporter<'a> {
@@ -16,7 +17,7 @@ impl<'a> Reporter<'a> {
     /// Announces the next step; its counters start at zero.
     pub(super) async fn phase(&self, phase: &str) -> Result<(), Error> {
         tracing::info!(
-            target: "sirius_asset_updater::service",
+            target: log::SERVICE,
             job_id = self.job_id,
             stage = phase,
             "Job stage"

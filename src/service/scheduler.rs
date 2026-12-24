@@ -5,6 +5,7 @@ use crate::{
     Error,
 };
 use futures_util::FutureExt;
+use sirius_asset_core::log;
 use std::{collections::HashMap, sync::Arc, time::Duration};
 use tokio::sync::watch;
 
@@ -52,7 +53,7 @@ impl State {
                     match store.claim() {
                         Ok(Some(job)) => {
                             tracing::info!(
-                                target: "sirius_asset_updater::service",
+                                target: log::SERVICE,
                                 job_id = %job.id,
                                 region = job.request.region.name(),
                                 stage = "started",
@@ -124,7 +125,7 @@ impl State {
             Ok(job) => job,
             Err(_) => {
                 tracing::error!(
-                    target: "sirius_asset_updater::service",
+                    target: log::SERVICE,
                     job_id = %id,
                     error_code = "job_ledger_failed",
                     "Failed to persist job completion"
@@ -135,7 +136,7 @@ impl State {
         self.completion.wake();
         if job.status == Status::Failed {
             tracing::warn!(
-                target: "sirius_asset_updater::service",
+                target: log::SERVICE,
                 job_id = %job.id,
                 region = job.request.region.name(),
                 status = ?job.status,
@@ -144,7 +145,7 @@ impl State {
             );
         } else {
             tracing::info!(
-                target: "sirius_asset_updater::service",
+                target: log::SERVICE,
                 job_id = %job.id,
                 region = job.request.region.name(),
                 status = ?job.status,

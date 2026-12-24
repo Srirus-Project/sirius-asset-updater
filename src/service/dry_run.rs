@@ -6,6 +6,7 @@ use crate::{
     Error,
 };
 use serde::Serialize;
+use sirius_asset_core::log;
 use std::{path::Path, time::Duration};
 use tokio::sync::watch;
 
@@ -81,7 +82,7 @@ pub(super) async fn plan(
         result = work => {
             let plan = result.map_err(|_| Unplanned::Panicked)?;
             tracing::info!(
-                target: "sirius_asset_updater::service",
+                target: log::SERVICE,
                 region = plan.request.region.name(),
                 operation = ?plan.request.operation,
                 ready = plan.ready,
