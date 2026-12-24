@@ -1,5 +1,9 @@
 # Sirius 1.2.0 restoration and acceptance ledger
 
+> Historical record of how 1.2.0 was restored and accepted, with notes on 1.2.1. It describes the code, the file
+> names and the dependency versions of that time, before the split into crates, and is not updated. For the present
+> state see [ARCHITECTURE.md](ARCHITECTURE.md), [CHANGELOG.md](../CHANGELOG.md) and the other documents here.
+
 Objective: retain Haruki's reusable service/platform capabilities, replace all Sekai-specific logic with Sirius implementations, test the complete production pipeline on yhm01, then publish both repositories as 1.2.0. A working CLI or one successful export alone is not completion.
 
 Reference baseline: local Haruki-Sekai-API 07da6b80e6a59ece89251f4694afe94bea72e131 and Haruki-Sekai-Asset-Updater 3d33ed037f0ef5009e361e0535b3b19f8c239947. Preserve MIT attribution. Existing Sirius release baselines: API 5ab1e390ca514e550cb609ae4d299b19c105b79e, updater e7ffb7b905958de88aa8d5a06327dafcc8acd8ce.
