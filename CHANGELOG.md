@@ -2,53 +2,134 @@
 
 ## Unreleased
 
-- Security: the locked rustls-webpki (0.103.17), rustls (0.23.49), h2 (0.4.21) and ctutils (0.4.8)
-  are updated. The certificate check no longer accepts chains through distrusted intermediates
-  whose private keys are public (RUSTSEC-2026-0382); on Linux all outgoing HTTPS connections rely
-  on it. h2 now limits empty DATA frames (RUSTSEC-2026-0258). The rustls fix for handshake messages
-  across a key change (RUSTSEC-2026-0285) and the ctutils fix (RUSTSEC-2026-0385) are less severe
-  here. quinn-proto, quinn-udp and chacha20 are updated in the lock file too, but they are not
-  compiled into the binary.
-  - The TLS provider, protocol versions and cipher suites of the HTTPS listener are unchanged.
-- The other locked crates are updated within their version ranges, which clears the advisories for
-  tokio (RUSTSEC-2026-0386), url (RUSTSEC-2026-0592), serde_json (RUSTSEC-2026-0649, 0650 and 0659),
-  rustix (RUSTSEC-2026-0486) and zstd (RUSTSEC-2026-0391, 0395 to 0406 and 0410). No code path of the
-  updater reaches these defects. Two notices about unmaintained crates without a fixed version stay:
-  chrono and paste.
-  - PNG files keep their bytes. The new deflate library was compared with the old one at all three
-    `compression` settings.
-- JSON that nests more than 254 levels is an error; before, it could overflow the stack and end the
-  process (sonic-rs 0.5.12). A status of the Game API of less than 64 KiB was enough for that. Fields
-  that the updater does not know are still accepted, at any depth, and all exported JSON is unchanged.
-- unity-rs 0.7.1 decodes the Unity bundles.
-  - Pictures of HDR ASTC textures change once: their colors were rounded down, and a channel could be far
-    off. A comparison with 122 synthetic bundles showed no other difference, neither in pixels nor in the
-    bytes of PNG, WebP, BMP, TGA and JPEG files.
-  - A bundle is opened without a search for other files in its directory. An export of 12,000 small bundles
-    in one directory takes 5 seconds instead of 78.
-  - Arrays of bytes no longer count with a multiple of their length: a MonoBehaviour with more than 32 MiB of
-    embedded bytes is exported, where it failed the resource before. The JSON has the same form.
-  - The fields of a Font can be exported as JSON (`typetree_json`).
-  - The advisories for zip (RUSTSEC-2026-0367, 0368, 0369, 0429 and 0545 to 0548) no longer apply. The
-    updater was not affected.
-- Sound banks inside of Unity objects are taken directly from the object and no longer from its JSON. The
-  files are the same. An export of such a bank needs about a third less CPU time and 5 to 9 % less memory
-  at its peak. A MonoBehaviour whose JSON exceeds the output limit now fails with an error that names the
-  limit, whatever its size.
-- cridecoder 0.3.9 decodes the CRI media.
-  - A cue that refers to a waveform directly (`ReferenceType` 1) now names it. In the stable layout such
-    a file moves from its index (`00003.wav`) to `<cue>.wav`. A waveform that other cues play too gets
-    one more name, which can become its first.
-  - If that waveform is streamed or missing, the cue is left out with one warning
-    (`cue_without_waveform`), and the rest of the ACB is exported as before. An ACB with an empty
-    `TrackTable` or `TrackEventTable` no longer fails.
-- Interactive music is described: each cue that plays blocks gets a `cue-NNNNN.sequence.json` (kind
-  `cue_sequence_json`, stable key `<cue>.sequence.json`) beside its waveforms, with the blocks and their
-  lengths, notes, layer volumes, transitions, jumps and loops. A structure that the updater does not know
-  gives a file with `"status": "unsupported"`, the reason and one warning. The waveforms are the same with
-  and without it. See `docs/EXPORT.md#cues-with-blocks`.
-- New encoder options for exports, all off by default. Without them every file, summary and cache entry is as
-  before. Versions up to 1.2.9 refuse to verify or publish an export that used one of them. See
+The configurations, receipts, job ledgers and stable publications of 1.2.9 are used as they are, unless a
+point of the next section applies. Files change only where "Changed output" says so. Every new option is off
+by default and then changes no file, summary or cache entry.
+
+### Before the update
+
+- **Stable layouts that share a place.** The service no longer starts when two stable layouts of one storage
+  document, or of profiles of different regions, publish to the same place or one inside the other. Such
+  trees can overwrite each other's files, and `prune` can delete them. The error names both providers,
+  prefixes and profiles.
+  - Compare endpoint, bucket and prefix, or the directory, of all providers with the stable layout, and give
+    every region a place of its own, for example with `prefix: "{region}"`. Profiles of one region may still
+    share a tree. The words in a prefix do not matter: the Japanese catalog of `hk` may stay below `jp`.
+  - The `publish` command refuses such a document too (`storage_target_overlap`), and a dry run reports it as
+    `storage_config_invalid`. `plan-storage` works as before.
+- **Global profiles without `protocol_version`.** The default for HK, EN and KR is now 1.0.3 (was 1.0.1), as
+  in the API proxy, and the example configurations name it too. JP keeps 1.0.4. A profile that relied on the
+  default refuses snapshots from an older API that still reports 1.0.1; pin `protocol_version: 1.0.1` for
+  such an API.
+- **Credentials of a stable layout** must be able to read `_sirius/version.json`, as they already read
+  `_sirius/files.jsonl`.
+- **Scripts that match `pipeline_failed`** have to be changed, because a failed job now records the code of its
+  error (see "Job service").
+- **Old keys in storage.** Some keys of the stable layout move once. `prune: true` deletes the old ones only if
+  it is already set for the first publication after the update; later the manifest does not list them any
+  more. Without it they stay in storage. To delete them by hand, keep a copy of the old
+  `_sirius/files.jsonl` and see `docs/STABLE_LAYOUT.md#objects-that-no-manifest-lists`.
+- **Time and space.** Each profile with a download cache downloads its files once more, about 8 GB for a full
+  catalog. The old entries stay on disk until you delete them or set one of the new limits. As after every
+  update, the first export decodes everything again.
+- **Going back to 1.2.9** is possible: it reads the new job ledgers, receipts and stable publications, and its
+  next publication moves the keys back. Complete an interrupted publication first, and remove the new
+  options from the configurations. Most downloads and exports that used one of them are refused.
+
+### Changed output
+
+These keys of the stable layout move. A publication writes the file under its new key; the old object stays,
+unless `prune` deletes it. In a sample of 1,568 bundles of two JP releases with about 100,000 objects no key
+moves by the first four rows or the last one.
+
+| File | Old key | New key |
+| --- | --- | --- |
+| The single texture of a container, when its name differs only in case | `x.assets/texture2d/<name>.png` | `x.png` |
+| The only MonoBehaviour of an `.asset`, when it has another name | `x.assets/monobehaviour/<name>.json` | `x.json` |
+| Files of an ACB inside of such a MonoBehaviour | `x.assets/monobehaviour/<name>/<cue>.*` | `x/<cue>.*` |
+| The only TextAsset of a text file, when it has another name | `x.assets/text_asset/<name>.bytes` | `x.txt` |
+| Raw bundle | `dir/x.bundle/x.bundle.x.bundle` | `raw/dir/x.bundle`, its path in the export |
+| Track of a cue that plays blocks | `00001.*` | `<cue>.*`, `<cue>-2.*` |
+| Track of a cue that refers to it directly | `00003.*` | `<cue>.*` |
+| Objects of two bundles that ask for one key, and objects without a name | `x.json`, `x__dup2.json`, `transform_0.json` | the same keys, but they can change places |
+
+- **Gacha music.** `cri/sound/bgm/sound_bgm_gacha.wav` held the music of the home screen, because the cue plays
+  a sequence of blocks and its reference was looked up in the table of the plain sequences.
+  `sound_bgm_gacha.*` now holds the first track of the cue and the new `sound_bgm_gacha-2.*` the second;
+  `00001.*` and `00002.*` in that directory are no longer written.
+- **Direct cues** (`ReferenceType` 1) name their waveform. If other cues play it too, it gets one more name,
+  which can become its first.
+- **MonoBehaviours and texts.** An asset is loaded by its path, so nobody notices a wrong name in it. TextAssets
+  that another asset refers to, such as the parts of an ACB in an `.asset`, keep their keys.
+- **Order.** Bundles now take their keys in the order of their paths without the content hash, and not in the
+  order in which the export finished them. The same order numbers the objects without a name and sorts
+  `_sirius/files.jsonl`, so two exports of one release give the same manifest.
+- **Raw bundles.** One bundle with a name of 128 characters or more was enough to make the publication fail;
+  127 names of the sample are that long.
+
+Content that changes without a new option, in every layout:
+
+- Pictures of HDR ASTC textures change once: their colors were rounded down, and a channel could be far off.
+  Comparisons with synthetic bundles showed no other difference, neither in pixels nor in the bytes of PNG
+  (at every `compression`), WebP, BMP, TGA and JPEG files.
+- The `.cues.json` files of the tracks above name the right cues.
+- Each cue that plays blocks gets a new file, `cue-NNNNN.sequence.json` in the export and
+  `<cue>.sequence.json` in the stable layout (see "Exports").
+- `_sirius/version.json` has the new field `manifest`, and `_sirius/pending.jsonl` exists while a stable
+  publication runs (see "Stable layout").
+- MP4 files of builds with the optional feature `media-ffi`, when the library backend encodes them: it no
+  longer repeats every keyframe of the source, and libx264 chooses the frame types, as with the FFmpeg
+  program. The original streams, the MKV and the CLI backend are unchanged, and the release archives and
+  the image do not contain this feature.
+
+### Downloads
+
+- A new resource version downloads only the files that changed. The download cache now follows the hash,
+  the CRC and the size that the catalog names for a file, and no longer the version of the catalog.
+  Region, environment, platform and CDN root still separate all entries. See
+  `docs/NETWORK.md#download-cache`.
+  - A cached file that the configured key does not decrypt is downloaded once more and replaced.
+    Before, it failed every run until it was deleted.
+  - A file whose length is not the one its catalog names is requested again within
+    `network.asset_retry` and fails with `transport_failed`. Before, it was accepted.
+- New options `assets.cache_max_bytes` and `assets.cache_max_entries` limit the download cache. After a
+  successful run the least recently used files are removed until the limits hold. The files of that run
+  always stay, so allow for at least one full catalog, about 8 GB. Without the options nothing is removed,
+  as before. See `docs/NETWORK.md#cache-limits`.
+- New option `version_policy`: `at_least` accepts snapshots whose client and protocol versions are not lower
+  than the configured ones, so that a client update needs no change of the updater. The default `exact`
+  works as before. See `docs/REGIONS.md#asset-updater`.
+- New option `assets.max_missing_files`: a run may finish without a few files that its catalog names and the CDN
+  does not have. Without the option one such file ends every run of the version, as before. A file counts as
+  missing only if the CDN answers 403 or 404 twice and still sends one of up to three other files of the
+  run, so wrong credentials are not taken for missing files. See `docs/NETWORK.md#missing-files`.
+  - A missing file is a failed resource of the export. A stable layout publishes the rest within
+    `max_failed_resources` and keeps the files it already has; a versioned layout refuses. A job whose
+    `max_missing_files` is higher than this limit does not start, and its dry run reports
+    `max_missing_files_too_high`.
+  - `receipt.json`, `resources.jsonl` and the verification reports name or count the missing files; without one
+    they are unchanged. The job outcome has `verification.asset_files_missing`.
+  - The API proxy does not submit a completed version again. Start a job yourself when a missing file has
+    appeared; it downloads and exports only what has changed.
+  - Versions up to 1.2.9 refuse a download or an export with missing files.
+
+### Exports
+
+- Interactive music is described: the `cue-NNNNN.sequence.json` of a cue that plays blocks (kind
+  `cue_sequence_json`) has the blocks and their lengths, notes, layer volumes, transitions, jumps and loops. A
+  structure that the updater does not know gives a file with `"status": "unsupported"`, the reason and one
+  warning. The waveforms are the same with and without it. See `docs/EXPORT.md#cues-with-blocks`.
+- An ACB with a direct cue whose waveform is streamed or missing no longer fails. The cue is left out with one
+  warning (`cue_without_waveform`), and the rest is exported as before. The same holds for an ACB with an
+  empty `TrackTable` or `TrackEventTable`.
+- A bundle is opened without a search for other files in its directory. An export of 12,000 small bundles in
+  one directory takes 5 seconds instead of 78.
+- A MonoBehaviour with more than 32 MiB of embedded bytes is exported, where it failed the resource before. One
+  whose JSON exceeds the output limit fails with an error that names the limit, whatever its size.
+- Sound banks inside of Unity objects are taken directly from the object and no longer from its JSON. The files
+  are the same, for about a third less CPU time and 5 to 9 % less memory at the peak.
+- The fields of a Font can be exported as JSON (`typetree_json`).
+- New encoder options. Versions up to 1.2.9 refuse to verify or publish an export that used one of them. See
   `docs/EXPORT_OPTIONS.md#image-output` and `docs/EXPORT_OPTIONS.md#quality-of-the-mp4`.
   - `image: {format: webp, quality: 1..100}` writes lossy WebP files with an exact alpha channel.
     `{format: webp}` stays lossless. A picture with a side of 16384 pixels becomes a lossless file.
@@ -57,128 +138,58 @@
   - `video: {format: mp4, crf: 1..51}`, or the same with `mkv_and_mp4`, sets the quality of the MP4. The
     default stays 18. `video` in the summary is an object only with another value.
   - libwebp and libdeflate are compiled into the program. The archives and the image contain their licenses.
-- New export option `image_rules`: the pictures from some containers of Unity get other formats than the
-  rest, for example lossy WebP for thumbnails. The first rule whose pattern matches the container path
-  decides, and the summary names the rules that decided about no picture. Any change of the rules decodes
-  every resource again. See `docs/EXPORT_OPTIONS.md#image-rules`.
-- New export option `live2d: {motion3: true}`: every Cubism fade motion also gives a `.motion3.json` file for
-  Live2D players, with exact curves and the frame rate and repetition of its AnimationClip. The JSON with
-  the fields of the motion stays. In the stable layout `wave.motion3.json` is beside `wave.fade.json`. See
-  `docs/EXPORT.md#live2d-motions`.
-- Both options are off by default. Without them every file, summary and cache entry is as before. Versions up
-  to 1.2.9 refuse a configuration with one of them. Do not publish an export with motion files with these
-  versions, because they give the files other keys.
-- New export option `raw_bundles.include_dependencies`, off by default: raw bundles are copied together
-  with every downloadable bundle that they need, whatever `include` and `exclude` say about it.
-  `resources.jsonl` records for each copy whether it was selected or is a dependency, and `verify-export`
-  checks that. An export that lacks a dependency fails with `invalid_selection` and names it. See
-  `docs/EXPORT_OPTIONS.md#dependencies-of-raw-bundles`.
-  - Versions up to 1.2.9 refuse to verify or publish an export that used the option.
-  - The patterns of `raw_bundles` are compiled once per export and once per verification, no longer for
-    every bundle.
-- The release archives contain the binary of a build that comes after the tests, so features that
-  only the tests need are no longer compiled into it.
-- The repository is now a Cargo workspace: the download, the export, the storage, the job service and
-  the HTTP surface live in crates of their own, and the program itself is only the command line.
-  The move itself changes no command, configuration, route, file format or state file; job ledgers and
-  stable publications of 1.2.9 are used as they are.
-- A new resource version downloads only the files that changed. The download cache now follows the hash,
-  the CRC and the size that the catalog names for a file, and no longer the version of the catalog.
-  Region, environment, platform and CDN root still separate all entries. See
-  `docs/NETWORK.md#download-cache`.
-  - Each profile with a cache downloads its files once more after the update, about 8 GB for a full
-    catalog. Old entries stay on disk until they are deleted by hand or by one of the new limits.
-  - A cached file that the configured key does not decrypt is downloaded once more and replaced.
-    Before, it failed every run until it was deleted.
-  - A file whose length is not the one its catalog names is requested again within
-    `network.asset_retry` and fails with `transport_failed`. Before, it was accepted.
-- New download options `assets.cache_max_bytes` and `assets.cache_max_entries` limit the download cache.
-  After a successful run the least recently used files are removed until the limits hold. The files of
-  that run always stay, so allow for at least one full catalog, about 8 GB. Without the options nothing
-  is removed, as before. See `docs/NETWORK.md#cache-limits`.
-- The default `protocol_version` for HK, EN and KR is 1.0.3 (was 1.0.1), as in the API proxy, and the
-  example configurations name it too. JP keeps 1.0.4.
-  - A Global profile that relied on the default now refuses snapshots from an older API that still
-    reports 1.0.1. Pin `protocol_version: 1.0.1` for such an API.
-  - The protocol version is part of the export cache identity, so such a profile exports once more.
-- New download option `version_policy`: `at_least` accepts snapshots whose client and protocol versions
-  are not lower than the configured ones, so that a client update needs no change of the updater. The
-  default `exact` works as before. See `docs/REGIONS.md#asset-updater`.
-- The Docker image compiles its dependencies in a layer of their own, so a change of the sources does
-  not compile them again. The content of the image is unchanged.
-- Releases and images are published only after the new check `CI OK` has passed on the commit, and the
-  published image is exactly the one that passed the smoke test, with the current Alpine packages. The
-  GitHub release shows the changelog section of its version; tags with a hyphen are pre-releases.
-- The documentation follows the crates. The stable layout has a document of its own,
-  `docs/STABLE_LAYOUT.md`.
-- A failed job records the code of its error instead of `pipeline_failed`, for example
-  `invalid_snapshot`, `storage_failed` or `upstream_http_status`; the last one comes with `http_status`,
-  the answer of the Game API or the CDN. The log event `Job ended` names the last step as `stage`.
+- New option `image_rules`: the pictures from some containers of Unity get other formats than the rest, for
+  example lossy WebP for thumbnails. The first rule whose pattern matches the container path decides, and
+  the summary names the rules that decided about no picture. Any change of the rules decodes every
+  resource again. Versions up to 1.2.9 refuse a configuration with rules. See
+  `docs/EXPORT_OPTIONS.md#image-rules`.
+- New option `live2d: {motion3: true}`: every Cubism fade motion also gives a `.motion3.json` file for Live2D
+  players, with exact curves and the frame rate and repetition of its AnimationClip. The JSON with the
+  fields of the motion stays. In the stable layout `wave.motion3.json` is beside `wave.fade.json`. Versions
+  up to 1.2.9 refuse the option; do not publish such an export with them, because they give the files
+  other keys. See `docs/EXPORT.md#live2d-motions`.
+- New option `raw_bundles.include_dependencies`: raw bundles are copied together with every downloadable bundle
+  that they need, whatever `include` and `exclude` say about it. `resources.jsonl` records for each copy
+  whether it was selected or is a dependency, and `verify-export` checks that. An export that lacks a
+  dependency fails with `invalid_selection` and names it. Versions up to 1.2.9 refuse to verify or publish
+  such an export. See `docs/EXPORT_OPTIONS.md#dependencies-of-raw-bundles`.
+
+### Job service
+
+- A failed job records the code of its error instead of `pipeline_failed`, for example `invalid_snapshot`,
+  `storage_failed` or `upstream_http_status`; the last one comes with `http_status`, the answer of the Game
+  API or the CDN. Records of older versions keep their code and stay readable.
   `docs/JOB_SERVICE.md#failed-jobs` lists all codes.
-  - Scripts that match `pipeline_failed` have to be changed. Records of older versions keep it and stay
-    readable, and an older program can read the new ledger.
+- A job record shows what the job works on as soon as that is known, and keeps it when the job fails or is
+  cancelled: `target: {resource_version, client_version, protocol_version}`. See
+  `docs/JOB_SERVICE.md#target-versions`.
+- The log event `Job ended` has the three versions, too, and names the last step as `stage`.
 - A job reads and checks all documents of its operation once, when it starts. A wrong export or storage
   document fails an update before the download instead of after it, and an edit made while a job runs
   counts for the next job.
-- Stable layout: a publication that failed or was cancelled can no longer leave a manifest that describes
-  files it had already replaced. The keys that are about to change are listed in
-  `_sirius/pending.jsonl` first, and the next publication uploads or prunes them again whatever the
-  manifest says. See `docs/STABLE_LAYOUT.md#interrupted-publications`.
+
+### Stable layout
+
+- A publication that failed or was cancelled can no longer leave a manifest that describes files it had already
+  replaced. The keys that are about to change are listed in `_sirius/pending.jsonl` first, and the next
+  publication uploads or prunes them again whatever the manifest says. See
+  `docs/STABLE_LAYOUT.md#interrupted-publications`.
   - The list is removed at the end, or replaced by an empty one when the credentials may not delete. An
     unreadable list stops the publication with the new code `invalid_pending_list`.
   - `prune: true` now deletes after `_sirius/version.json` is written, so `pruned` in that file is the
     planned number.
-  - `_sirius/version.json` names its manifest (`manifest: {key, bytes, sha256}`), so a reader can detect a
-    mix of two publications.
-- Stable layout: the rules below move some keys. A publication writes the file under its new key, and
-  `prune: true` deletes the old one; without `prune` the old object stays in storage and is no longer
-  in `_sirius/files.jsonl`.
-  - The single texture of a container whose name differs from the container only in case has the
-    container path: `x.assets/texture2d/<name>.png` → `x.png`. No key moves in a sample of 1,568
-    bundles of two JP releases with about 100,000 objects.
-  - The only MonoBehaviour of an `.asset` container has the container path, whatever its name says:
-    `x.assets/monobehaviour/<name>.json` → `x.json`, and files of an embedded ACB
-    `x.assets/monobehaviour/<name>/` → `x/`. Such a file is loaded by its path, so nobody notices a
-    wrong name in it.
-  - The only TextAsset of a text file has the name of the file: `x.assets/text_asset/<name>.bytes` →
-    `x.txt`. TextAssets that another asset refers to, such as the parts of an ACB in an `.asset`,
-    keep their keys. No key of the sample moves by either rule.
-  - Two bundles that ask for the same key now take it in the order of their paths without the content
-    hash, and not in the order in which the export finished them. The same order numbers the objects
-    without a name (`transform_0.json`, …) and sorts `_sirius/files.jsonl`. Keys with `__dupN` and
-    such numbers can move once, if two bundles contain objects of one container; no bundles of one
-    release do in the sample.
-  - Raw bundles have their path in the export as key: `raw/dir/x.bundle` instead of
-    `dir/x.bundle/x.bundle.x.bundle`. One bundle with a name of 128 characters or more was enough
-    to make the publication fail; 127 names of the sample are that long.
-  - The gacha music has its own name. Before, `cri/sound/bgm/sound_bgm_gacha.wav` held the music of the
-    home screen, because the cue plays a sequence of blocks and its reference was looked up in the table
-    of the plain sequences. `sound_bgm_gacha.*` now holds the first track of the cue and the new
-    `sound_bgm_gacha-2.*` the second; `00001.*` and `00002.*` in that directory are no longer written.
-    The `.cues.json` files of every export and layout name these tracks in the same way.
-- Builds with the optional feature `media-ffi`: the library backend no longer repeats every keyframe of
-  the source in the MP4; libx264 chooses the frame types, as with the FFmpeg program. The bytes of these
-  MP4 files change once. The original streams, the MKV and the CLI backend are unchanged, and the release
-  archives and the image do not contain this feature.
-- **Check your storage configurations before the update:** the service no longer starts when two
-  stable layouts of one storage document, or of profiles of different regions, publish to the same
-  place or one inside the other. Such trees can overwrite each other's files, and `prune` can delete
-  them. The error names both providers, prefixes and profiles.
-  - Compare endpoint, bucket and prefix, or the directory, of all providers with the stable layout,
-    and give every region a place of its own, for example with `prefix: "{region}"`. Profiles of one
-    region may still share a tree. The words in a prefix do not matter: the Japanese catalog of `hk`
-    may stay below `jp`.
-  - The `publish` command refuses such a document too (`storage_target_overlap`), and a dry run
-    reports it as `storage_config_invalid`. `plan-storage` works as before.
-- Stable layout with `max_failed_resources`: the published files of a failed bundle now also stay when its
-  new version has another content hash in its name, which is the usual case. Before, they were looked up by
-  the whole name, so they left `_sirius/files.jsonl`, and `prune: true` deleted them. See
+- `_sirius/version.json` names its manifest (`manifest: {key, bytes, sha256}`), so a reader can detect a mix of
+  two publications.
+- With `max_failed_resources` the published files of a failed bundle now also stay when its new version has
+  another content hash in its name, which is the usual case. Before, they were looked up by the whole name,
+  so they left `_sirius/files.jsonl`, and `prune: true` deleted them. See
   `docs/STABLE_LAYOUT.md#partial-publication`.
-- A stable publication refuses a tree whose `_sirius/version.json` names another region or is
-  unreadable, before it changes anything, with the new code `storage_region_mismatch`. `tw` counts
-  as `hk`, and a tree without the file is published as before. The credentials must be able to read
-  the file, as they already read `_sirius/files.jsonl`. See
-  `docs/STORAGE.md#one-tree-for-one-region`.
+- A publication refuses a tree whose `_sirius/version.json` names another region or is unreadable, before it
+  changes anything, with the new code `storage_region_mismatch`. `tw` counts as `hk`, and a tree without
+  the file is published as before. See `docs/STORAGE.md#one-tree-for-one-region`.
+
+### Storage
+
 - Storage uses OpenDAL 0.59.5. The requests to an S3 store are the same as before.
   - An S3 conflict (409) is repeated only if its error code asks for another attempt, such as
     `OperationAborted`. Every other conflict now fails at once.
@@ -187,24 +198,38 @@
   - A directory in the place of an object at a local destination stops the publication.
   - A bucket whose name ends in `--x-s3`, at an AWS endpoint, is used through a session of S3 Express.
     No test covers such buckets.
-- A job record shows what the job works on as soon as that is known, and keeps it when the job fails
-  or is cancelled: `target: {resource_version, client_version, protocol_version}`. The log event
-  `Job ended` has the same fields. Older records load as they are, and an older program can read the
-  new ledger. See `docs/JOB_SERVICE.md#target-versions`.
-- New download option `assets.max_missing_files`: a run may finish without a few files that its catalog names
-  and the CDN does not have. Without the option one such file ends every run of the version, as before. A file
-  counts as missing only if the CDN answers 403 or 404 twice and still sends one of up to three
-  other files of the run, so wrong credentials are not taken for missing files. See
-  `docs/NETWORK.md#missing-files`.
-  - A missing file is a failed resource of the export. A stable layout publishes the rest within
-    `max_failed_resources` and keeps the files it already has; a versioned layout refuses. A job
-    whose `max_missing_files` is higher than this limit does not start, and its dry run reports
-    `max_missing_files_too_high`.
-  - `receipt.json`, `resources.jsonl` and the verification reports name or count the missing files; without one
-    they are unchanged. The job outcome has `verification.asset_files_missing`.
-  - The API proxy does not submit a completed version again. Start a job yourself when a missing file has
-    appeared; it downloads and exports only what has changed.
-  - Versions up to 1.2.9 refuse a download or an export with missing files.
+
+### Security
+
+- The locked rustls-webpki (0.103.17), rustls (0.23.49), h2 (0.4.21) and ctutils (0.4.8) are updated. The
+  certificate check no longer accepts chains through distrusted intermediates whose private keys are
+  public (RUSTSEC-2026-0382); on Linux all outgoing HTTPS connections rely on it. h2 now limits empty DATA
+  frames (RUSTSEC-2026-0258). The rustls fix for handshake messages across a key change
+  (RUSTSEC-2026-0285) and the ctutils fix (RUSTSEC-2026-0385) are less severe here. The TLS provider,
+  protocol versions and cipher suites of the HTTPS listener are unchanged.
+- JSON that nests more than 254 levels is an error; before, it could overflow the stack and end the process
+  (sonic-rs 0.5.12). A status of the Game API of less than 64 KiB was enough for that. Fields that the
+  updater does not know are still accepted, at any depth, and all exported JSON is unchanged.
+- The other locked crates are updated, too. This clears the advisories for tokio (RUSTSEC-2026-0386), url
+  (RUSTSEC-2026-0592), serde_json (RUSTSEC-2026-0649, 0650 and 0659), rustix (RUSTSEC-2026-0486), zstd
+  (RUSTSEC-2026-0391, 0395 to 0406 and 0410) and, with unity-rs 0.7.1, for zip (RUSTSEC-2026-0367, 0368, 0369,
+  0429 and 0545 to 0548). No code path of the updater reaches these defects. Two notices about unmaintained
+  crates without a fixed version stay: chrono and paste.
+
+### Project
+
+- The repository is now a Cargo workspace: the download, the export, the storage, the job service and the HTTP
+  surface live in crates of their own, and the program itself is only the command line. The move itself
+  changes no command, configuration, route, file format or state file.
+- Unity bundles are decoded by unity-rs 0.7.1 and CRI media by cridecoder 0.3.9.
+- The release archives contain the binary of a build that comes after the tests, so features that only the
+  tests need are no longer compiled into it.
+- Releases and images are published only after the new check `CI OK` has passed on the commit, and the
+  published image is exactly the one that passed the smoke test, with the current Alpine packages. The
+  GitHub release shows the changelog section of its version; tags with a hyphen are pre-releases.
+- The Docker image compiles its dependencies in a layer of their own, so a change of the sources does not
+  compile them again. The content of the image is unchanged.
+- The documentation follows the crates. The stable layout has a document of its own, `docs/STABLE_LAYOUT.md`.
 
 ## 1.2.9
 
