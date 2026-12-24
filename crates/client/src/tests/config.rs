@@ -175,6 +175,8 @@ fn cache_limits_are_optional_positive_and_need_a_cache() {
         ("{cache_max_bytes: 1}", false),
         ("{cache_max_entries: 1}", false),
         ("{cache_directory: '', cache_max_bytes: 1}", false),
+        ("{max_missing_files: 1000}", true),
+        ("{max_missing_files: 1001}", false),
     ] {
         let mut cfg = config();
         cfg.assets = Some(yaml_serde::from_str(yaml).unwrap());

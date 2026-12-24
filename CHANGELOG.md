@@ -99,8 +99,8 @@ Content that changes without a new option, in every layout:
 - New option `version_policy`: `at_least` accepts snapshots whose client and protocol versions are not lower
   than the configured ones, so that a client update needs no change of the updater. The default `exact`
   works as before. See `docs/REGIONS.md#asset-updater`.
-- New option `assets.max_missing_files`: a run may finish without a few files that its catalog names and the CDN
-  does not have. Without the option one such file ends every run of the version, as before. A file counts as
+- New option `assets.max_missing_files` (at most 1,000): a run may finish without a few files that its catalog names
+  and the CDN does not have. Without the option one such file ends every run of the version, as before. A file counts as
   missing only if the CDN answers 403 or 404 twice and still sends one of up to three other files of the
   run, so wrong credentials are not taken for missing files. See `docs/NETWORK.md#missing-files`.
   - A missing file is a failed resource of the export. A stable layout publishes the rest within

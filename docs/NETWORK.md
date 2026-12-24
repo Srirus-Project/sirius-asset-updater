@@ -103,8 +103,8 @@ at most 1,000,000, and they need a `cache_directory`. Without them nothing is ev
 ## Missing files
 
 A catalog can name a file that the CDN does not have. By default this ends the download: nothing is
-published, and every further run of the same version ends in the same way. With a limit, a run may leave
-out a few such files:
+published, and every further run of the same version ends in the same way. With a limit of at most 1,000, a
+run may leave out a few such files:
 
 ```yaml
 assets:

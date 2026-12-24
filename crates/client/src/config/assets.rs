@@ -5,6 +5,10 @@ use sirius_asset_core::Error;
 use sirius_asset_files::lru::Limits;
 use std::path::PathBuf;
 
+/// The highest value of `max_missing_files`. The files of a real catalog are missing one by one; when the CDN
+/// refuses more, something else is wrong.
+const MAX_MISSING_FILES: usize = 1000;
+
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AssetConfig {
@@ -70,6 +74,7 @@ impl AssetConfig {
             || self.max_file_bytes > 2 * 1024 * 1024 * 1024
             || self.max_total_bytes < self.max_file_bytes
             || self.max_total_bytes > 128 * 1024 * 1024 * 1024
+            || self.max_missing_files > MAX_MISSING_FILES
         {
             return Err(Error::Config);
         }
