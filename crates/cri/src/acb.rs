@@ -95,17 +95,18 @@ impl Acb {
     pub fn subkey(&self) -> u16 {
         self.waveforms.subkey
     }
-    /// In the order of the cue sheet.
+    /// The cues that play a waveform, in the order of the cue sheet.
     pub fn cues(&self, waveform: Waveform) -> impl Iterator<Item = Cue<'_>> {
         let id = waveform.id();
-        self.tracks
-            .iter()
-            .filter(move |track| track.wav_id == id)
-            .map(move |track| Cue {
-                name: &track.name,
-                id: track.cue_id,
-                waveform: id,
-            })
+        self.all_cues().filter(move |cue| cue.waveform == id)
+    }
+    /// The same of all waveforms.
+    pub fn all_cues(&self) -> impl Iterator<Item = Cue<'_>> {
+        self.tracks.iter().map(|track| Cue {
+            name: &track.name,
+            id: track.cue_id,
+            waveform: track.wav_id,
+        })
     }
 }
 /// File extension of a waveform that is stored as it is.

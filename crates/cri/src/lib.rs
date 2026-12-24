@@ -1,7 +1,8 @@
 //! CRI containers and codecs: ACB, HCA, ADX and USM. Owns the cridecoder dependency.
 //!
-//! Bytes in; waveforms, streams, cue names and the structure of interactive cues out. Decoded sound goes to a writer of the caller. Permits,
-//! limits, output files and the FFmpeg steps that some codecs need belong to the caller.
+//! Bytes in; waveforms, streams, cue names and the structure of interactive cues out. Decoded sound goes to a
+//! writer of the caller. Permits, limits, output files and the FFmpeg steps that some codecs need belong to the
+//! caller.
 pub mod acb;
 pub mod adx;
 mod adx_mask;

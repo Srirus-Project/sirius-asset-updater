@@ -162,8 +162,8 @@ another game, and was compared with one interactive cue of Sirius. That cue has 
 repeat, notes and looped waveforms, but no volumes, jumps or `mode`, and all its transitions wait for the
 `block_end`. Categories, which the game uses for its volume settings, are not in the file.
 
-A structure is only described if everything in it is known. Any other column, command or value, and tables
-that contradict each other, give a file with `"status": "unsupported"` and a `reason` instead of `blocks`
+A structure is only described if everything in it is known. Any other column, command or value, tables that
+contradict each other, and cues that are too long together (500,000 rows and commands in one bank), give a file with `"status": "unsupported"` and a `reason` instead of `blocks`
 and `waves`:
 
 ```json

@@ -1,6 +1,7 @@
 //! The cues of a sound bank: what they refer to and how they are called.
 use crate::tables::{number, table, text};
 use cridecoder::acb::UtfTable;
+use std::collections::HashMap;
 
 /// `ReferenceType` of a cue whose reference is a row of the WaveformTable.
 pub(crate) const WAVEFORM: usize = 1;
@@ -10,12 +11,22 @@ pub(crate) const BLOCK_SEQUENCE: usize = 8;
 pub(crate) struct CueTable {
     cues: UtfTable,
     names: UtfTable,
+    /// Rows of the name table by the cue that they name.
+    names_of: HashMap<usize, Vec<usize>>,
 }
 impl CueTable {
     pub(crate) fn read(bank: &UtfTable) -> Option<Self> {
+        let names = table(bank, "CueNameTable")?;
+        let mut names_of: HashMap<_, Vec<_>> = HashMap::new();
+        for row in 0..names.rows.len() {
+            if let Some(cue) = number(&names, row, "CueIndex") {
+                names_of.entry(cue).or_default().push(row);
+            }
+        }
         Some(Self {
             cues: table(bank, "CueTable")?,
-            names: table(bank, "CueNameTable")?,
+            names,
+            names_of,
         })
     }
     /// Rows of the cues that refer to the given kind of thing.
@@ -35,9 +46,8 @@ impl CueTable {
     }
     /// All names of a cue in the order of the name table.
     pub(crate) fn names(&self, cue: usize) -> Vec<&str> {
-        (0..self.names.rows.len())
-            .filter(|&row| number(&self.names, row, "CueIndex") == Some(cue))
-            .map(|row| text(&self.names, row, "CueName").unwrap_or_default())
+        let rows = self.names_of.get(&cue).into_iter().flatten();
+        rows.map(|&row| text(&self.names, row, "CueName").unwrap_or_default())
             .collect()
     }
     /// The name of a cue without a name, and the last of several names, are those of cridecoder.

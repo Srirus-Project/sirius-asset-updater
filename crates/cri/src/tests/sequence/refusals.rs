@@ -583,3 +583,45 @@ fn a_waveform_outside_of_the_bank_is_refused() {
     // The names of the notes fall back to what the decoder finds.
     assert_eq!(reason(&sheet), "WaveformTable[1] is not in the AWB");
 }
+
+/// A bank of 130 kB can describe any number of gigabytes: the table names one block again and again, and each
+/// cue names the whole sequence again. Only so many cues are read; the others are refused and keep their names.
+#[test]
+fn a_small_bank_cannot_describe_music_without_end() {
+    const BLOCKS: usize = 60_000;
+    const CUES: usize = 200;
+    let mut sheet = CueSheet::with_sequence(0);
+    sheet.set(
+        "BlockSequenceTable",
+        0,
+        "NumBlocks",
+        Value::U16(BLOCKS as u16),
+    );
+    let blocks = numbers(&vec![1; BLOCKS]);
+    sheet.set("BlockSequenceTable", 0, "BlockIndex", blocks);
+    let cues = sheet.tables.get_mut("CueTable").unwrap();
+    let cue = cues[1].clone();
+    cues.extend(std::iter::repeat_n(cue, CUES - 1));
+    let acb = Acb::parse(&sheet.bank()).unwrap();
+    let (read, refused): (Vec<_>, Vec<_>) = acb
+        .block_cues()
+        .iter()
+        .partition(|cue| cue.sequence.is_ok());
+    assert_eq!((read.len(), refused.len()), (0, CUES));
+    for cue in refused {
+        let reason = cue.sequence.as_ref().unwrap_err().to_string();
+        assert_eq!(reason, "the cues with blocks are too long for one bank");
+    }
+    assert_eq!(acb.all_cues().count(), 2 + CUES);
+
+    // A long sequence alone is within the limit, but not in every cue.
+    let blocks = numbers(&[1; 10_000]);
+    sheet.set("BlockSequenceTable", 0, "NumBlocks", Value::U16(10_000));
+    sheet.set("BlockSequenceTable", 0, "BlockIndex", blocks);
+    let acb = Acb::parse(&sheet.bank()).unwrap();
+    let cues = acb.block_cues();
+    let read = cues.iter().take_while(|cue| cue.sequence.is_ok()).count();
+    assert_eq!(cues[0].sequence.as_ref().unwrap().blocks.len(), 10_000);
+    assert!((1..10).contains(&read), "{read}");
+    assert!(cues[read..].iter().all(|cue| cue.sequence.is_err()));
+}

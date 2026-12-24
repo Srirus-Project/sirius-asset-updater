@@ -11,6 +11,9 @@ const LAST: u16 = 4050;
 /// Volume in percent.
 const VOLUME: u16 = 0x57;
 
+/// Bytes of a command without parameters.
+pub(super) const COMMAND_LENGTH: usize = 3;
+
 /// The commands in a row of a command table.
 pub(super) struct CommandList<'a> {
     row: Row<'a>,

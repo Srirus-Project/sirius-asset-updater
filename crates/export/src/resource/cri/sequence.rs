@@ -10,7 +10,10 @@ use sirius_asset_cri::{
 };
 use sirius_asset_files::digest::sha256;
 use sirius_asset_journal::report::{OutputRecord, ResourceReport};
-use std::{collections::BTreeMap, path::Path};
+use std::{
+    collections::{BTreeMap, HashMap},
+    path::Path,
+};
 
 #[derive(Serialize)]
 struct SequenceFile<'a> {
@@ -57,6 +60,19 @@ struct File {
     sha256: String,
 }
 
+/// The names that a waveform has by its id in the AWB and by the row of the cue that plays it.
+type Names<'a> = HashMap<(i32, usize), &'a str>;
+
+fn names(acb: &Acb) -> Names<'_> {
+    let mut names = HashMap::new();
+    for cue in acb.all_cues() {
+        if let Ok(row) = usize::try_from(cue.id) {
+            names.entry((cue.waveform, row)).or_insert(cue.name);
+        }
+    }
+    names
+}
+
 /// The exported waveforms of an ACB by their id in the AWB.
 #[derive(Default)]
 pub(super) struct Waves(BTreeMap<i32, (Option<Shape>, Vec<File>)>);
@@ -73,10 +89,10 @@ impl Waves {
         let files = records.iter().map(file).collect();
         self.0.entry(awb_id).or_insert((shape, files));
     }
-    fn content<'a>(&'a self, acb: &'a Acb, cue: &'a BlockCue) -> Content<'a> {
+    fn content<'a>(&'a self, names: &Names<'a>, cue: &'a BlockCue) -> Content<'a> {
         let supported = |sequence: &'a Sequence| {
             let waves = sequence.waves.iter();
-            let waves = waves.map(|wave| self.exported(acb, cue.row, wave));
+            let waves = waves.map(|wave| self.exported(names, cue.row, wave));
             Ok(Content::Supported {
                 blocks: &sequence.blocks,
                 waves: waves.collect::<Result<_, String>>()?,
@@ -89,7 +105,7 @@ impl Waves {
     }
     fn exported<'a>(
         &'a self,
-        acb: &'a Acb,
+        names: &Names<'a>,
         row: usize,
         wave: &Wave,
     ) -> Result<ExportedWave<'a>, String> {
@@ -103,13 +119,9 @@ impl Waves {
         if loop_region.is_some_and(|region| region.end_sample > shape.samples) {
             return Err(format!("AWB waveform {awb_id} is shorter than its loop"));
         }
-        let mut waveforms = acb.waveforms().into_iter();
-        let waveform = waveforms.find(|waveform| waveform.id() == awb_id);
-        let mut cues = waveform.into_iter().flat_map(|waveform| acb.cues(waveform));
-        let cue = cues.find(|cue| usize::try_from(cue.id) == Ok(row));
         Ok(ExportedWave {
             awb_id,
-            name: cue.map(|cue| cue.name),
+            name: names.get(&(awb_id, row)).copied(),
             sample_rate: shape.sample_rate,
             samples: shape.samples,
             loop_region,
@@ -135,6 +147,7 @@ impl Exporter {
             return Ok(());
         }
         let acb_sha256 = sha256(bytes);
+        let names = names(acb);
         for cue in acb.block_cues() {
             self.admission().check_cancelled()?;
             let file = SequenceFile {
@@ -144,7 +157,7 @@ impl Exporter {
                 cue_id: cue.id,
                 cue_name: &cue.name,
                 names: &cue.names,
-                content: waves.content(acb, cue),
+                content: waves.content(&names, cue),
             };
             if let Content::Unsupported { .. } = file.content {
                 tracing::warn!(

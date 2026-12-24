@@ -9,7 +9,7 @@ use crate::{
     },
 };
 use cridecoder::acb::{Track, UtfTable};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// `tracks` with the waveforms of its blocks for every cue that plays blocks, each waveform once and in
 /// the order of the blocks. The names follow cridecoder: `<cue>`, then `<cue>-<AWB id>`.
@@ -50,11 +50,16 @@ fn block_cues(
         return None;
     }
     let tables = Tables::read(bank)?;
+    let mut sequences = HashMap::new();
     let resolve = |row| {
         let cue = i32::try_from(row).ok()?;
         let name = cues.name(row);
-        let tracks = tables.waveforms(cues.reference(row)?, stored)?.into_iter();
-        let tracks = tracks.map(|(wav_id, enc_type)| Track {
+        let sequence = cues.reference(row)?;
+        let waveforms = sequences
+            .entry(sequence)
+            .or_insert_with(|| tables.waveforms(sequence, stored));
+        let tracks = waveforms.as_ref()?.iter();
+        let tracks = tracks.map(|&(wav_id, enc_type)| Track {
             cue_id: cue,
             name: name.clone(),
             wav_id,
