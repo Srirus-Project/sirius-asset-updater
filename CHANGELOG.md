@@ -12,8 +12,17 @@
   - The TLS provider, protocol versions and cipher suites of the HTTPS listener are unchanged.
 - The release archives contain the binary of a build that comes after the tests, so features that
   only the tests need are no longer compiled into it.
-- The repository is now a Cargo workspace whose crates take over the code step by step. Commands,
-  configuration, routes and files are unchanged.
+- The repository is now a Cargo workspace: the download, the export, the storage, the job service and
+  the HTTP surface live in crates of their own, and the program itself is only the command line.
+  Commands, configuration, routes, file formats and state files are unchanged; download caches, job
+  ledgers and stable publications of 1.2.9 are used as they are.
+- The Docker image compiles its dependencies in a layer of their own, so a change of the sources does
+  not compile them again. The content of the image is unchanged.
+- Releases and images are published only after the new check `CI OK` has passed on the commit, and the
+  published image is exactly the one that passed the smoke test, with the current Alpine packages. The
+  GitHub release shows the changelog section of its version; tags with a hyphen are pre-releases.
+- The documentation follows the crates. The stable layout has a document of its own,
+  `docs/STABLE_LAYOUT.md`.
 
 ## 1.2.9
 
