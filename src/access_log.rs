@@ -8,56 +8,16 @@ use axum::{
 };
 use ipnet::IpNet;
 use serde::{Deserialize, Serialize};
+use sirius_asset_logging::{Guard, Sink, DEFAULT_QUEUE_CAPACITY};
 use std::{
     io::{self, Write},
     net::{IpAddr, SocketAddr},
-    path::PathBuf,
     sync::Arc,
     time::{Duration, Instant},
 };
-use tracing_appender::non_blocking::{NonBlocking, NonBlockingBuilder, WorkerGuard};
 
-#[derive(Clone, Default, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Format {
-    #[default]
-    Json,
-    Text,
-    /// Access logs only: renders `template` placeholders; see [`Placeholder`].
-    Template,
-}
-#[derive(Clone, Default, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Rotation {
-    Never,
-    Hourly,
-    #[default]
-    Daily,
-}
-#[derive(Clone, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
-pub enum Output {
-    Stdout {},
-    Stderr {},
-    File {
-        path: PathBuf,
-        #[serde(default)]
-        rotation: Rotation,
-        #[serde(default = "max_files")]
-        max_files: usize,
-    },
-}
-impl Default for Output {
-    fn default() -> Self {
-        Self::Stdout {}
-    }
-}
-fn max_files() -> usize {
-    7
-}
-fn queue_capacity() -> usize {
-    4096
-}
+pub use sirius_asset_logging::{Format, Output, Rotation};
+
 fn proxy_header() -> String {
     "x-forwarded-for".into()
 }
@@ -77,7 +37,7 @@ impl Default for Config {
         Self {
             format: Format::default(),
             output: Output::default(),
-            queue_capacity: queue_capacity(),
+            queue_capacity: DEFAULT_QUEUE_CAPACITY,
             trusted_proxies: vec![],
             proxy_header: proxy_header(),
             template: None,
@@ -88,20 +48,9 @@ impl Config {
     pub fn validate(&self) -> io::Result<()> {
         self.trust()?;
         self.template()?;
-        if !(1..=65536).contains(&self.queue_capacity) {
-            return Err(invalid());
-        }
-        if let Output::File {
-            path, max_files, ..
-        } = &self.output
-        {
-            if path.file_name().and_then(|p| p.to_str()).is_none()
-                || !(1..=3650).contains(max_files)
-            {
-                return Err(invalid());
-            }
-        }
-        Ok(())
+        self.output
+            .validate(self.queue_capacity)
+            .map_err(|_| invalid())
     }
     fn trust(&self) -> io::Result<Trust> {
         if self.trusted_proxies.len() > 128 {
@@ -305,24 +254,23 @@ struct Inner {
     config: Config,
     trust: Trust,
     template: Option<Vec<Part>>,
-    writer: NonBlocking,
-    _guard: WorkerGuard,
+    sink: Sink,
+    _guard: Guard,
 }
 #[derive(Clone)]
 pub struct AccessLog(Arc<Inner>);
 impl AccessLog {
     pub fn new(config: Config) -> io::Result<Self> {
         config.validate()?;
-        let writer = config.output.writer()?;
-        let (writer, guard) = NonBlockingBuilder::default()
-            .buffered_lines_limit(config.queue_capacity)
-            .lossy(true)
-            .finish(writer);
+        let (sink, guard) = config
+            .output
+            .open(config.queue_capacity)
+            .map_err(|_| invalid())?;
         Ok(Self(Arc::new(Inner {
             trust: config.trust()?,
             template: config.template()?,
             config,
-            writer,
+            sink,
             _guard: guard,
         })))
     }
@@ -330,7 +278,7 @@ impl AccessLog {
         router.layer(middleware::from_fn_with_state(self.clone(), access))
     }
     pub fn dropped_records(&self) -> usize {
-        self.0.writer.error_counter().dropped_lines()
+        self.0.sink.dropped_records()
     }
 }
 #[derive(Serialize)]
@@ -369,7 +317,7 @@ impl Drop for Pending {
                 self.record.outcome, self.record.duration_ms, self.record.queue_dropped_records).into_bytes(),
         };
         line.push(b'\n');
-        let _ = self.log.0.writer.clone().write_all(&line);
+        let _ = self.log.0.sink.clone().write_all(&line);
     }
 }
 async fn access(State(log): State<AccessLog>, mut request: Request, next: Next) -> Response {
@@ -418,40 +366,4 @@ async fn access(State(log): State<AccessLog>, mut request: Request, next: Next) 
         .headers_mut()
         .insert("x-request-id", id.parse().expect("generated UUID header"));
     response
-}
-
-impl Output {
-    pub(crate) fn writer(&self) -> io::Result<Box<dyn Write + Send>> {
-        Ok(match self {
-            Output::Stdout {} => Box::new(io::stdout()) as Box<dyn Write + Send>,
-            Output::Stderr {} => Box::new(io::stderr()),
-            Output::File {
-                path,
-                rotation,
-                max_files,
-            } => {
-                let directory = path
-                    .parent()
-                    .filter(|p| !p.as_os_str().is_empty())
-                    .unwrap_or(std::path::Path::new("."));
-                let name = path
-                    .file_name()
-                    .and_then(|p| p.to_str())
-                    .ok_or_else(invalid)?;
-                let rotation = match rotation {
-                    Rotation::Never => tracing_appender::rolling::Rotation::NEVER,
-                    Rotation::Hourly => tracing_appender::rolling::Rotation::HOURLY,
-                    Rotation::Daily => tracing_appender::rolling::Rotation::DAILY,
-                };
-                Box::new(
-                    tracing_appender::rolling::Builder::new()
-                        .rotation(rotation)
-                        .filename_prefix(name)
-                        .max_log_files(*max_files)
-                        .build(directory)
-                        .map_err(|_| invalid())?,
-                )
-            }
-        })
-    }
 }

@@ -2995,7 +2995,6 @@ dependencies = [
  "tokio",
  "tower",
  "tracing",
- "tracing-appender",
  "tracing-subscriber",
  "unity-rs-core",
  "uuid",

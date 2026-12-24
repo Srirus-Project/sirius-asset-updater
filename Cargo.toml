@@ -45,7 +45,6 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 opendal.workspace = true
 opendal-http-transport-reqwest.workspace = true
-tracing-appender.workspace = true
 ipnet.workspace = true
 rustls.workspace = true
 axum-server.workspace = true

@@ -11,7 +11,6 @@ mod download;
 mod export;
 mod flow;
 mod listener;
-mod logging;
 mod service;
 
 fn config() -> Config {

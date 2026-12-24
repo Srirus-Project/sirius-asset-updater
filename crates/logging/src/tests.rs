@@ -1,17 +1,15 @@
 //! Application log: levels, target directives, formats and bounds.
+use crate::{Config, Format, Level, Levels, Output, Rotation};
+use sirius_asset_core::log;
+use sonic_rs::JsonValueTrait;
 
 #[test]
 fn application_logging_filters_levels_fields_and_dependency_targets_and_flushes_on_drop() {
-    use crate::{
-        access_log::{Format, Output, Rotation},
-        application_log,
-    };
-    use sonic_rs::JsonValueTrait;
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("application.log");
     for _ in 0..2 {
-        let config = application_log::Config {
-            level: application_log::Level::Info.into(),
+        let config = Config {
+            level: Level::Info.into(),
             format: Format::Json,
             output: Output::File {
                 path: path.clone(),
@@ -22,16 +20,17 @@ fn application_logging_filters_levels_fields_and_dependency_targets_and_flushes_
         };
         let (subscriber, guard) = config.subscriber().unwrap();
         tracing::subscriber::with_default(subscriber, || {
-            tracing::debug!("debug-must-not-appear");
+            tracing::debug!(target: log::ROOT, "debug-must-not-appear");
             tracing::info!(target: "reqwest::connect", "dependency-secret-must-not-appear");
             tracing::info!(
+                target: log::ROOT,
                 authorization = "credential-must-not-appear",
                 body = "body-must-not-appear",
                 completed = 7_u64,
                 stage = "verify\nforged-line",
                 "safe application event"
             );
-            tracing::warn!(error_code = "synthetic_failure", "safe failure event");
+            tracing::warn!(target: log::ROOT, error_code = "synthetic_failure", "safe failure event");
         });
         drop(guard);
     }
@@ -56,14 +55,10 @@ fn application_logging_filters_levels_fields_and_dependency_targets_and_flushes_
 
 #[test]
 fn application_logging_off_text_bounds_and_invalid_output_are_enforced() {
-    use crate::{
-        access_log::{Format, Output, Rotation},
-        application_log,
-    };
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("events.log");
-    let mut config = application_log::Config {
-        level: application_log::Level::Off.into(),
+    let mut config = Config {
+        level: Level::Off.into(),
         format: Format::Text,
         output: Output::File {
             path: path.clone(),
@@ -74,14 +69,14 @@ fn application_logging_off_text_bounds_and_invalid_output_are_enforced() {
     };
     let (subscriber, guard) = config.subscriber().unwrap();
     tracing::subscriber::with_default(subscriber, || {
-        tracing::error!("off-must-not-appear");
+        tracing::error!(target: log::ROOT, "off-must-not-appear");
     });
     drop(guard);
     assert!(std::fs::read_to_string(&path).unwrap().is_empty());
-    config.level = application_log::Level::Trace.into();
+    config.level = Level::Trace.into();
     let (subscriber, guard) = config.subscriber().unwrap();
     tracing::subscriber::with_default(subscriber, || {
-        tracing::trace!(stage = "雪".repeat(2000), "bounded application event");
+        tracing::trace!(target: log::ROOT, stage = "雪".repeat(2000), "bounded application event");
     });
     drop(guard);
     let text = std::fs::read_to_string(&path).unwrap();
@@ -106,14 +101,12 @@ fn application_logging_off_text_bounds_and_invalid_output_are_enforced() {
         "output: {type: stderr, path: ignored}",
         "output: {type: file, path: log, max_files: 0}",
     ] {
-        assert!(!yaml_serde::from_str::<application_log::Config>(yaml)
-            .is_ok_and(|c| c.validate().is_ok()));
+        assert!(!yaml_serde::from_str::<Config>(yaml).is_ok_and(|c| c.validate().is_ok()));
     }
 }
 
 #[test]
 fn application_log_level_directives_parse_strictly() {
-    use crate::application_log::{Config, Levels};
     let parse = |text: &str| {
         yaml_serde::from_str::<Config>(text).is_ok_and(|config| config.validate().is_ok())
     };
@@ -174,14 +167,9 @@ fn application_log_level_directives_parse_strictly() {
 
 #[test]
 fn application_log_level_directives_filter_emitted_events_by_target() {
-    use crate::{
-        access_log::{Format, Output, Rotation},
-        application_log,
-    };
-    use sonic_rs::JsonValueTrait;
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("application.log");
-    let config = application_log::Config {
+    let config = Config {
         level: "warn,sirius_asset_updater::export=debug,sirius_asset_updater::export::cache=off,\
                 sirius_asset_updater::exp=trace"
             .parse()
@@ -234,4 +222,65 @@ fn application_log_level_directives_filter_emitted_events_by_target() {
         Some("sirius_asset_updater::export::media")
     );
     assert!(!text.contains("-dropped"));
+}
+
+/// Sends one event to every given constant of `core::log`. A target is part of the static data of
+/// its event, so a loop over the values would not compile.
+macro_rules! one_event_each {
+    ($($name:ident)+) => {{
+        $(tracing::info!(target: log::$name, stage = stringify!($name), "one event");)+
+        vec![$((stringify!($name), log::$name)),+]
+    }};
+}
+
+#[test]
+fn every_log_target_of_the_project_passes_the_default_filter() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("application.log");
+    let config = Config {
+        format: Format::Json,
+        output: Output::File {
+            path: path.clone(),
+            rotation: Rotation::Never,
+            max_files: 7,
+        },
+        ..Default::default()
+    };
+    let (subscriber, guard) = config.subscriber().unwrap();
+    let sent = tracing::subscriber::with_default(
+        subscriber,
+        || one_event_each!(ROOT EXPORT READINESS REGION SERVICE UPDATE),
+    );
+    drop(guard);
+
+    // A constant that is missing above would leave its events unproven.
+    let declared: Vec<_> = include_str!("../../core/src/log.rs")
+        .lines()
+        .filter_map(|line| line.strip_prefix("pub const ")?.split_once(": &str = "))
+        .map(|(name, value)| (name, value.trim_matches(['"', ';'])))
+        .collect();
+    assert_eq!(sent, declared);
+
+    let text = std::fs::read_to_string(&path).unwrap();
+    let rows: Vec<sonic_rs::Value> = text
+        .lines()
+        .map(|line| sonic_rs::from_str(line).unwrap())
+        .collect();
+    let seen: Vec<_> = rows
+        .iter()
+        .map(|row| {
+            (
+                row["fields"]["stage"].as_str().unwrap(),
+                row["target"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(seen, sent);
+
+    // Operators can address each of them alone.
+    for (_, target) in sent {
+        let levels: Levels = format!("off,{target}=info").parse().unwrap();
+        assert!(levels.enabled(target, &tracing::Level::INFO), "{target}");
+        assert!(!levels.enabled(target, &tracing::Level::DEBUG), "{target}");
+    }
 }
