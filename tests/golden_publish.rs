@@ -2,7 +2,8 @@
 #![cfg(unix)]
 mod golden_support;
 
-use golden_support::{export_tree, program::Sandbox, transcript::Transcript};
+use golden_support::{export_tree, fixture, program::Sandbox, transcript::Transcript};
+use std::collections::BTreeMap;
 
 /// `publish` configuration with one local provider that has the given settings.
 fn config(provider: &str, storage: &str) -> String {
@@ -106,4 +107,34 @@ fn stable_publications_update_in_place() {
     release("files of the first release again", first, prune);
     release("retired files are pruned", second, prune);
     golden.check("publish/stable-updates");
+}
+
+#[test]
+fn stable_trees_of_1_2_9_are_updated_in_place() {
+    let sandbox = Sandbox::new();
+    export_tree::write(&sandbox, "stable/upgrade.json", "export");
+    let restore_old_tree = || {
+        let _ = std::fs::remove_dir_all(sandbox.path("published"));
+        let text = std::fs::read(fixture("stable/tree-1.2.9.json")).unwrap();
+        let files: BTreeMap<String, String> = sonic_rs::from_slice(&text).unwrap();
+        for (key, content) in files {
+            sandbox.write(&format!("published/assets/{key}"), content);
+        }
+    };
+    let keep = config("      layout: {type: stable}\n", "");
+    let prune = config("      layout: {type: stable, prune: true}\n", "");
+    let version = "assets/_sirius/version.json";
+    let mut golden = sandbox.transcript();
+    restore_old_tree();
+    publish(&sandbox, &mut golden, "without prune", &keep);
+    golden.tree("published", &[version]);
+    golden.file("published/assets/_sirius/files.jsonl");
+    golden.file(&format!("published/{version}"));
+    // The new manifest does not list the old keys, so nothing deletes them any more.
+    publish(&sandbox, &mut golden, "prune afterwards", &prune);
+    golden.tree("published", &[version]);
+    restore_old_tree();
+    publish(&sandbox, &mut golden, "prune at once", &prune);
+    golden.tree("published", &[version]);
+    golden.check("publish/stable-upgrade");
 }

@@ -1,0 +1,236 @@
+=== without prune
+=== sirius-asset-updater publish publish.yaml
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "id": "<UUID 1>",
+  "region": "jp",
+  "files": 20,
+  "bytes": 219,
+  "providers": [
+    {
+      "name": "local",
+      "prefix": "assets",
+      "layout": "stable",
+      "stable": {
+        "files": 20,
+        "uploaded": 18,
+        "unchanged": 2,
+        "pruned": 0,
+        "deduplicated": 0,
+        "renamed": 2,
+        "failed_resources": 0,
+        "carried_forward": 0
+      }
+    }
+  ],
+  "local_removed": false
+}
+=== files in published
+assets/_sirius/files.jsonl 5746 19852b997ac965b5e22bcfdd9ad32878a48e887eb2bb25d245742bb54cda29b5
+assets/_sirius/summary.json 650 9d890e6754bb665d26f3823f46d2b1c2e3e95b1cc7f04cab37643de318f7a284
+assets/_sirius/version.json
+assets/cri/sound/bgm/00001.cues.json 2 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+assets/cri/sound/bgm/00001.wav 7 3f591e029107452ef0259138df4f3711c557ed3f54cb2d040c21219405cd668d
+assets/cri/sound/bgm/00002.cues.json 2 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+assets/cri/sound/bgm/00002.wav 7 1b39adbac607176886c5e6c9e85871d87f504fb5a9d233a70dfbca8a82c4bf78
+assets/cri/sound/bgm/sound_bgm_gacha-2.cues.json 27 699bb93bfd2387cb5ba4fbb3c28b629110dc21c550d0df5fdf41567e820ed126
+assets/cri/sound/bgm/sound_bgm_gacha-2.wav 7 1b39adbac607176886c5e6c9e85871d87f504fb5a9d233a70dfbca8a82c4bf78
+assets/cri/sound/bgm/sound_bgm_gacha.cues.json 25 88018086205d6a4ff999f99b2edcce3c18d6be283f5ac24fdac30cfaad5eba84
+assets/cri/sound/bgm/sound_bgm_gacha.sequence.json 30 722f23747f3adfa162b95b2be5d9e0e391c166563fde95a30098f58eb521c312
+assets/cri/sound/bgm/sound_bgm_gacha.wav 7 3f591e029107452ef0259138df4f3711c557ed3f54cb2d040c21219405cd668d
+assets/cri/sound/bgm/sound_bgm_home.cues.json 24 b443c7e28a5f73160da34b2ca1983027b47b32c4e8d0524ac1eea70994fa8da9
+assets/cri/sound/bgm/sound_bgm_home.wav 4 4ea140588150773ce3aace786aeef7f4049ce100fa649c94fbbddb960f1da942
+assets/master/quest.assets/monobehaviour/oldquest.json 5 ac1a1c7143cb2199eb400993a5db42bc2f6d98f6769bb696d04b48d84c68a56f
+assets/master/quest.json 5 ac1a1c7143cb2199eb400993a5db42bc2f6d98f6769bb696d04b48d84c68a56f
+assets/raw/opaque_0123456789abcdef0123456789abcdef.bundle/opaque_0123456789abcdef0123456789abcdef.bundle.opaque_0123456789abcdef0123456789abcdef.bundle 6 6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d
+assets/raw/raw/opaque_0123456789abcdef0123456789abcdef.bundle 6 6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d
+assets/shared/pair.assets/monobehaviour/monobehaviour_0.json 9 a744999272a2539a79a57cb357a8425034ac788aa9c4000725299fecc78d3080
+assets/shared/pair.assets/monobehaviour/monobehaviour_0__dup2.json 9 b8a32e3811c4e069989782f174b7a534062de687bcdbdd4d978e7604191b0845
+assets/shared/pair.assets/monobehaviour/part.json 6 3513ae1a39086c2a2738daa630b9e2f304f41b5945228e0741a117a508fc51b9
+assets/shared/pair.assets/monobehaviour/part__dup2.json 6 7576b5c9540a29eb8469dfb8afeee91d05d4a3ed1cb1fd5b68ec049b8881bf58
+assets/sound/voice.assets/monobehaviour/renamed.json 5 c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a
+assets/sound/voice.assets/monobehaviour/renamed/voice_01.cues.json 18 1e626ce10bb88548660faa385bfc56c4c3f4a8d28677fe443e4514346388673d
+assets/sound/voice.assets/monobehaviour/renamed/voice_01.wav 10 7b05c777dd5e39318c2fdbd4c00b1b71bd4f150b4c19d38621e70b10bc5d2ad4
+assets/sound/voice.json 5 c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a
+assets/sound/voice/voice_01.cues.json 18 1e626ce10bb88548660faa385bfc56c4c3f4a8d28677fe443e4514346388673d
+assets/sound/voice/voice_01.wav 10 7b05c777dd5e39318c2fdbd4c00b1b71bd4f150b4c19d38621e70b10bc5d2ad4
+assets/text/readme.assets/text_asset/another name.bytes 4 982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1
+assets/text/readme.txt 4 982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1
+assets/ui/old.json 3 cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4
+assets/ui/panel.png 5 320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5
+assets/ui/stamp/stamp_a.assets/texture2d/stamp_a.png 5 e0afcdbf6ad4adf566c572d7f7c34d4dfb85e5122bba750d6a3a5842f915d39b
+assets/ui/stamp/stamp_a.png 5 e0afcdbf6ad4adf566c572d7f7c34d4dfb85e5122bba750d6a3a5842f915d39b
+assets/ui/theme.json 7 e5444ad0a57665d8ae6caf82c4e6faffacdb028b539b4d4759470d228f80f975
+=== published/assets/_sirius/files.jsonl
+{"path":"cri/sound/bgm/sound_bgm_home.wav","bytes":4,"sha256":"4ea140588150773ce3aace786aeef7f4049ce100fa649c94fbbddb960f1da942","content_type":"audio/wav","source":"cri_assets_cri/sound/bgm_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+{"path":"cri/sound/bgm/sound_bgm_home.cues.json","bytes":24,"sha256":"b443c7e28a5f73160da34b2ca1983027b47b32c4e8d0524ac1eea70994fa8da9","content_type":"application/json","source":"cri_assets_cri/sound/bgm_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"cri/sound/bgm/sound_bgm_gacha.wav","bytes":7,"sha256":"3f591e029107452ef0259138df4f3711c557ed3f54cb2d040c21219405cd668d","content_type":"audio/wav","source":"cri_assets_cri/sound/bgm_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+{"path":"cri/sound/bgm/sound_bgm_gacha.cues.json","bytes":25,"sha256":"88018086205d6a4ff999f99b2edcce3c18d6be283f5ac24fdac30cfaad5eba84","content_type":"application/json","source":"cri_assets_cri/sound/bgm_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"cri/sound/bgm/sound_bgm_gacha-2.wav","bytes":7,"sha256":"1b39adbac607176886c5e6c9e85871d87f504fb5a9d233a70dfbca8a82c4bf78","content_type":"audio/wav","source":"cri_assets_cri/sound/bgm_0123456789abcdef0123456789abcdef","kind":"hca_wav"}
+{"path":"cri/sound/bgm/sound_bgm_gacha-2.cues.json","bytes":27,"sha256":"699bb93bfd2387cb5ba4fbb3c28b629110dc21c550d0df5fdf41567e820ed126","content_type":"application/json","source":"cri_assets_cri/sound/bgm_0123456789abcdef0123456789abcdef","kind":"cue_metadata"}
+{"path":"cri/sound/bgm/sound_bgm_gacha.sequence.json","bytes":30,"sha256":"722f23747f3adfa162b95b2be5d9e0e391c166563fde95a30098f58eb521c312","content_type":"application/json","source":"cri_assets_cri/sound/bgm_0123456789abcdef0123456789abcdef","kind":"cue_sequence_json"}
+{"path":"ui/panel.png","bytes":5,"sha256":"320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5","content_type":"image/png","source":"panel.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Panel.png","name":"Panel"}
+{"path":"ui/theme.json","bytes":7,"sha256":"e5444ad0a57665d8ae6caf82c4e6faffacdb028b539b4d4759470d228f80f975","content_type":"application/json","source":"panel.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Theme.asset","name":"Theme"}
+{"path":"master/quest.json","bytes":5,"sha256":"ac1a1c7143cb2199eb400993a5db42bc2f6d98f6769bb696d04b48d84c68a56f","content_type":"application/json","source":"quest.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Master/Quest.asset","name":"OldQuest"}
+{"path":"raw/raw/opaque_0123456789abcdef0123456789abcdef.bundle","bytes":6,"sha256":"6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d","content_type":"application/octet-stream","source":"raw/opaque_0123456789abcdef0123456789abcdef.bundle","kind":"raw_bundle"}
+{"path":"text/readme.txt","bytes":4,"sha256":"982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1","content_type":"text/plain; charset=utf-8","source":"readme.bundle","kind":"text_bytes","class_id":49,"container":"Assets/AddressableResources/Text/readme.txt","name":"another name"}
+{"path":"shared/pair.assets/monobehaviour/part.json","bytes":6,"sha256":"3513ae1a39086c2a2738daa630b9e2f304f41b5945228e0741a117a508fc51b9","content_type":"application/json","source":"shared/a_0123456789abcdef0123456789abcdef.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Shared/Pair.prefab","name":"Part"}
+{"path":"shared/pair.assets/monobehaviour/monobehaviour_0.json","bytes":9,"sha256":"a744999272a2539a79a57cb357a8425034ac788aa9c4000725299fecc78d3080","content_type":"application/json","source":"shared/a_0123456789abcdef0123456789abcdef.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Shared/Pair.prefab"}
+{"path":"shared/pair.assets/monobehaviour/part__dup2.json","bytes":6,"sha256":"7576b5c9540a29eb8469dfb8afeee91d05d4a3ed1cb1fd5b68ec049b8881bf58","content_type":"application/json","source":"shared/b_0123456789abcdef0123456789abcdef.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Shared/Pair.prefab","name":"Part"}
+{"path":"shared/pair.assets/monobehaviour/monobehaviour_0__dup2.json","bytes":9,"sha256":"b8a32e3811c4e069989782f174b7a534062de687bcdbdd4d978e7604191b0845","content_type":"application/json","source":"shared/b_0123456789abcdef0123456789abcdef.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Shared/Pair.prefab"}
+{"path":"ui/stamp/stamp_a.png","bytes":5,"sha256":"e0afcdbf6ad4adf566c572d7f7c34d4dfb85e5122bba750d6a3a5842f915d39b","content_type":"image/png","source":"stamp.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Stamp/stamp_a.png","name":"Stamp_A"}
+{"path":"sound/voice.json","bytes":5,"sha256":"c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a","content_type":"application/json","source":"voice.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Sound/Voice.asset","name":"Renamed"}
+{"path":"sound/voice/voice_01.wav","bytes":10,"sha256":"7b05c777dd5e39318c2fdbd4c00b1b71bd4f150b4c19d38621e70b10bc5d2ad4","content_type":"audio/wav","source":"voice.bundle","kind":"hca_wav","class_id":114,"container":"Assets/AddressableResources/Sound/Voice.asset","name":"Renamed"}
+{"path":"sound/voice/voice_01.cues.json","bytes":18,"sha256":"1e626ce10bb88548660faa385bfc56c4c3f4a8d28677fe443e4514346388673d","content_type":"application/json","source":"voice.bundle","kind":"cue_metadata","class_id":114,"container":"Assets/AddressableResources/Sound/Voice.asset","name":"Renamed"}
+=== published/assets/_sirius/version.json
+{
+  "schema_version": 1,
+  "layout": "stable",
+  "region": "jp",
+  "publication_id": "<UUID 1>",
+  "manifest": {
+    "key": "_sirius/files.jsonl",
+    "bytes": 5746,
+    "sha256": "19852b997ac965b5e22bcfdd9ad32878a48e887eb2bb25d245742bb54cda29b5"
+  },
+  "files": 20,
+  "bytes": 219,
+  "uploaded": 18,
+  "unchanged": 2,
+  "pruned": 0,
+  "deduplicated": 0,
+  "renamed": 2,
+  "completed_at": "<TIME>+00:00",
+  "verification": {
+    "schema_version": 1,
+    "region": "jp",
+    "resources_verified": 9,
+    "files_verified": 20,
+    "bytes_verified": 219,
+    "full_catalog": true,
+    "full_export": true,
+    "summary_sha256": "9d890e6754bb665d26f3823f46d2b1c2e3e95b1cc7f04cab37643de318f7a284",
+    "journal_sha256": "af05f10b82e5cfe8b29fb4db41dd30e13105acd637da9d1ca2ee3bdfc7f8cb01"
+  }
+}
+(no newline at the end)
+=== prune afterwards
+=== sirius-asset-updater publish publish.yaml
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "id": "<UUID 2>",
+  "region": "jp",
+  "files": 20,
+  "bytes": 219,
+  "providers": [
+    {
+      "name": "local",
+      "prefix": "assets",
+      "layout": "stable",
+      "stable": {
+        "files": 20,
+        "uploaded": 0,
+        "unchanged": 20,
+        "pruned": 0,
+        "deduplicated": 0,
+        "renamed": 2,
+        "failed_resources": 0,
+        "carried_forward": 0
+      }
+    }
+  ],
+  "local_removed": false
+}
+=== files in published
+assets/_sirius/files.jsonl 5746 19852b997ac965b5e22bcfdd9ad32878a48e887eb2bb25d245742bb54cda29b5
+assets/_sirius/summary.json 650 9d890e6754bb665d26f3823f46d2b1c2e3e95b1cc7f04cab37643de318f7a284
+assets/_sirius/version.json
+assets/cri/sound/bgm/00001.cues.json 2 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+assets/cri/sound/bgm/00001.wav 7 3f591e029107452ef0259138df4f3711c557ed3f54cb2d040c21219405cd668d
+assets/cri/sound/bgm/00002.cues.json 2 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+assets/cri/sound/bgm/00002.wav 7 1b39adbac607176886c5e6c9e85871d87f504fb5a9d233a70dfbca8a82c4bf78
+assets/cri/sound/bgm/sound_bgm_gacha-2.cues.json 27 699bb93bfd2387cb5ba4fbb3c28b629110dc21c550d0df5fdf41567e820ed126
+assets/cri/sound/bgm/sound_bgm_gacha-2.wav 7 1b39adbac607176886c5e6c9e85871d87f504fb5a9d233a70dfbca8a82c4bf78
+assets/cri/sound/bgm/sound_bgm_gacha.cues.json 25 88018086205d6a4ff999f99b2edcce3c18d6be283f5ac24fdac30cfaad5eba84
+assets/cri/sound/bgm/sound_bgm_gacha.sequence.json 30 722f23747f3adfa162b95b2be5d9e0e391c166563fde95a30098f58eb521c312
+assets/cri/sound/bgm/sound_bgm_gacha.wav 7 3f591e029107452ef0259138df4f3711c557ed3f54cb2d040c21219405cd668d
+assets/cri/sound/bgm/sound_bgm_home.cues.json 24 b443c7e28a5f73160da34b2ca1983027b47b32c4e8d0524ac1eea70994fa8da9
+assets/cri/sound/bgm/sound_bgm_home.wav 4 4ea140588150773ce3aace786aeef7f4049ce100fa649c94fbbddb960f1da942
+assets/master/quest.assets/monobehaviour/oldquest.json 5 ac1a1c7143cb2199eb400993a5db42bc2f6d98f6769bb696d04b48d84c68a56f
+assets/master/quest.json 5 ac1a1c7143cb2199eb400993a5db42bc2f6d98f6769bb696d04b48d84c68a56f
+assets/raw/opaque_0123456789abcdef0123456789abcdef.bundle/opaque_0123456789abcdef0123456789abcdef.bundle.opaque_0123456789abcdef0123456789abcdef.bundle 6 6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d
+assets/raw/raw/opaque_0123456789abcdef0123456789abcdef.bundle 6 6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d
+assets/shared/pair.assets/monobehaviour/monobehaviour_0.json 9 a744999272a2539a79a57cb357a8425034ac788aa9c4000725299fecc78d3080
+assets/shared/pair.assets/monobehaviour/monobehaviour_0__dup2.json 9 b8a32e3811c4e069989782f174b7a534062de687bcdbdd4d978e7604191b0845
+assets/shared/pair.assets/monobehaviour/part.json 6 3513ae1a39086c2a2738daa630b9e2f304f41b5945228e0741a117a508fc51b9
+assets/shared/pair.assets/monobehaviour/part__dup2.json 6 7576b5c9540a29eb8469dfb8afeee91d05d4a3ed1cb1fd5b68ec049b8881bf58
+assets/sound/voice.assets/monobehaviour/renamed.json 5 c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a
+assets/sound/voice.assets/monobehaviour/renamed/voice_01.cues.json 18 1e626ce10bb88548660faa385bfc56c4c3f4a8d28677fe443e4514346388673d
+assets/sound/voice.assets/monobehaviour/renamed/voice_01.wav 10 7b05c777dd5e39318c2fdbd4c00b1b71bd4f150b4c19d38621e70b10bc5d2ad4
+assets/sound/voice.json 5 c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a
+assets/sound/voice/voice_01.cues.json 18 1e626ce10bb88548660faa385bfc56c4c3f4a8d28677fe443e4514346388673d
+assets/sound/voice/voice_01.wav 10 7b05c777dd5e39318c2fdbd4c00b1b71bd4f150b4c19d38621e70b10bc5d2ad4
+assets/text/readme.assets/text_asset/another name.bytes 4 982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1
+assets/text/readme.txt 4 982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1
+assets/ui/old.json 3 cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4
+assets/ui/panel.png 5 320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5
+assets/ui/stamp/stamp_a.assets/texture2d/stamp_a.png 5 e0afcdbf6ad4adf566c572d7f7c34d4dfb85e5122bba750d6a3a5842f915d39b
+assets/ui/stamp/stamp_a.png 5 e0afcdbf6ad4adf566c572d7f7c34d4dfb85e5122bba750d6a3a5842f915d39b
+assets/ui/theme.json 7 e5444ad0a57665d8ae6caf82c4e6faffacdb028b539b4d4759470d228f80f975
+=== prune at once
+=== sirius-asset-updater publish publish.yaml
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "id": "<UUID 3>",
+  "region": "jp",
+  "files": 20,
+  "bytes": 219,
+  "providers": [
+    {
+      "name": "local",
+      "prefix": "assets",
+      "layout": "stable",
+      "stable": {
+        "files": 20,
+        "uploaded": 18,
+        "unchanged": 2,
+        "pruned": 12,
+        "deduplicated": 0,
+        "renamed": 2,
+        "failed_resources": 0,
+        "carried_forward": 0
+      }
+    }
+  ],
+  "local_removed": false
+}
+=== files in published
+assets/_sirius/files.jsonl 5746 19852b997ac965b5e22bcfdd9ad32878a48e887eb2bb25d245742bb54cda29b5
+assets/_sirius/summary.json 650 9d890e6754bb665d26f3823f46d2b1c2e3e95b1cc7f04cab37643de318f7a284
+assets/_sirius/version.json
+assets/cri/sound/bgm/sound_bgm_gacha-2.cues.json 27 699bb93bfd2387cb5ba4fbb3c28b629110dc21c550d0df5fdf41567e820ed126
+assets/cri/sound/bgm/sound_bgm_gacha-2.wav 7 1b39adbac607176886c5e6c9e85871d87f504fb5a9d233a70dfbca8a82c4bf78
+assets/cri/sound/bgm/sound_bgm_gacha.cues.json 25 88018086205d6a4ff999f99b2edcce3c18d6be283f5ac24fdac30cfaad5eba84
+assets/cri/sound/bgm/sound_bgm_gacha.sequence.json 30 722f23747f3adfa162b95b2be5d9e0e391c166563fde95a30098f58eb521c312
+assets/cri/sound/bgm/sound_bgm_gacha.wav 7 3f591e029107452ef0259138df4f3711c557ed3f54cb2d040c21219405cd668d
+assets/cri/sound/bgm/sound_bgm_home.cues.json 24 b443c7e28a5f73160da34b2ca1983027b47b32c4e8d0524ac1eea70994fa8da9
+assets/cri/sound/bgm/sound_bgm_home.wav 4 4ea140588150773ce3aace786aeef7f4049ce100fa649c94fbbddb960f1da942
+assets/master/quest.json 5 ac1a1c7143cb2199eb400993a5db42bc2f6d98f6769bb696d04b48d84c68a56f
+assets/raw/raw/opaque_0123456789abcdef0123456789abcdef.bundle 6 6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d
+assets/shared/pair.assets/monobehaviour/monobehaviour_0.json 9 a744999272a2539a79a57cb357a8425034ac788aa9c4000725299fecc78d3080
+assets/shared/pair.assets/monobehaviour/monobehaviour_0__dup2.json 9 b8a32e3811c4e069989782f174b7a534062de687bcdbdd4d978e7604191b0845
+assets/shared/pair.assets/monobehaviour/part.json 6 3513ae1a39086c2a2738daa630b9e2f304f41b5945228e0741a117a508fc51b9
+assets/shared/pair.assets/monobehaviour/part__dup2.json 6 7576b5c9540a29eb8469dfb8afeee91d05d4a3ed1cb1fd5b68ec049b8881bf58
+assets/sound/voice.json 5 c57d7e92019708b614c90fa3685cd644f543a60153fb99ec9b67c381a245fb2a
+assets/sound/voice/voice_01.cues.json 18 1e626ce10bb88548660faa385bfc56c4c3f4a8d28677fe443e4514346388673d
+assets/sound/voice/voice_01.wav 10 7b05c777dd5e39318c2fdbd4c00b1b71bd4f150b4c19d38621e70b10bc5d2ad4
+assets/text/readme.txt 4 982d9e3eb996f559e633f4d194def3761d909f5a3b647d1a851fead67c32c9d1
+assets/ui/panel.png 5 320e00e73a7d24a9a44cde87e98d150e10e72b05ccffb74e7332354fdd85c5e5
+assets/ui/stamp/stamp_a.png 5 e0afcdbf6ad4adf566c572d7f7c34d4dfb85e5122bba750d6a3a5842f915d39b
+assets/ui/theme.json 7 e5444ad0a57665d8ae6caf82c4e6faffacdb028b539b4d4759470d228f80f975

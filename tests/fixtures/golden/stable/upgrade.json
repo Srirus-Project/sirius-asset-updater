@@ -1,0 +1,240 @@
+[
+  {
+    "source": "shared/b_0123456789abcdef0123456789abcdef.bundle",
+    "outputs": [
+      {
+        "path": "0_1.json",
+        "kind": "typetree_json",
+        "content": "b part",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 1,
+          "class_id": 114,
+          "name": "Part",
+          "container": "Assets/AddressableResources/Shared/Pair.prefab"
+        }
+      },
+      {
+        "path": "0_2.json",
+        "kind": "typetree_json",
+        "content": "b unnamed",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 2,
+          "class_id": 114,
+          "name": null,
+          "container": "Assets/AddressableResources/Shared/Pair.prefab"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "shared/a_0123456789abcdef0123456789abcdef.bundle",
+    "outputs": [
+      {
+        "path": "0_1.json",
+        "kind": "typetree_json",
+        "content": "a part",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 1,
+          "class_id": 114,
+          "name": "Part",
+          "container": "Assets/AddressableResources/Shared/Pair.prefab"
+        }
+      },
+      {
+        "path": "0_2.json",
+        "kind": "typetree_json",
+        "content": "a unnamed",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 2,
+          "class_id": 114,
+          "name": null,
+          "container": "Assets/AddressableResources/Shared/Pair.prefab"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "panel.bundle",
+    "outputs": [
+      {
+        "path": "0_1.png",
+        "kind": "image_png",
+        "content": "panel",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 1,
+          "class_id": 28,
+          "name": "Panel",
+          "container": "Assets/AddressableResources/Ui/Panel.png"
+        }
+      },
+      {
+        "path": "0_2.json",
+        "kind": "typetree_json",
+        "content": "theme 2",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 2,
+          "class_id": 114,
+          "name": "Theme",
+          "container": "Assets/AddressableResources/Ui/Theme.asset"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "stamp.bundle",
+    "outputs": [
+      {
+        "path": "0_1.png",
+        "kind": "image_png",
+        "content": "stamp",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 1,
+          "class_id": 28,
+          "name": "Stamp_A",
+          "container": "Assets/AddressableResources/Ui/Stamp/stamp_a.png"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "quest.bundle",
+    "outputs": [
+      {
+        "path": "0_1.json",
+        "kind": "typetree_json",
+        "content": "quest",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 1,
+          "class_id": 114,
+          "name": "OldQuest",
+          "container": "Assets/AddressableResources/Master/Quest.asset"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "voice.bundle",
+    "outputs": [
+      {
+        "path": "0_1.json",
+        "kind": "typetree_json",
+        "content": "voice",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 1,
+          "class_id": 114,
+          "name": "Renamed",
+          "container": "Assets/AddressableResources/Sound/Voice.asset"
+        }
+      },
+      {
+        "path": "0_1-0.acb/00000.wav",
+        "kind": "hca_wav",
+        "content": "voice wave",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 1,
+          "class_id": 114,
+          "name": "Renamed",
+          "container": "Assets/AddressableResources/Sound/Voice.asset"
+        }
+      },
+      {
+        "path": "0_1-0.acb/00000.cues.json",
+        "kind": "cue_metadata",
+        "content": "[[\"voice_01\",0,0]]",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 1,
+          "class_id": 114,
+          "name": "Renamed",
+          "container": "Assets/AddressableResources/Sound/Voice.asset"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "readme.bundle",
+    "outputs": [
+      {
+        "path": "0_1.bytes",
+        "kind": "text_bytes",
+        "content": "text",
+        "object": {
+          "source_file": "CAB-golden",
+          "path_id": 1,
+          "class_id": 49,
+          "name": "another name",
+          "container": "Assets/AddressableResources/Text/readme.txt"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "raw/opaque_0123456789abcdef0123456789abcdef.bundle",
+    "outputs": [
+      {
+        "path": "raw/raw/opaque_0123456789abcdef0123456789abcdef.bundle",
+        "kind": "raw_bundle",
+        "content": "opaque"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "source": "cri_assets_cri/sound/bgm_0123456789abcdef0123456789abcdef",
+    "outputs": [
+      {
+        "path": "00000.wav",
+        "kind": "hca_wav",
+        "content": "home"
+      },
+      {
+        "path": "00000.cues.json",
+        "kind": "cue_metadata",
+        "content": "[[\"sound_bgm_home\",0,0]]"
+      },
+      {
+        "path": "00001.wav",
+        "kind": "hca_wav",
+        "content": "gacha 1"
+      },
+      {
+        "path": "00001.cues.json",
+        "kind": "cue_metadata",
+        "content": "[[\"sound_bgm_gacha\",1,0]]"
+      },
+      {
+        "path": "00002.wav",
+        "kind": "hca_wav",
+        "content": "gacha 2"
+      },
+      {
+        "path": "00002.cues.json",
+        "kind": "cue_metadata",
+        "content": "[[\"sound_bgm_gacha-2\",1,2]]"
+      },
+      {
+        "path": "cue-00001.sequence.json",
+        "kind": "cue_sequence_json",
+        "content": "{\"cue_name\":\"sound_bgm_gacha\"}"
+      }
+    ],
+    "errors": []
+  }
+]
