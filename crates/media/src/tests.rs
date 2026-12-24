@@ -1,4 +1,4 @@
-//! What a `Media` borrows, owned by a test, and the permits and errors of its commands.
+//! What a `Media` borrows, owned by a test, and the permits, errors and log lines of its commands.
 use crate::{Counters, Media, Retry, Strategy};
 use sirius_asset_admission::testing::Limits;
 use std::{path::PathBuf, time::Duration};
@@ -10,6 +10,7 @@ use {
         testing::{Trace, ATTEMPT},
     },
     sirius_asset_core::Error,
+    sirius_asset_testkit::log::Capture,
     std::{sync::atomic::Ordering, time::Instant},
 };
 
@@ -153,6 +154,53 @@ fn ffmpeg_attempts_take_media_before_cpu_and_hold_nothing_between_attempts() {
         }
     }
     assert_eq!(cfg.counters.fallbacks.load(Ordering::Relaxed), 3);
+}
+
+/// Operators follow both lines under the target of the export, wherever the code lives.
+#[cfg(unix)]
+#[test]
+fn retries_and_fallbacks_are_logged_for_the_export() {
+    let directory = tempfile::tempdir().unwrap();
+    let missing = directory.path().join("missing");
+    let mut cfg = Setup::new(program(directory.path(), "echo 'timed out' >&2; exit 1"));
+    cfg.strategy = Strategy::Auto;
+    cfg.retry = Retry {
+        attempts: 3,
+        delay_ms: 1,
+        max_delay_ms: 60_000,
+    };
+    let capture = Capture::start();
+    let media = cfg.media();
+    media
+        .encode(Encoding::Flac, &missing, &directory.path().join("out"), &[])
+        .unwrap_err();
+    let events: Vec<_> = capture
+        .events()
+        .into_iter()
+        .map(|event| {
+            assert_eq!(event.level, tracing::Level::WARN);
+            assert_eq!(event.target, "sirius_asset_updater::export");
+            let fields = event
+                .fields
+                .iter()
+                .map(|(name, value)| format!(" {name}={value}"));
+            event.message.clone() + &fields.collect::<String>()
+        })
+        .collect();
+    let retry = |attempt: u32, delay: u32| {
+        format!(
+            "Media process failed transiently; retrying attempt={attempt} delay_ms={delay} \
+             max_attempts=3 stage=media_retry"
+        )
+    };
+    assert_eq!(
+        events,
+        [
+            "Media encoding fell back to CLI stage=media_cli_fallback".into(),
+            retry(1, 1),
+            retry(2, 2),
+        ]
+    );
 }
 
 /// Waiting for the stage and the command itself share one timeout, also when the command is the
