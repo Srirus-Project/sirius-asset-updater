@@ -13,6 +13,7 @@ pub mod bundle;
 pub mod catalog;
 pub mod cdn;
 pub mod child;
+pub mod documents;
 pub mod env;
 pub mod export_tree;
 pub mod fixtures;
@@ -27,6 +28,7 @@ pub mod snapshot;
 pub mod sts;
 pub mod tls;
 pub mod unity;
+pub mod wait;
 
 use sha2::{Digest, Sha256};
 
