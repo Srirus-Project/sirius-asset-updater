@@ -1,7 +1,8 @@
 //! Runs the exporter with the limits of the service and judges its summary.
 use super::Run;
-use crate::{export::ExportConfig, Error};
+use crate::Error;
 use sirius_asset_core::log;
+use sirius_asset_export::{ExportConfig, ExportRuntime};
 use sirius_asset_jobs::Progress;
 use sirius_asset_journal::summary::ExportSummary;
 use std::{
@@ -19,12 +20,14 @@ impl Run<'_> {
         max_failed: usize,
     ) -> Result<ExportSummary, Error> {
         let gates = self.gates;
-        config.set_service_cpu_gate(gates.cpu.clone(), gates.max_cpu_stages);
-        config.set_service_resource_budget(gates.bundle_bytes.clone());
-        config.set_service_media_gate(gates.media.clone(), gates.max_media_processes);
+        let runtime = ExportRuntime {
+            media_gate: Some((gates.media.clone(), gates.max_media_processes)),
+            cpu_gate: gates.max_cpu_stages.map(|limit| (gates.cpu.clone(), limit)),
+            budget: gates.bundle_bytes.clone(),
+        };
         config.input = input;
         config.output = output.to_path_buf();
-        let task = config.run_controlled(self.stop.clone());
+        let task = config.run_controlled(runtime, self.stop.clone());
         tokio::pin!(task);
         let summary = loop {
             tokio::select! {

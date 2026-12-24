@@ -78,11 +78,7 @@ max_lines = 500
 edges = [
   "root -> admission",
   "root -> app",
-  "root -> cri",
-  "root -> files",
   "root -> jobs",
-  "root -> media",
-  "root -> unity",
 ]
 owners = [
   "root -> axum",

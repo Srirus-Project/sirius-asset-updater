@@ -1,4 +1,6 @@
 use super::*;
+use sirius_asset_journal::summary::ExportSummary;
+use sirius_asset_testkit::export_tree::{Export, Object, Output, Resource};
 
 #[tokio::test]
 async fn local_publication_readback_region_scope_and_explicit_cleanup() {
@@ -149,5 +151,55 @@ async fn publication_layout_objects_and_markers_carry_content_types() {
         let name = format!("/synthetic-bucket/{prefix}/{file}");
         let creation = server.s3.creation(&name).unwrap();
         assert_eq!(creation.header("content-type"), Some(expected), "{file}");
+    }
+}
+
+#[tokio::test]
+async fn raw_bundles_are_published_with_their_source_bytes_alone_or_beside_images() {
+    const BUNDLE: &[u8] = b"UnityFS\0verified source";
+    let object = Object {
+        source_file: "nested/a.bundle::CAB".into(),
+        path_id: 7,
+        class_id: 28,
+        name: Some("texture".into()),
+        container: None,
+    };
+    for only in [false, true] {
+        let mut outputs = vec![Output::new("bundles/nested/a.bundle", "raw_bundle", BUNDLE)];
+        if !only {
+            let mut image = Output::new("0_7.png", "image_png", *b"decoded image");
+            image.object = Some(object.clone());
+            outputs.push(image);
+        }
+        let mut resource = Resource::new("nested/a.bundle", outputs);
+        resource.source_sha256 = sha256(BUNDLE);
+        let source = tempfile::tempdir().unwrap();
+        let export = Export {
+            region: "jp".into(),
+            platform: "iOS".into(),
+            catalog_sha256: "b".repeat(64),
+            resources: vec![resource],
+        };
+        export.write(source.path());
+        let file = source.path().join("summary.json");
+        let mut summary: ExportSummary =
+            sonic_rs::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+        let mode = if only { "only" } else { "alongside" };
+        summary.raw_bundles =
+            Some(yaml_serde::from_str(&format!("mode: {mode}\noutput_prefix: bundles")).unwrap());
+        summary.full_export = !only;
+        std::fs::write(&file, sonic_rs::to_vec(&summary).unwrap()).unwrap();
+
+        let destination = tempfile::tempdir().unwrap();
+        let result = config(local(destination.path().into()))
+            .run(source.path(), Region::Jp)
+            .await
+            .unwrap();
+        let published = destination.path().join(&result.providers[0].prefix);
+        assert_eq!(
+            std::fs::read(published.join("00000/bundles/nested/a.bundle")).unwrap(),
+            BUNDLE
+        );
+        assert_eq!(published.join("00000/0_7.png").exists(), !only);
     }
 }

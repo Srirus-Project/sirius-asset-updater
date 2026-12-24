@@ -15,19 +15,15 @@ path = "src/main.rs"
 
 [features]
 default = []
-media-ffi = ["sirius-asset-media/media-ffi", "sirius-asset-export/media-ffi"]
+media-ffi = ["sirius-asset-export/media-ffi"]
 
 [dependencies]
 sirius-asset-core.workspace = true
-sirius-asset-files.workspace = true
 sirius-asset-config.workspace = true
 sirius-asset-admission.workspace = true
-sirius-asset-cri.workspace = true
 sirius-asset-logging.workspace = true
 sirius-asset-catalog.workspace = true
 sirius-asset-journal.workspace = true
-sirius-asset-media.workspace = true
-sirius-asset-unity.workspace = true
 sirius-asset-client.workspace = true
 sirius-asset-jobs.workspace = true
 sirius-asset-storage.workspace = true
@@ -39,7 +35,6 @@ ipnet.workspace = true
 rustls.workspace = true
 axum-server.workspace = true
 axum.workspace = true
-png.workspace = true
 futures-util.workspace = true
 chrono.workspace = true
 reqwest.workspace = true
@@ -47,7 +42,6 @@ serde.workspace = true
 sonic-rs.workspace = true
 sha2.workspace = true
 hex.workspace = true
-tempfile.workspace = true
 tokio = { workspace = true, features = ["full"] }
 uuid.workspace = true
 yaml_serde.workspace = true
@@ -58,11 +52,11 @@ codegen-units = 1
 strip = true
 
 [dev-dependencies]
-sirius-asset-admission = { workspace = true, features = ["testing"] }
 sirius-asset-testkit.workspace = true
 bytes.workspace = true
 regex.workspace = true
 reqwest.workspace = true
+tempfile.workspace = true
 tower.workspace = true
 
 [target.'cfg(unix)'.dev-dependencies]

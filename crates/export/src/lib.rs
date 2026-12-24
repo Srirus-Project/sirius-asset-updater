@@ -1,1 +1,24 @@
 //! One offline export: queueing, permits, engine calls, records and the decoded cache.
+//!
+//! An [`ExportConfig`] names a verified download and what to make of it. Running it writes one directory
+//! per resource, `resources.jsonl` and `summary.json`; a successful download is not an export receipt. A
+//! process with several exports gives each of them an [`ExportRuntime`] with the limits that they share.
+mod cache;
+mod config;
+mod recorder;
+mod resource;
+mod run;
+mod runtime;
+#[cfg(test)]
+mod tests;
+mod worker;
+
+pub use config::{ExportConfig, MediaRetry};
+pub use runtime::ExportRuntime;
+
+use runtime::Exporter;
+use sirius_asset_core::Error;
+
+fn err(e: impl std::fmt::Display) -> Error {
+    Error::Export(e.to_string())
+}
