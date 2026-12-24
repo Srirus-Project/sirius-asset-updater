@@ -18,7 +18,7 @@ const UPLOAD_ID: &str = "synthetic-upload";
 const ETAG: &str = "\"synthetic-etag\"";
 
 /// What goes wrong until [`S3::set_fault`] or [`S3::clear_fault`]. A write is a `PUT` of an object or
-/// a part.
+/// a part, a change is any request that is not a read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fault {
     /// The first write is answered with 503.
@@ -31,6 +31,15 @@ pub enum Fault {
     WritesHeld,
     /// All writes but the first get no answer.
     LaterWritesHeld,
+    /// Deletions of objects are denied, as for credentials that may only read and write.
+    DeletionsDenied,
+    /// The first `allowed` changes work and all others are denied, as if the caller stopped there.
+    /// With `one_unnoticed` the first denied change takes effect all the same: only its answer is
+    /// wrong.
+    ChangesDeniedAfter {
+        allowed: usize,
+        one_unnoticed: bool,
+    },
     ReadsDenied,
     /// The first byte of every object that is read is wrong.
     ReadsCorrupted,
@@ -54,6 +63,8 @@ struct Store {
     rejected: usize,
     /// Writes since the fault was set.
     writes: usize,
+    /// Changes since the fault was set.
+    changes: usize,
     objects: BTreeMap<String, Bytes>,
     parts: BTreeMap<String, BTreeMap<usize, Bytes>>,
 }
@@ -67,6 +78,7 @@ impl S3 {
                 session_token: None,
                 rejected: 0,
                 writes: 0,
+                changes: 0,
                 objects: BTreeMap::new(),
                 parts: BTreeMap::new(),
             }),
@@ -105,7 +117,11 @@ impl S3 {
     }
 
     fn change_fault(&self, fault: Option<Fault>) {
-        self.state.store.lock().unwrap().writes = 0;
+        {
+            let mut store = self.state.store.lock().unwrap();
+            store.writes = 0;
+            store.changes = 0;
+        }
         self.state.fault.send_replace(fault);
     }
 
@@ -145,7 +161,7 @@ impl S3 {
     pub fn changes(&self) -> Vec<String> {
         self.requests()
             .iter()
-            .filter(|request| !matches!(request.method.as_str(), "GET" | "HEAD"))
+            .filter(|request| is_change(request))
             .map(|request| format!("{} {}", request.method, request.path))
             .collect()
     }
@@ -167,15 +183,17 @@ impl S3 {
 
 impl State {
     async fn answer(&self, request: &Request) -> Response {
-        let write = is_write(request);
-        let earlier = {
+        let (write, change) = (is_write(request), is_change(request));
+        let (earlier, earlier_changes) = {
             let mut store = self.store.lock().unwrap();
             if !store.accepts(request) {
                 store.rejected += 1;
                 return denied();
             }
+            let earlier = (store.writes, store.changes);
             store.writes += usize::from(write);
-            store.writes - usize::from(write)
+            store.changes += usize::from(change);
+            earlier
         };
         let fault = self
             .fault
@@ -198,6 +216,16 @@ impl State {
                 Response::new(307, "").header("location", "/redirected")
             }
             Some(Fault::ReadsDenied) if request.method == "GET" => denied(),
+            Some(Fault::DeletionsDenied) if deletes(request) => denied(),
+            Some(Fault::ChangesDeniedAfter {
+                allowed,
+                one_unnoticed,
+            }) if change && earlier_changes >= allowed => {
+                if one_unnoticed && earlier_changes == allowed {
+                    self.store.lock().unwrap().apply(request, false);
+                }
+                denied()
+            }
             _ => {
                 let corrupted = fault == Some(Fault::ReadsCorrupted);
                 self.store.lock().unwrap().apply(request, corrupted)
@@ -296,6 +324,15 @@ fn read(bytes: &Bytes, range: Option<&str>, corrupted: bool) -> Response {
 
 fn is_write(request: &Request) -> bool {
     request.method == "PUT"
+}
+
+fn is_change(request: &Request) -> bool {
+    !matches!(request.method.as_str(), "GET" | "HEAD")
+}
+
+/// The other `DELETE` aborts a multipart upload.
+fn deletes(request: &Request) -> bool {
+    request.method == "DELETE" && parameter(request, "uploadId").is_none()
 }
 
 fn creates(request: &Request) -> bool {

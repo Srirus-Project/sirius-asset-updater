@@ -138,6 +138,40 @@ async fn faults_apply_until_the_next_one() {
 }
 
 #[tokio::test]
+async fn deletions_can_be_denied_alone() {
+    let s3 = S3::start().await;
+    let caller = caller(&s3);
+    s3.set_fault(Fault::DeletionsDenied);
+    assert_eq!(caller.send(Method::PUT, "", "data").await.0, 200);
+    assert_eq!(caller.send(Method::DELETE, "", "").await.0, 403);
+    assert_eq!(s3.object(NAME).unwrap(), "data");
+    // An aborted upload is no deletion of an object.
+    caller.send(Method::POST, "?uploads=", "").await;
+    let upload = format!("?uploadId={UPLOAD_ID}");
+    assert_eq!(caller.send(Method::DELETE, &upload, "").await.0, 204);
+}
+
+#[tokio::test]
+async fn changes_can_stop_after_any_number() {
+    for (one_unnoticed, left) in [(false, "first"), (true, "second")] {
+        let s3 = S3::start().await;
+        let caller = caller(&s3);
+        s3.put(NAME, "old");
+        s3.set_fault(Fault::ChangesDeniedAfter {
+            allowed: 1,
+            one_unnoticed,
+        });
+        for (body, status) in [("first", 200), ("second", 403), ("third", 403)] {
+            assert_eq!(caller.send(Method::PUT, "", body).await.0, status);
+        }
+        assert_eq!(caller.send(Method::DELETE, "", "").await.0, 403);
+        assert_eq!(caller.send(Method::GET, "", "").await.1, left);
+        s3.clear_fault();
+        assert_eq!(caller.send(Method::DELETE, "", "").await.0, 204);
+    }
+}
+
+#[tokio::test]
 async fn held_requests_go_on_when_the_fault_ends() {
     for (fault, answered) in [
         (Fault::AllHeld, 0),
