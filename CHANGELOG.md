@@ -10,6 +10,12 @@
   here. quinn-proto, quinn-udp and chacha20 are updated in the lock file too, but they are not
   compiled into the binary.
   - The TLS provider, protocol versions and cipher suites of the HTTPS listener are unchanged.
+- The other locked crates are updated within their version ranges, which clears the advisories for
+  tokio (RUSTSEC-2026-0386), url (RUSTSEC-2026-0592), serde_json (RUSTSEC-2026-0649, 0650 and 0659) and
+  rustix (RUSTSEC-2026-0486). No code path of the updater reaches these defects. Two notices about
+  unmaintained crates without a fixed version stay: chrono and paste.
+  - PNG files keep their bytes. The new deflate library was compared with the old one at all three
+    `compression` settings.
 - The release archives contain the binary of a build that comes after the tests, so features that
   only the tests need are no longer compiled into it.
 - The repository is now a Cargo workspace: the download, the export, the storage, the job service and
