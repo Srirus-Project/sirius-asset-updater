@@ -4,7 +4,7 @@ use std::{ffi::OsString, path::Path};
 /// Stream-copy mux of a USM's elementary streams into Matroska. `+bitexact` keeps the muxer from
 /// writing the current date and a random segment UID, so the same streams always give the same
 /// file (stable-layout publications compare bytes).
-pub(super) fn mkv_mux(
+pub(crate) fn mkv_mux(
     video: &Path,
     audio: Option<&Path>,
     frame_rate: Option<(i32, i32)>,
@@ -44,7 +44,7 @@ pub(super) fn mkv_mux(
     args
 }
 
-pub(super) fn flac(wav: &Path, target: &Path) -> Vec<OsString> {
+pub(crate) fn flac(wav: &Path, target: &Path) -> Vec<OsString> {
     vec![
         "-protocol_whitelist".into(),
         "file,pipe".into(),
@@ -60,7 +60,7 @@ pub(super) fn flac(wav: &Path, target: &Path) -> Vec<OsString> {
     ]
 }
 
-pub(super) fn mp3(wav: &Path, bitrate: &str, target: &Path) -> Vec<OsString> {
+pub(crate) fn mp3(wav: &Path, bitrate: &str, target: &Path) -> Vec<OsString> {
     vec![
         "-protocol_whitelist".into(),
         "file,pipe".into(),
@@ -76,7 +76,7 @@ pub(super) fn mp3(wav: &Path, bitrate: &str, target: &Path) -> Vec<OsString> {
     ]
 }
 
-pub(super) fn mp4(movie: &Path, target: &Path) -> Vec<OsString> {
+pub(crate) fn mp4(movie: &Path, target: &Path) -> Vec<OsString> {
     vec![
         "-protocol_whitelist".into(),
         "file,pipe".into(),
@@ -109,7 +109,7 @@ pub(super) fn mp4(movie: &Path, target: &Path) -> Vec<OsString> {
 }
 
 /// Decodes the first audio stream over an existing file. `strict` stops at the first decode error.
-pub(super) fn decode_pcm(source: &Path, strict: bool, target: &Path) -> Vec<OsString> {
+pub(crate) fn decode_pcm(source: &Path, strict: bool, target: &Path) -> Vec<OsString> {
     let mut args: Vec<OsString> = vec!["-y".into()];
     if strict {
         args.push("-xerror".into());
@@ -129,7 +129,7 @@ pub(super) fn decode_pcm(source: &Path, strict: bool, target: &Path) -> Vec<OsSt
 }
 
 /// Decodes ADX and cuts the padding of its last block.
-pub(super) fn decode_adx(source: &Path, samples: u32, target: &Path) -> Vec<OsString> {
+pub(crate) fn decode_adx(source: &Path, samples: u32, target: &Path) -> Vec<OsString> {
     vec![
         "-protocol_whitelist".into(),
         "file,pipe".into(),
@@ -148,7 +148,7 @@ pub(super) fn decode_adx(source: &Path, samples: u32, target: &Path) -> Vec<OsSt
 }
 
 /// Decodes every stream without writing it, and reports the progress to a file when one is given.
-pub(super) fn decode_only(source: &Path, progress: Option<&Path>) -> Vec<OsString> {
+pub(crate) fn decode_only(source: &Path, progress: Option<&Path>) -> Vec<OsString> {
     let mut args: Vec<OsString> = vec![
         "-xerror".into(),
         "-protocol_whitelist".into(),

@@ -1,5 +1,5 @@
 use super::*;
-use crate::export::media::tests::Setup;
+use crate::tests::Setup;
 use std::fs;
 
 fn text(args: Vec<OsString>) -> String {

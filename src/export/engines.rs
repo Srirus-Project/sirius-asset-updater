@@ -1,10 +1,8 @@
 //! What the engines get to see of an export: its limits and options, but never the configuration itself.
-use super::{
-    media::{Media, Retry, Strategy},
-    ExportConfig, MediaRetry,
-};
+use super::{ExportConfig, MediaRetry};
 use sirius_asset_admission::context::Admission;
 use sirius_asset_journal::options::media_backend::Backend;
+use sirius_asset_media::{Media, Retry, Strategy};
 use std::time::Duration;
 
 impl ExportConfig {
@@ -34,9 +32,16 @@ impl ExportConfig {
             key_env: &self.cri_key_env,
             timeout: Duration::from_secs(self.media_timeout_seconds),
             retry: self.media_retry.clone().into(),
-            strategy: self.media_backend.into(),
+            strategy: self.strategy(),
             admission: self.admission(),
             counters: &self.media_counters,
+        }
+    }
+    pub(super) fn strategy(&self) -> Strategy {
+        match self.media_backend {
+            Backend::Cli => Strategy::Cli,
+            Backend::Ffi => Strategy::Ffi,
+            Backend::Auto => Strategy::Auto,
         }
     }
 }
@@ -46,15 +51,6 @@ impl From<MediaRetry> for Retry {
             attempts: option.attempts,
             delay_ms: option.delay_ms,
             max_delay_ms: option.max_delay_ms,
-        }
-    }
-}
-impl From<Backend> for Strategy {
-    fn from(option: Backend) -> Self {
-        match option {
-            Backend::Cli => Self::Cli,
-            Backend::Ffi => Self::Ffi,
-            Backend::Auto => Self::Auto,
         }
     }
 }

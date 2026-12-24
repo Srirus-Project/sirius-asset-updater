@@ -1,8 +1,6 @@
 use super::*;
-use crate::{
-    export::media::{backend::Encoding, tests::Setup},
-    Error,
-};
+use crate::{backend::Encoding, tests::Setup};
+use sirius_asset_core::Error;
 use std::path::PathBuf;
 
 /// Fake FFmpeg: counts invocations, fails the first `fails` with `failure` on stderr after

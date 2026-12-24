@@ -1,9 +1,9 @@
 //! Why FFmpeg work failed. The texts reach operators through the report of a resource.
-use crate::Error;
+use sirius_asset_core::Error;
 use std::process::ExitStatus;
 
 #[derive(Debug, thiserror::Error)]
-pub(in crate::export) enum FfmpegError {
+pub enum FfmpegError {
     /// FFmpeg ran, and it failed or complained.
     #[error("media decode: {status}: {diagnostic}")]
     Failed {
@@ -18,10 +18,8 @@ pub(in crate::export) enum FfmpegError {
     /// A running process was killed.
     #[error("media decoder cancelled or timed out")]
     Stopped,
-    #[cfg(feature = "media-ffi")]
     #[error("media conversion timed out")]
     LibraryTimeout,
-    #[cfg(feature = "media-ffi")]
     #[error("FFI media conversion failed")]
     Library,
     #[error("invalid PCM WAV output")]
@@ -45,7 +43,7 @@ pub(in crate::export) enum FfmpegError {
 impl FfmpegError {
     /// Whether FFmpeg could not make sense of the data. A stream that was decrypted with the wrong
     /// mask looks like this.
-    pub(in crate::export) fn is_bad_data(&self) -> bool {
+    pub fn is_bad_data(&self) -> bool {
         matches!(self, Self::Failed { .. } | Self::FrameCount { .. })
     }
 }

@@ -55,6 +55,19 @@ pub(super) fn single_permit_config(root: &Path) -> ExportConfig {
     cfg.set_service_media_gate(Default::default(), 1);
     cfg
 }
+/// Runs the FFmpeg of the ignored tests: it makes their input and reads what an export wrote.
+pub(super) fn real_ffmpeg(args: &[std::ffi::OsString]) {
+    let run = std::process::Command::new(std::env::var_os("SIRIUS_TEST_FFMPEG").unwrap())
+        .args(["-v", "error", "-nostdin"])
+        .args(args)
+        .output()
+        .unwrap();
+    let diagnostic = String::from_utf8_lossy(&run.stderr);
+    assert!(
+        run.status.success() && diagnostic.is_empty(),
+        "{diagnostic}"
+    );
+}
 /// FFmpeg that only counts: every movie has the number of frames that `frames` prints.
 #[cfg(unix)]
 pub(super) fn counting_ffmpeg(directory: &Path, frames: &str) -> std::path::PathBuf {

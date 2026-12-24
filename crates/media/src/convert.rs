@@ -1,12 +1,11 @@
 //! Conversions between media files. Each one checks its result before it reports success.
-use super::{
+use crate::{
     args,
     backend::{Encoding, Strategy},
     pcm_identity, FfmpegError, Media,
 };
-use crate::Error;
 use sirius_asset_admission::stages::Stage;
-use sirius_asset_core::log;
+use sirius_asset_core::{log, Error};
 use std::{
     fs,
     io::Write,
@@ -17,7 +16,7 @@ use std::{
 
 impl Media<'_> {
     /// Muxes elementary streams into a Matroska file without encoding them again.
-    pub(in crate::export) fn mux_mkv(
+    pub fn mux_mkv(
         &self,
         video: &Path,
         audio: Option<&Path>,
@@ -27,7 +26,7 @@ impl Media<'_> {
         self.run_to(&args::mkv_mux(video, audio, frame_rate, movie), &[movie])
     }
     /// Writes an MP4 beside the movie, with the same number of frames.
-    pub(in crate::export) fn encode_mp4(
+    pub fn encode_mp4(
         &self,
         movie: &Path,
         expected_frames: Option<u64>,
@@ -38,11 +37,7 @@ impl Media<'_> {
         Ok(target)
     }
     /// Writes a FLAC file beside the WAV file and decodes it again, in `scratch`, to the same samples.
-    pub(in crate::export) fn encode_flac(
-        &self,
-        wav: &Path,
-        scratch: &Path,
-    ) -> Result<PathBuf, FfmpegError> {
+    pub fn encode_flac(&self, wav: &Path, scratch: &Path) -> Result<PathBuf, FfmpegError> {
         let target = wav.with_extension("flac");
         self.encode(Encoding::Flac, wav, &target, &args::flac(wav, &target))?;
         let decoded = self.decode_to_scratch(&target, false, scratch)?;
@@ -54,11 +49,7 @@ impl Media<'_> {
         Ok(target)
     }
     /// Writes an MP3 beside the WAV file and checks that its shape and length survive decoding.
-    pub(in crate::export) fn encode_mp3(
-        &self,
-        wav: &Path,
-        scratch: &Path,
-    ) -> Result<PathBuf, FfmpegError> {
+    pub fn encode_mp3(&self, wav: &Path, scratch: &Path) -> Result<PathBuf, FfmpegError> {
         let original = fs::read(wav)?;
         let (channels, rate, pcm) = pcm_identity(&original)?;
         if !matches!(channels, 1 | 2) || pcm.is_empty() {
@@ -93,7 +84,7 @@ impl Media<'_> {
     /// FFmpeg's ADX demuxer marks a short final packet corrupt even when it contains complete ADPCM
     /// blocks. The caller validates those blocks first; the decoded PCM length is verified here
     /// instead of discarding that packet.
-    pub(in crate::export) fn decode_adx(
+    pub fn decode_adx(
         &self,
         adx: &[u8],
         (channels, rate, samples): (u8, u32, u32),
@@ -126,7 +117,7 @@ impl Media<'_> {
         Ok(decoded)
     }
     /// Encodes with the configured strategy. `command` is the same conversion for the FFmpeg program.
-    pub(super) fn encode(
+    pub(crate) fn encode(
         &self,
         encoding: Encoding,
         input: &Path,
@@ -173,7 +164,7 @@ impl Media<'_> {
         output: &Path,
         deadline: Instant,
     ) -> Result<bool, FfmpegError> {
-        use sirius_asset_media::ffi::{self, MediaError};
+        use crate::ffi::{self, MediaError};
         let result = {
             let _permit = self.admission.media_until(deadline)?;
             let _cpu = self.admission.cpu_until(deadline)?;

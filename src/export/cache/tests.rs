@@ -1,5 +1,5 @@
 use super::{store::Entry, *};
-use crate::export::{cache, media::validate_wav, tests::config, ExportConfig};
+use crate::export::{cache, tests::config, ExportConfig};
 use eviction::tree_size;
 use sirius_asset_catalog::{AssetReceipt, Snapshot};
 use sirius_asset_core::provider::Provider;
@@ -248,8 +248,9 @@ fn incremental_export_reuses_verified_audio_repairs_corruption_and_keeps_old_out
     let first = cache.process(&id, &cfg.output, 0, || run(0)).unwrap();
     assert!(first.errors.is_empty() && !first.cache_hit);
     assert_eq!(first.outputs.len(), 2);
-    let original = fs::read(cfg.output.join("00000/00000.wav")).unwrap();
-    validate_wav(&original).unwrap();
+    let original = cfg.output.join("00000/00000.wav");
+    cfg.media().check_file(&original).unwrap();
+    let original = fs::read(original).unwrap();
     let second = cache
         .process(&id, &cfg.output, 1, || {
             panic!("cache hit must bypass decoding")

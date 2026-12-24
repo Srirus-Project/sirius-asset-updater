@@ -1,6 +1,7 @@
 use super::*;
-use crate::export::{media::pcm_identity, tests::config};
+use crate::export::tests::{config, real_ffmpeg};
 use sirius_asset_journal::options::media_backend::Backend;
+use sirius_asset_media::pcm_identity;
 use sirius_asset_testkit::acb::synthetic_acb;
 
 #[test]
@@ -29,17 +30,15 @@ fn check_audio_backend(backend: Backend) {
     cfg.media_backend = backend;
     cfg.ffmpeg = std::env::var("SIRIUS_TEST_FFMPEG").unwrap().into();
     let source = directory.path().join("source.wav");
-    cfg.media()
-        .run(&[
-            "-f".into(),
-            "lavfi".into(),
-            "-i".into(),
-            "sine=frequency=440:sample_rate=48000:duration=0.25".into(),
-            "-c:a".into(),
-            "pcm_s16le".into(),
-            source.as_os_str().to_owned(),
-        ])
-        .unwrap();
+    real_ffmpeg(&[
+        "-f".into(),
+        "lavfi".into(),
+        "-i".into(),
+        "sine=frequency=440:sample_rate=48000:duration=0.25".into(),
+        "-c:a".into(),
+        "pcm_s16le".into(),
+        source.as_os_str().to_owned(),
+    ]);
     let original = fs::read(&source).unwrap();
     for (i, formats) in [
         "[wav]",
@@ -87,15 +86,13 @@ fn check_audio_backend(backend: Backend) {
         }
         if flac {
             let decoded = root.join("decoded.wav");
-            cfg.media()
-                .run(&[
-                    "-i".into(),
-                    wav.with_extension("flac").into_os_string(),
-                    "-c:a".into(),
-                    "pcm_s16le".into(),
-                    decoded.as_os_str().to_owned(),
-                ])
-                .unwrap();
+            real_ffmpeg(&[
+                "-i".into(),
+                wav.with_extension("flac").into_os_string(),
+                "-c:a".into(),
+                "pcm_s16le".into(),
+                decoded.as_os_str().to_owned(),
+            ]);
             assert_eq!(
                 pcm_identity(&fs::read(decoded).unwrap()).unwrap(),
                 pcm_identity(&original).unwrap()
@@ -132,19 +129,17 @@ fn mp3_output_preserves_pcm_and_verifies_supported_audio_shapes() {
     for rate in [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000] {
         for channels in [1, 2] {
             let wav = directory.path().join(format!("{rate}-{channels}.wav"));
-            cfg.media()
-                .run(&[
-                    "-f".into(),
-                    "lavfi".into(),
-                    "-i".into(),
-                    format!("sine=frequency=440:sample_rate={rate}:duration=0.25").into(),
-                    "-ac".into(),
-                    channels.to_string().into(),
-                    "-c:a".into(),
-                    "pcm_s16le".into(),
-                    wav.as_os_str().to_owned(),
-                ])
-                .unwrap();
+            real_ffmpeg(&[
+                "-f".into(),
+                "lavfi".into(),
+                "-i".into(),
+                format!("sine=frequency=440:sample_rate={rate}:duration=0.25").into(),
+                "-ac".into(),
+                channels.to_string().into(),
+                "-c:a".into(),
+                "pcm_s16le".into(),
+                wav.as_os_str().to_owned(),
+            ]);
             let original = fs::read(&wav).unwrap();
             let mut report = ResourceReport::default();
             assert_eq!(
@@ -157,17 +152,15 @@ fn mp3_output_preserves_pcm_and_verifies_supported_audio_shapes() {
             assert_eq!(report.outputs[0].kind, "fixture_wav");
             assert_eq!(report.outputs[1].kind, "fixture_mp3");
             let raw = wav.with_extension("pcm");
-            cfg.media()
-                .run(&[
-                    "-i".into(),
-                    wav.with_extension("mp3").into_os_string(),
-                    "-map".into(),
-                    "0:a:0".into(),
-                    "-f".into(),
-                    "s16le".into(),
-                    raw.as_os_str().to_owned(),
-                ])
-                .unwrap();
+            real_ffmpeg(&[
+                "-i".into(),
+                wav.with_extension("mp3").into_os_string(),
+                "-map".into(),
+                "0:a:0".into(),
+                "-f".into(),
+                "s16le".into(),
+                raw.as_os_str().to_owned(),
+            ]);
             let decoded = fs::read(&raw).unwrap();
             assert!(decoded.iter().any(|b| *b != 0));
             let frames = decoded.len() / (channels * 2);
@@ -178,19 +171,17 @@ fn mp3_output_preserves_pcm_and_verifies_supported_audio_shapes() {
         let wav = directory
             .path()
             .join(format!("unsupported-{rate}-{channels}.wav"));
-        cfg.media()
-            .run(&[
-                "-f".into(),
-                "lavfi".into(),
-                "-i".into(),
-                format!("sine=sample_rate={rate}:duration=0.25").into(),
-                "-ac".into(),
-                channels.to_string().into(),
-                "-c:a".into(),
-                "pcm_s16le".into(),
-                wav.as_os_str().to_owned(),
-            ])
-            .unwrap();
+        real_ffmpeg(&[
+            "-f".into(),
+            "lavfi".into(),
+            "-i".into(),
+            format!("sine=sample_rate={rate}:duration=0.25").into(),
+            "-ac".into(),
+            channels.to_string().into(),
+            "-c:a".into(),
+            "pcm_s16le".into(),
+            wav.as_os_str().to_owned(),
+        ]);
         let original = fs::read(&wav).unwrap();
         let mut report = ResourceReport::default();
         assert!(cfg

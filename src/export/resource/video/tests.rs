@@ -1,5 +1,5 @@
 use super::*;
-use crate::export::tests::config;
+use crate::export::tests::{config, real_ffmpeg};
 use sirius_asset_journal::options::media_backend::Backend;
 
 #[test]
@@ -29,23 +29,21 @@ fn check_video_backend(backend: Backend) {
     cfg.media_backend = backend;
     cfg.ffmpeg = std::env::var("SIRIUS_TEST_FFMPEG").unwrap().into();
     let source = directory.path().join("source.mkv");
-    cfg.media()
-        .run(&[
-            "-f".into(),
-            "lavfi".into(),
-            "-i".into(),
-            "testsrc2=size=16x16:rate=25:duration=0.32".into(),
-            "-f".into(),
-            "lavfi".into(),
-            "-i".into(),
-            "sine=frequency=440:sample_rate=48000:duration=0.32".into(),
-            "-c:v".into(),
-            "ffv1".into(),
-            "-c:a".into(),
-            "pcm_s16le".into(),
-            source.as_os_str().to_owned(),
-        ])
-        .unwrap();
+    real_ffmpeg(&[
+        "-f".into(),
+        "lavfi".into(),
+        "-i".into(),
+        "testsrc2=size=16x16:rate=25:duration=0.32".into(),
+        "-f".into(),
+        "lavfi".into(),
+        "-i".into(),
+        "sine=frequency=440:sample_rate=48000:duration=0.32".into(),
+        "-c:v".into(),
+        "ffv1".into(),
+        "-c:a".into(),
+        "pcm_s16le".into(),
+        source.as_os_str().to_owned(),
+    ]);
     let original = fs::read(&source).unwrap();
     for (index, mode) in [
         VideoExport::Source,
@@ -76,31 +74,27 @@ fn check_video_backend(backend: Backend) {
         if mp4 {
             let video = root.join("frames.yuv");
             let audio = root.join("audio.pcm");
-            cfg.media()
-                .run(&[
-                    "-i".into(),
-                    root.join("movie.mp4").into_os_string(),
-                    "-map".into(),
-                    "0:v:0".into(),
-                    "-pix_fmt".into(),
-                    "yuv420p".into(),
-                    "-f".into(),
-                    "rawvideo".into(),
-                    video.as_os_str().to_owned(),
-                ])
-                .unwrap();
+            real_ffmpeg(&[
+                "-i".into(),
+                root.join("movie.mp4").into_os_string(),
+                "-map".into(),
+                "0:v:0".into(),
+                "-pix_fmt".into(),
+                "yuv420p".into(),
+                "-f".into(),
+                "rawvideo".into(),
+                video.as_os_str().to_owned(),
+            ]);
             assert_eq!(fs::metadata(video).unwrap().len(), 8 * 16 * 16 * 3 / 2);
-            cfg.media()
-                .run(&[
-                    "-i".into(),
-                    root.join("movie.mp4").into_os_string(),
-                    "-map".into(),
-                    "0:a:0".into(),
-                    "-f".into(),
-                    "s16le".into(),
-                    audio.as_os_str().to_owned(),
-                ])
-                .unwrap();
+            real_ffmpeg(&[
+                "-i".into(),
+                root.join("movie.mp4").into_os_string(),
+                "-map".into(),
+                "0:a:0".into(),
+                "-f".into(),
+                "s16le".into(),
+                audio.as_os_str().to_owned(),
+            ]);
             assert!(fs::metadata(audio).unwrap().len() >= 15_000 * 2);
             assert!(cfg
                 .media()

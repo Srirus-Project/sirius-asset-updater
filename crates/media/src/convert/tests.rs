@@ -1,5 +1,5 @@
 use super::*;
-use crate::export::media::tests::Setup;
+use crate::tests::Setup;
 #[cfg(feature = "media-ffi")]
 use std::process::Command;
 

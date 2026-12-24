@@ -1,11 +1,11 @@
 //! Independent decode checks of written media files.
-use super::{args, validate_wav, FfmpegError, Media};
-use crate::Error;
+use crate::{args, wav::validate_wav, FfmpegError, Media};
+use sirius_asset_core::Error;
 use std::{fs, path::Path};
 
 impl Media<'_> {
     /// Decodes a movie completely and compares the number of frames with the declared one.
-    pub(in crate::export) fn check_video_frames(
+    pub fn check_video_frames(
         &self,
         movie: &Path,
         expected_frames: Option<u64>,
@@ -27,7 +27,7 @@ impl Media<'_> {
         Ok(())
     }
     /// Decodes a file completely; a WAV file is checked without FFmpeg.
-    pub(in crate::export) fn check_file(&self, path: &Path) -> Result<(), FfmpegError> {
+    pub fn check_file(&self, path: &Path) -> Result<(), FfmpegError> {
         if path.extension().is_some_and(|e| e == "wav") {
             return validate_wav(&fs::read(path)?);
         }

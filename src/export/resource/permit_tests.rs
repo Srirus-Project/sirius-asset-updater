@@ -1,6 +1,5 @@
 use crate::{
     export::{
-        media::{validate_wav, FfmpegError},
         tests::{config, single_permit_config},
         ExportConfig,
     },
@@ -11,6 +10,7 @@ use sirius_asset_admission::{
     testing::{Trace, CPU},
 };
 use sirius_asset_journal::report::ResourceReport;
+use sirius_asset_media::{FfmpegError, Media};
 use sirius_asset_testkit::{
     acb::{bank, synthetic_acb},
     unity::{synthetic_texture, synthetic_texture_array},
@@ -147,8 +147,12 @@ fn shared_cpu_admission_bounds_native_and_media_work_and_releases_local_slots() 
     cfg.cancel
         .store(false, std::sync::atomic::Ordering::Relaxed);
     // The nonexistent executable must never be reached while another job owns the CPU slot.
+    let media = Media {
+        timeout: std::time::Duration::from_millis(30),
+        ..configs[1].0.media()
+    };
     assert!(
-        matches!(configs[1].0.media().run_until(&[], std::time::Instant::now() + std::time::Duration::from_millis(30), &[]), Err(FfmpegError::Other(Error::Export(message))) if message == "CPU stage admission timed out")
+        matches!(media.check_file(&root.path().join("movie")), Err(FfmpegError::Other(Error::Export(message))) if message == "CPU stage admission timed out")
     );
     drop(held);
     for (cfg, path) in configs {
@@ -156,6 +160,6 @@ fn shared_cpu_admission_bounds_native_and_media_work_and_releases_local_slots() 
         cfg.acb(&synthetic_acb(0), &path, 0, &mut report, &path)
             .unwrap();
         assert_eq!(report.outputs.len(), 2);
-        validate_wav(&fs::read(path.join("00000.wav")).unwrap()).unwrap();
+        cfg.media().check_file(&path.join("00000.wav")).unwrap();
     }
 }

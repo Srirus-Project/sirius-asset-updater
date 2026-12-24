@@ -1,28 +1,28 @@
 //! What a `Media` borrows, owned by a test, and the permits and errors of its commands.
-use super::{Counters, Media, Retry, Strategy};
+use crate::{Counters, Media, Retry, Strategy};
 use sirius_asset_admission::testing::Limits;
 use std::{path::PathBuf, time::Duration};
 #[cfg(unix)]
 use {
-    super::{backend::Encoding, FfmpegError},
-    crate::Error,
+    crate::{backend::Encoding, FfmpegError},
     sirius_asset_admission::{
         stages::Stage,
         testing::{Trace, ATTEMPT},
     },
+    sirius_asset_core::Error,
     std::{sync::atomic::Ordering, time::Instant},
 };
 
-pub(super) struct Setup {
-    pub(super) ffmpeg: PathBuf,
-    pub(super) timeout: Duration,
-    pub(super) retry: Retry,
-    pub(super) strategy: Strategy,
-    pub(super) counters: Counters,
-    pub(super) limits: Limits,
+pub(crate) struct Setup {
+    pub(crate) ffmpeg: PathBuf,
+    pub(crate) timeout: Duration,
+    pub(crate) retry: Retry,
+    pub(crate) strategy: Strategy,
+    pub(crate) counters: Counters,
+    pub(crate) limits: Limits,
 }
 impl Setup {
-    pub(super) fn new(ffmpeg: impl Into<PathBuf>) -> Self {
+    pub(crate) fn new(ffmpeg: impl Into<PathBuf>) -> Self {
         Self {
             ffmpeg: ffmpeg.into(),
             timeout: Duration::from_secs(120),
@@ -37,10 +37,10 @@ impl Setup {
         }
     }
     /// The program that the ignored tests need.
-    pub(super) fn real() -> Self {
+    pub(crate) fn real() -> Self {
         Self::new(std::env::var("SIRIUS_TEST_FFMPEG").unwrap())
     }
-    pub(super) fn media(&self) -> Media<'_> {
+    pub(crate) fn media(&self) -> Media<'_> {
         Media {
             ffmpeg: &self.ffmpeg,
             key_env: "UNUSED_TEST_KEY",
@@ -51,6 +51,24 @@ impl Setup {
             counters: &self.counters,
         }
     }
+}
+
+/// A WAV file of 16-bit samples.
+pub(crate) fn wav(channels: u16, rate: u32, pcm: &[u8]) -> Vec<u8> {
+    let frame = channels * 2;
+    [
+        &b"RIFF"[..],
+        &(36 + pcm.len() as u32).to_le_bytes(),
+        b"WAVEfmt \x10\0\0\0\x01\0",
+        &channels.to_le_bytes(),
+        &rate.to_le_bytes(),
+        &(rate * u32::from(frame)).to_le_bytes(),
+        &frame.to_le_bytes(),
+        b"\x10\0data",
+        &(pcm.len() as u32).to_le_bytes(),
+        pcm,
+    ]
+    .concat()
 }
 
 /// An FFmpeg that runs `script`. Its last argument is `$target`.
@@ -65,6 +83,18 @@ fn program(directory: &std::path::Path, script: &str) -> PathBuf {
     .unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
     path
+}
+
+#[test]
+fn delay_before_a_retry_doubles_up_to_its_limit() {
+    let retry = Retry {
+        attempts: 8,
+        delay_ms: 1000,
+        max_delay_ms: 4000,
+    };
+    let delays: Vec<_> = (0..4).map(|n| retry.delay(n).as_millis()).collect();
+    assert_eq!(delays, [1000, 2000, 4000, 4000]);
+    assert_eq!(retry.delay(200).as_millis(), 4000);
 }
 
 /// Every attempt takes a media slot of the export, one of the service, then CPU of both. The encoding
@@ -198,9 +228,7 @@ fn only_ffmpeg_that_ran_can_say_that_the_data_is_bad() {
     assert!(!cfg.media().run(&[]).unwrap_err().is_bad_data());
     for (error, text) in [
         (FfmpegError::Stopped, "media decoder cancelled or timed out"),
-        #[cfg(feature = "media-ffi")]
         (FfmpegError::LibraryTimeout, "media conversion timed out"),
-        #[cfg(feature = "media-ffi")]
         (FfmpegError::Library, "FFI media conversion failed"),
         (FfmpegError::Wav, "invalid PCM WAV output"),
     ] {

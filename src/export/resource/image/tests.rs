@@ -1,5 +1,8 @@
 use super::*;
-use crate::export::{image::RowOrder, tests::config};
+use crate::export::{
+    image::RowOrder,
+    tests::{config, real_ffmpeg},
+};
 use sha2::{Digest, Sha256};
 use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::provider::Provider;
@@ -160,17 +163,15 @@ fn texture_arrays_preserve_each_layer_across_image_renditions() {
                 hex::encode(Sha256::digest(fs::read(&path).unwrap()))
             );
             let raw = root.path().join(format!("{name}.rgba"));
-            cfg.media()
-                .run(&[
-                    "-i".into(),
-                    path.into_os_string(),
-                    "-f".into(),
-                    "rawvideo".into(),
-                    "-pix_fmt".into(),
-                    "rgba".into(),
-                    raw.as_os_str().to_owned(),
-                ])
-                .unwrap();
+            real_ffmpeg(&[
+                "-i".into(),
+                path.into_os_string(),
+                "-f".into(),
+                "rawvideo".into(),
+                "-pix_fmt".into(),
+                "rgba".into(),
+                raw.as_os_str().to_owned(),
+            ]);
             assert_eq!(fs::read(raw).unwrap(), expected);
         }
     }
@@ -305,17 +306,15 @@ fn all_image_rendition_sets_export_and_decode_with_independent_ffmpeg() {
             let raw = root
                 .path()
                 .join(format!("decoded-{mask}-{}.rgba", record.path));
-            cfg.media()
-                .run(&[
-                    "-i".into(),
-                    out.join(&record.path).into_os_string(),
-                    "-f".into(),
-                    "rawvideo".into(),
-                    "-pix_fmt".into(),
-                    "rgba".into(),
-                    raw.as_os_str().to_owned(),
-                ])
-                .unwrap();
+            real_ffmpeg(&[
+                "-i".into(),
+                out.join(&record.path).into_os_string(),
+                "-f".into(),
+                "rawvideo".into(),
+                "-pix_fmt".into(),
+                "rgba".into(),
+                raw.as_os_str().to_owned(),
+            ]);
             let actual = fs::read(raw).unwrap();
             assert_eq!(actual.len(), flipped.len());
             if record.kind == "image_jpeg" {

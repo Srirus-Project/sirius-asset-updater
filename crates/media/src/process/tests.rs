@@ -1,6 +1,7 @@
 use super::*;
-use crate::{export::media::tests::Setup, Error};
+use crate::tests::Setup;
 use sirius_asset_admission::gate::Gate;
+use sirius_asset_core::Error;
 use std::fs;
 
 #[test]

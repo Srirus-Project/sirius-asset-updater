@@ -88,7 +88,7 @@ pub struct ExportConfig {
     #[serde(default)]
     pub media_retry: MediaRetry,
     #[serde(skip)]
-    pub(super) media_counters: super::media::Counters,
+    pub(super) media_counters: sirius_asset_media::Counters,
     #[serde(skip)]
     pub(super) cancel: Arc<std::sync::atomic::AtomicBool>,
     #[serde(default)]
@@ -143,7 +143,7 @@ impl ExportConfig {
         self.stage_limits.validate()?;
         self.selection.validate()?;
         self.read_kinds.validate()?;
-        super::media::Strategy::from(self.media_backend).validate()?;
+        self.strategy().validate()?;
         self.media_retry.validate()?;
         self.image.validate()?;
         if let Some(raw) = &self.raw_bundles {

@@ -1,7 +1,7 @@
 //! Identity of cached entries: everything that can change a decoded output.
 use super::{fingerprint, Budget, Cache};
 use crate::{
-    export::{err, media::Strategy, ExportConfig},
+    export::{err, ExportConfig},
     Error,
 };
 use sha2::{Digest, Sha256};
@@ -70,7 +70,7 @@ impl Cache {
                 &config.audio,
                 config.video,
                 config.media_backend,
-                Strategy::from(config.media_backend).identity(),
+                config.strategy().identity(),
             ),
             key,
             split,

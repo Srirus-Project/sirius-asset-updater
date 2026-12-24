@@ -1,7 +1,7 @@
 //! Cases that cover more than one resource kind.
 use crate::export::{
     image::{encode, Picture, RowOrder},
-    tests::config,
+    tests::{config, real_ffmpeg},
 };
 use sha2::{Digest, Sha256};
 use sirius_asset_catalog::AssetReceipt;
@@ -109,17 +109,15 @@ fn configurable_images_preserve_rgba_orientation_and_flac_preserves_pcm() {
             cfg.record(root.path(), &path, format.kind(), &mut report)
                 .unwrap();
             let raw = root.path().join(format!("rgba-{i}-{j}.raw"));
-            cfg.media()
-                .run(&[
-                    "-i".into(),
-                    path.into_os_string(),
-                    "-f".into(),
-                    "rawvideo".into(),
-                    "-pix_fmt".into(),
-                    "rgba".into(),
-                    raw.as_os_str().to_owned(),
-                ])
-                .unwrap();
+            real_ffmpeg(&[
+                "-i".into(),
+                path.into_os_string(),
+                "-f".into(),
+                "rawvideo".into(),
+                "-pix_fmt".into(),
+                "rgba".into(),
+                raw.as_os_str().to_owned(),
+            ]);
             let expected = if j == 0 {
                 pixels.clone()
             } else {
@@ -136,17 +134,15 @@ fn configurable_images_preserve_rgba_orientation_and_flac_preserves_pcm() {
     let jpeg = root.path().join("background.jpg");
     fs::write(&jpeg, encode(&picture, &format, 1024 * 1024).unwrap()).unwrap();
     let raw = root.path().join("jpeg.raw");
-    cfg.media()
-        .run(&[
-            "-i".into(),
-            jpeg.into_os_string(),
-            "-f".into(),
-            "rawvideo".into(),
-            "-pix_fmt".into(),
-            "rgba".into(),
-            raw.as_os_str().to_owned(),
-        ])
-        .unwrap();
+    real_ffmpeg(&[
+        "-i".into(),
+        jpeg.into_os_string(),
+        "-f".into(),
+        "rawvideo".into(),
+        "-pix_fmt".into(),
+        "rgba".into(),
+        raw.as_os_str().to_owned(),
+    ]);
     for pixel in fs::read(raw).unwrap().as_chunks::<4>().0.iter() {
         for (actual, expected) in pixel.iter().zip([255u8, 127, 127, 255]) {
             assert!(actual.abs_diff(expected) <= 3);

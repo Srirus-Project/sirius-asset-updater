@@ -1,18 +1,18 @@
 //! FFmpeg commands with retries: one deadline for all attempts and the waits between them.
-use super::{process::AttemptError, FfmpegError, Media};
+use crate::{process::AttemptError, FfmpegError, Media};
 use sirius_asset_core::log;
 use std::{fs, path::Path};
 
 /// How often a command may run when it fails for a reason that can pass.
 #[derive(Clone, Copy)]
-pub(in crate::export) struct Retry {
-    pub(in crate::export) attempts: usize,
-    pub(in crate::export) delay_ms: u64,
-    pub(in crate::export) max_delay_ms: u64,
+pub struct Retry {
+    pub attempts: usize,
+    pub delay_ms: u64,
+    pub max_delay_ms: u64,
 }
 impl Retry {
     /// Delay before retry number `retry` (0-based): doubling, capped, without jitter.
-    pub(in crate::export) fn delay(&self, retry: usize) -> std::time::Duration {
+    pub(crate) fn delay(&self, retry: usize) -> std::time::Duration {
         std::time::Duration::from_millis(
             self.delay_ms
                 .saturating_mul(1u64.checked_shl(retry as u32).unwrap_or(u64::MAX))
@@ -22,12 +22,12 @@ impl Retry {
 }
 impl Media<'_> {
     /// Runs one command that creates no files, or overwrites the ones it creates.
-    pub(in crate::export) fn run(&self, args: &[std::ffi::OsString]) -> Result<(), FfmpegError> {
+    pub(crate) fn run(&self, args: &[std::ffi::OsString]) -> Result<(), FfmpegError> {
         self.run_to(args, &[])
     }
     /// `outputs` are files the command creates without `-y`; they are removed before a retry so
     /// every attempt starts from a fresh output rather than a partial one.
-    pub(in crate::export) fn run_to(
+    pub(crate) fn run_to(
         &self,
         args: &[std::ffi::OsString],
         outputs: &[&Path],
@@ -36,7 +36,7 @@ impl Media<'_> {
     }
     /// All attempts, admission waits and backoff share `deadline`; a retry that could not start
     /// before it is not attempted.
-    pub(in crate::export) fn run_until(
+    pub(crate) fn run_until(
         &self,
         args: &[std::ffi::OsString],
         deadline: std::time::Instant,

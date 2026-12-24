@@ -1,5 +1,5 @@
 use super::*;
-use crate::export::{config::max_output, media::validate_wav, recorder::write_json, tests::config};
+use crate::export::{config::max_output, recorder::write_json, tests::config};
 use sha2::{Digest, Sha256};
 use sirius_asset_admission::stages::Stage;
 use sirius_asset_catalog::AssetReceipt;
@@ -164,7 +164,9 @@ fn acb_and_hca_stage_waits_cancel_before_output_and_release_nested_permits() {
             .store(false, std::sync::atomic::Ordering::Relaxed);
         cfg.acb(&synthetic_acb(0), root.path(), 0, &mut report, root.path())
             .unwrap();
-        validate_wav(&fs::read(root.path().join("00000.wav")).unwrap()).unwrap();
+        cfg.media()
+            .check_file(&root.path().join("00000.wav"))
+            .unwrap();
         assert_eq!(report.outputs.len(), 2);
     }
 }
@@ -183,8 +185,9 @@ fn encrypted_acb_exports_pcm_and_keeps_cue_names_out_of_paths() {
             root.path(),
         )
         .unwrap();
-    let wav = fs::read(root.path().join("00000.wav")).unwrap();
-    validate_wav(&wav).unwrap();
+    let wav = root.path().join("00000.wav");
+    config.media().check_file(&wav).unwrap();
+    let wav = fs::read(wav).unwrap();
     assert_eq!(u32::from_le_bytes(wav[24..28].try_into().unwrap()), 48000);
     assert_eq!(wav.len(), 44 + 4096 * 2);
     assert!(wav[44..].iter().any(|b| *b != 0));
@@ -214,29 +217,6 @@ fn wave_decode_obeys_budget_before_publication() {
 }
 
 #[test]
-fn wav_validation_rejects_truncation_and_bad_format() {
-    let root = tempfile::tempdir().unwrap();
-    let config = config(root.path());
-    config
-        .acb(
-            &synthetic_acb(0),
-            root.path(),
-            0,
-            &mut ResourceReport::default(),
-            root.path(),
-        )
-        .unwrap();
-    let bytes = fs::read(root.path().join("00000.wav")).unwrap();
-    assert!(validate_wav(&bytes[..bytes.len() - 1]).is_err());
-    let mut wrong = bytes.clone();
-    wrong[32] = 0;
-    assert!(validate_wav(&wrong).is_err());
-    let mut wrong = bytes;
-    wrong[20] = 3;
-    assert!(validate_wav(&wrong).is_err());
-}
-
-#[test]
 #[ignore = "requires SIRIUS_TEST_FFMPEG pointing to a local FFmpeg executable"]
 fn real_ffmpeg_decodes_short_final_adx_packet_without_losing_samples() {
     let root = tempfile::tempdir().unwrap();
@@ -247,7 +227,7 @@ fn real_ffmpeg_decodes_short_final_adx_packet_without_losing_samples() {
     .unwrap();
     let path = root.path().join("audio.wav");
     config.adx(&synthetic_adx(), &path).unwrap();
-    validate_wav(&fs::read(path).unwrap()).unwrap();
+    config.media().check_file(&path).unwrap();
 }
 
 /// Only data that FFmpeg could not decode gives a reason to try without the mask.

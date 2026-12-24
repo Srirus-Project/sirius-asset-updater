@@ -3,7 +3,6 @@ mod cache;
 mod config;
 mod engines;
 mod image;
-mod media;
 mod recorder;
 mod resource;
 mod run;

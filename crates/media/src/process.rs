@@ -1,9 +1,9 @@
 //! One FFmpeg child process and the classification of its failure.
-use super::{FfmpegError, Media};
+use crate::{FfmpegError, Media};
 use std::process::{Command, Stdio};
 
 /// Why one attempt failed: only `Transient` failures are eligible for another one.
-pub(super) enum AttemptError {
+pub(crate) enum AttemptError {
     Transient(FfmpegError),
     Final(FfmpegError),
 }
@@ -51,7 +51,7 @@ fn transient_media_failure(status: &str, diagnostic: &str) -> bool {
     MARKERS.iter().any(|marker| haystack.contains(marker))
 }
 impl Media<'_> {
-    pub(super) fn attempt(
+    pub(crate) fn attempt(
         &self,
         args: &[std::ffi::OsString],
         deadline: std::time::Instant,

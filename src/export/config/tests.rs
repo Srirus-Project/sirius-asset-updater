@@ -1,9 +1,7 @@
 use super::*;
-use crate::export::{
-    media::{Retry, Strategy},
-    tests::config,
-};
+use crate::export::tests::config;
 use sirius_asset_core::provider::Provider;
+use sirius_asset_media::{Retry, Strategy};
 
 #[test]
 fn secrets_ready_requires_the_split_acb_secret_a_job_would_read() {
@@ -73,9 +71,10 @@ fn media_retry_config_defaults_to_single_attempt_and_is_bounded() {
         max_delay_ms: 4000,
     };
     let retry = Retry::from(retry);
-    let delays: Vec<_> = (0..4).map(|n| retry.delay(n).as_millis()).collect();
-    assert_eq!(delays, [1000, 2000, 4000, 4000]);
-    assert_eq!(retry.delay(200).as_millis(), 4000);
+    assert_eq!(
+        (retry.attempts, retry.delay_ms, retry.max_delay_ms),
+        (8, 1000, 4000)
+    );
 }
 
 #[test]
@@ -91,7 +90,7 @@ fn media_backend_and_concurrency_are_checked_before_a_run() {
         ("ffi", Strategy::Ffi, cfg!(feature = "media-ffi")),
     ] {
         cfg.media_backend = yaml_serde::from_str(backend).unwrap();
-        assert_eq!(Strategy::from(cfg.media_backend), strategy);
+        assert_eq!(cfg.strategy(), strategy);
         assert_eq!(cfg.validate().is_ok(), available, "{backend}");
     }
     cfg.media_backend = Backend::Cli;
