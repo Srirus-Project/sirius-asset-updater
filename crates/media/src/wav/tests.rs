@@ -9,10 +9,10 @@ fn sample() -> Vec<u8> {
 #[test]
 fn wav_validation_rejects_truncation_and_bad_format() {
     let good = sample();
-    validate_wav(&good).unwrap();
-    assert!(validate_wav(&good[..good.len() - 1]).is_err());
-    assert!(validate_wav(&good[..43]).is_err());
-    assert!(validate_wav(&[&good[..], &[0]].concat()).is_err());
+    pcm_identity(&good).unwrap();
+    assert!(pcm_identity(&good[..good.len() - 1]).is_err());
+    assert!(pcm_identity(&good[..43]).is_err());
+    assert!(pcm_identity(&[&good[..], &[0]].concat()).is_err());
     for (offset, bytes, what) in [
         (0, &b"RIFX"[..], "not RIFF"),
         (8, b"AVI ", "not WAVE"),
@@ -31,12 +31,11 @@ fn wav_validation_rejects_truncation_and_bad_format() {
         let mut wrong = good.clone();
         wrong[offset..offset + bytes.len()].copy_from_slice(bytes);
         assert!(
-            matches!(validate_wav(&wrong), Err(FfmpegError::Wav)),
+            matches!(pcm_identity(&wrong), Err(FfmpegError::Wav)),
             "{what}"
         );
-        assert!(pcm_identity(&wrong).is_err(), "{what}");
     }
-    assert!(validate_wav(&wav(2, 48_000, &[])).is_err(), "empty");
+    assert!(pcm_identity(&wav(2, 48_000, &[])).is_err(), "empty");
 }
 
 #[test]

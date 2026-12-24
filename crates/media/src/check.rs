@@ -1,5 +1,5 @@
 //! Independent decode checks of written media files.
-use crate::{args, wav::validate_wav, FfmpegError, Media};
+use crate::{args, pcm_identity, FfmpegError, Media};
 use sirius_asset_core::Error;
 use std::{fs, path::Path};
 
@@ -29,7 +29,7 @@ impl Media<'_> {
     /// Decodes a file completely; a WAV file is checked without FFmpeg.
     pub fn check_file(&self, path: &Path) -> Result<(), FfmpegError> {
         if path.extension().is_some_and(|e| e == "wav") {
-            return validate_wav(&fs::read(path)?);
+            return pcm_identity(&fs::read(path)?).map(drop);
         }
         self.run(&args::decode_only(path, None))
     }
