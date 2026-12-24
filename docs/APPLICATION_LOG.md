@@ -53,10 +53,11 @@ retains at most `max_files` (1–3650) matching its filename prefix. Use separat
 for application and access logs. An invalid or unwritable configured sink fails startup
 before the server binds or workers start. Relative paths use the process working directory.
 
-The nonblocking queue allows 1–65536 records, default 4096. A full queue drops records instead
-of blocking requests; the next event reports cumulative `queue_dropped_records`. The guard
-flushes on normal process exit after worker shutdown. Abrupt process termination can lose
-queued events. The access log uses the same kind of queue, file output and rotation.
+The nonblocking queue has 1–65536 places, default 4096. An event takes two of them, one for its text
+and one for the end of the line. A full queue drops what does not fit instead of blocking requests; the
+next event reports the cumulative number as `queue_dropped_records`. The guard flushes on normal
+process exit after worker shutdown. Abrupt process termination can lose queued events. The access log
+uses the same kind of queue, file output and rotation, but one place for each record.
 
 JSON events contain UTC `timestamp`, `level`, `target`, `queue_dropped_records`, and `fields`.
 Text events use the same fields encoded as escaped JSON after a timestamp/level prefix, so

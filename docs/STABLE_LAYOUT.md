@@ -115,7 +115,7 @@ it works in this order:
 7. Remove `_sirius/pending.jsonl`.
 
 There is no `complete.json`; `version.json` takes its place. Without `prune`, files the export no
-longer produces stay in storage, but the new manifest does not list them.
+longer produces stay in storage, but the new manifest [does not list them](#objects-that-no-manifest-lists).
 
 Unlike the versioned layout, a stable prefix changes in place. Readers can see a mix of old and new
 files while a publication runs and after one that failed, as with the original.
@@ -162,6 +162,33 @@ would hide the damage.
 
 Version 1.2.9 and earlier ignore the list and trust the manifest. After an interruption, complete a
 publication before you go back to one of them.
+
+### Objects that no manifest lists
+
+`prune` compares the export with the previous manifest only. Objects that an earlier publication without
+`prune` left behind are in no manifest any more, so switching the option on later does not delete them.
+This matters above all when an update of the program moves keys, as its changelog says: with `prune: true`
+the first publication after the update deletes the old keys, and no later one does.
+
+To clean up such a tree, delete every object below the prefix that is neither in `_sirius/files.jsonl`
+nor below `_sirius/`. Do it while no publication runs, only when the last one has completed, and only if
+nothing else is stored below the prefix. For a local tree, these commands print the keys in question:
+
+```sh
+(
+  set -e
+  export LC_ALL=C
+  cd /path/to/prefix
+  jq -er .path _sirius/files.jsonl > /tmp/listed
+  sort -o /tmp/listed /tmp/listed
+  find . -type f ! -path './_sirius/*' | cut -c 3- | sort | comm -13 /tmp/listed -
+)
+```
+
+They stop at the first step that fails, because a list made from half a manifest would name published files.
+Do not use the list if there was any error message. A published file that is deleted by mistake does not come
+back with the next publication, which skips it as unchanged. In that case delete `_sirius/files.jsonl` as well
+and publish again: without a manifest every file is uploaded.
 
 ### Counts
 

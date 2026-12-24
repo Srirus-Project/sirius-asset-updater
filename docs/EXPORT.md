@@ -25,10 +25,10 @@ MOC3, ACB/AWB and HCA. Python and .NET are not application runtime dependencies.
 An empty `paths` selects all remote receipt files. Nonempty paths must exactly match receipt
 entries; unknown paths fail. `catalog_files` is the full catalog count and `input_files` is
 the selected count, including files that [the CDN did not have](NETWORK.md#missing-files): these are failed
-resources. Output directories must not already exist. Successful resources are
-atomically retained; failures remove partial products and record errors while other resources
-continue. Any failure gives exit 1 and complete=false. Cancellation stops new work, terminates
-and reaps FFmpeg children, cleans active temporary directories and exits 130.
+resources. The directory `output` must not exist yet, but its parent directory must. Successful
+resources are atomically retained; failures remove partial products and record errors while other
+resources continue. Any failure gives exit 1 and complete=false. Cancellation stops new work,
+terminates and reaps FFmpeg children, cleans active temporary directories and exits 130.
 
 See [incremental export](EXPORT_CACHE.md) for optional verified decoded-resource reuse
 and recovery across retries/restarts.

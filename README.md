@@ -8,11 +8,17 @@ is retained in [LICENSE](LICENSE); see [sources](docs/SOURCES.md). This is an un
 ## Features
 
 - Consume version-pinned snapshots from Sirius API Proxy; validate freshness, identity and CDN scope.
-- Download Addressables catalogs and optional remote assets with bounded concurrency and retries.
+- Download Addressables catalogs and optional remote assets with bounded concurrency and retries; a new
+  resource version downloads only the files that changed.
 - Decode encrypted Unity bundle prefixes; preserve plain bundles and CRI containers.
 - Reuse verified ciphertext caches and publish complete downloads atomically with SHA-256 receipts.
-- Export Unity objects, sprites, Live2D models and motions, inline/SplitAcb audio and USM color/alpha video offline.
+- Export Unity objects, sprites, Live2D models and motions, inline/SplitAcb audio, the structure of
+  interactive music and USM color/alpha video offline.
+- Write images as PNG, WebP, JPEG, BMP or TGA, audio as WAV, FLAC or MP3 and video as MKV or MP4.
 - Validate decoded outputs, exact ADX sample counts and complete video frame counts.
+- Publish verified exports to local or S3 storage, as immutable trees or under readable keys that are
+  updated in place.
+- Run as an authenticated job service with a durable queue, shared limits and completion notices.
 
 The version of this application is independent of the versions of the game client, its protocol and
 its resources. Besides the commands below, `serve` runs an [authenticated job
@@ -103,6 +109,7 @@ the application does not require Python or .NET.
 
 ```sh
 cp export-config.example.yaml export-config.yaml
+mkdir -p exports # the parent directory of output has to exist
 # Set input to a verified, decrypted download and supply SIRIUS_CRI_KEY.
 # Supply SIRIUS_SPLIT_ACB_XOR for scrambled SplitAcb resources.
 ./sirius-asset-updater export export-config.yaml

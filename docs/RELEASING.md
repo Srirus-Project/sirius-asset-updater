@@ -14,6 +14,7 @@ The section `## X.Y.Z` of `CHANGELOG.md` becomes the text of the GitHub release,
 compares the tag with the version before it. Many people read only that page before an upgrade, so
 rename the heading `## Unreleased` when the version is set, and make sure that the section:
 
+- begins with what an operator has to check before the update;
 - names every changed default, new configuration key and changed output, and what an upgrade costs once,
   such as a new download or export;
 - names the advisory of a security update (for example RUSTSEC-2026-0382) and says whether the updater

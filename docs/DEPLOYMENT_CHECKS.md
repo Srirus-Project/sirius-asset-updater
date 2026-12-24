@@ -37,6 +37,23 @@ scheduler [trigger updates](UPDATE_TRIGGERS.md), and prevent overlapping command
 output path. Keep API/internal/CDN tokens and actual game keys out of logs, source control, release
 archives and Docker build contexts.
 
+## Updating a deployment
+
+1. Read the changelog sections of all versions since the installed one. Each says what to check before
+   the update, which published keys and files change, and what the update costs once.
+2. Stop the service and copy its `state_directory`. If the new version moves keys of the [stable
+   layout](STABLE_LAYOUT.md), copy the `_sirius/files.jsonl` of every stable tree as well and decide about
+   `prune` now: only the first publication after the update [can delete the old
+   keys](STABLE_LAYOUT.md#objects-that-no-manifest-lists).
+3. Keep the old program or image, and make room for a new download and a new export.
+4. Check the configurations with the new program: `check` for each download document, and `plan-storage`
+   for the documents of the `publish` command.
+5. Start the service. It refuses to start with service, storage or listener settings that it does not accept.
+   Then submit every profile once with [`dry_run`](JOB_SERVICE.md#dry-run-planning), which reads the
+   documents as a job does and starts nothing.
+6. Start one `update` per region. It should end as `completed` without `failed` in `outcome.export`, and
+   `_sirius/version.json` should name the new publication. Then give the service back to its scheduler.
+
 ## Memory allocator of the image
 
 The program in the image is linked statically with musl, whose allocator has one lock for all threads.
