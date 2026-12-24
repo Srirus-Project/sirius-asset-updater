@@ -10,9 +10,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels the older run. Every other run is a group of its own and is never
+# cancelled, because the release gate needs a finished "CI OK" on the commit that gets the tag.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -26,11 +28,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
-
-      - name: Test the check itself
-        run: python3 scripts/test_check_architecture.py
 
       - name: Check crate borders and source rules
         run: python3 scripts/check-architecture.py
@@ -140,3 +138,48 @@ jobs:
               exit 1
             fi
           done
+
+  tooling:
+    name: Workflows and scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Dependabot does not update this version. actionlint also runs the ShellCheck of the runner image on
+      # every run step.
+      - name: Lint workflows
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  $archive" | sha256sum --check --strict
+          tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+
+      - name: Test the scripts and the rules of the workflows
+        run: python3 -m unittest discover --start-directory scripts --pattern 'test_*.py'
+
+  # One result for the whole commit: the release gate waits for this name, and it is the only check that branch
+  # protection has to require. It needs every job of this file. None of them is conditional, so a skipped job
+  # means that something before it went wrong.
+  ci-ok:
+    name: CI OK
+    needs: [architecture, rust, windows-tests, media-ffi, tooling]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require success of every job
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq --raw-output 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq --exit-status 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
