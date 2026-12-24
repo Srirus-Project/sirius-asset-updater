@@ -35,8 +35,8 @@
   only the tests need are no longer compiled into it.
 - The repository is now a Cargo workspace: the download, the export, the storage, the job service and
   the HTTP surface live in crates of their own, and the program itself is only the command line.
-  Commands, configuration, routes, file formats and state files are unchanged; job ledgers and stable
-  publications of 1.2.9 are used as they are.
+  The move itself changes no command, configuration, route, file format or state file; job ledgers and
+  stable publications of 1.2.9 are used as they are.
 - A new resource version downloads only the files that changed. The download cache now follows the hash,
   the CRC and the size that the catalog names for a file, and no longer the version of the catalog.
   Region, environment, platform and CDN root still separate all entries. See
@@ -62,6 +62,25 @@
   GitHub release shows the changelog section of its version; tags with a hyphen are pre-releases.
 - The documentation follows the crates. The stable layout has a document of its own,
   `docs/STABLE_LAYOUT.md`.
+- A failed job records the code of its error instead of `pipeline_failed`, for example
+  `invalid_snapshot`, `storage_failed` or `upstream_http_status`; the last one comes with `http_status`,
+  the answer of the Game API or the CDN. The log event `Job ended` names the last step as `stage`.
+  `docs/JOB_SERVICE.md#failed-jobs` lists all codes.
+  - Scripts that match `pipeline_failed` have to be changed. Records of older versions keep it and stay
+    readable, and an older program can read the new ledger.
+- A job reads and checks all documents of its operation once, when it starts. A wrong export or storage
+  document fails an update before the download instead of after it, and an edit made while a job runs
+  counts for the next job.
+- Stable layout: a publication that failed or was cancelled can no longer leave a manifest that describes
+  files it had already replaced. The keys that are about to change are listed in
+  `_sirius/pending.jsonl` first, and the next publication uploads or prunes them again whatever the
+  manifest says. See `docs/STABLE_LAYOUT.md#interrupted-publications`.
+  - The list is removed at the end, or replaced by an empty one when the credentials may not delete. An
+    unreadable list stops the publication with the new code `invalid_pending_list`.
+  - `prune: true` now deletes after `_sirius/version.json` is written, so `pruned` in that file is the
+    planned number.
+  - `_sirius/version.json` names its manifest (`manifest: {key, bytes, sha256}`), so a reader can detect a
+    mix of two publications.
 - Stable layout: the rules below move some keys. A publication writes the file under its new key, and
   `prune: true` deletes the old one; without `prune` the old object stays in storage and is no longer
   in `_sirius/files.jsonl`.
@@ -83,6 +102,15 @@
   - Raw bundles have their path in the export as key: `raw/dir/x.bundle` instead of
     `dir/x.bundle/x.bundle.x.bundle`. One bundle with a name of 128 characters or more was enough
     to make the publication fail; 127 names of the sample are that long.
+  - The gacha music has its own name. Before, `cri/sound/bgm/sound_bgm_gacha.wav` held the music of the
+    home screen, because the cue plays a sequence of blocks and its reference was looked up in the table
+    of the plain sequences. `sound_bgm_gacha.*` now holds the first track of the cue and the new
+    `sound_bgm_gacha-2.*` the second; `00001.*` and `00002.*` in that directory are no longer written.
+    The `.cues.json` files of every export and layout name these tracks in the same way.
+- Builds with the optional feature `media-ffi`: the library backend no longer repeats every keyframe of
+  the source in the MP4; libx264 chooses the frame types, as with the FFmpeg program. The bytes of these
+  MP4 files change once. The original streams, the MKV and the CLI backend are unchanged, and the release
+  archives and the image do not contain this feature.
 
 ## 1.2.9
 

@@ -8,8 +8,8 @@ lists (`_sirius/files.jsonl`). Every difference is printed. Exit code: 0 equal, 
 2 wrong usage or unreadable input.
 
 Only what differs between two runs of one version is not compared:
-- the order of the records in `resources.jsonl` and `_sirius/files.jsonl`, because parallel
-  workers finish in any order;
+- the order of the records in `resources.jsonl`, because parallel workers finish in any order, and in
+  `_sirius/files.jsonl`, which 1.2.9 and earlier wrote in that order;
 - in `_sirius/version.json` the publication ID, the completion time and the digests of the journal
   and of the manifest, which contain that order.
 """
