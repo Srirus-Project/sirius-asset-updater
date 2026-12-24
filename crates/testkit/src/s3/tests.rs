@@ -275,3 +275,18 @@ async fn held_requests_go_on_when_the_fault_ends() {
         assert_eq!(s3.object(NAME).unwrap(), "held");
     }
 }
+
+#[tokio::test]
+async fn an_action_after_a_write_runs_once_and_before_the_answer() {
+    let s3 = S3::start().await;
+    let caller = caller(&s3);
+    let runs = Arc::new(Mutex::new(0));
+    for (end, expected) in [("/other.bin", 0), ("/b.bin", 1)] {
+        let counter = Arc::clone(&runs);
+        s3.after_write(end, move || *counter.lock().unwrap() += 1);
+        for _ in 0..2 {
+            assert_eq!(caller.send(Method::PUT, "", "0123").await.0, 200);
+            assert_eq!(*runs.lock().unwrap(), expected, "{end}");
+        }
+    }
+}

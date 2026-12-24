@@ -174,7 +174,8 @@ async fn check_job_service_media_backend(ffi: bool) {
 }
 
 /// A job whose export has a failed resource completes only under an explicit partial-publication
-/// allowance, and reports the failure in its outcome and the published version.
+/// allowance, and reports the failure in its outcome and the published version. Such a job also removes its
+/// local export if the storage document asks for that.
 #[cfg(unix)]
 #[tokio::test]
 async fn job_publishes_partially_only_when_the_stable_layout_allows_it() {
@@ -204,7 +205,7 @@ async fn job_publishes_partially_only_when_the_stable_layout_allows_it() {
         std::fs::write(
             &storage,
             format!(
-                "providers:\n  - name: local\n    prefix: jp\n    layout: {{type: stable, max_failed_resources: {allowance}}}\n    backend: {{type: local, directory: {:?}}}\n",
+                "remove_local_after_upload: true\nproviders:\n  - name: local\n    prefix: jp\n    layout: {{type: stable, max_failed_resources: {allowance}}}\n    backend: {{type: local, directory: {:?}}}\n",
                 destination
             ),
         )
@@ -220,6 +221,8 @@ async fn job_publishes_partially_only_when_the_stable_layout_allows_it() {
             .await
             .unwrap();
         let finished = ended(&engine, &job.id).await;
+        let kept = directory.path().join("outputs/jp").join(&job.id);
+        assert_eq!(kept.join("exports").exists(), allowance == 0);
         let version = destination.join("jp/_sirius/version.json");
         if allowance == 0 {
             assert_eq!(finished.status, Status::Failed);
@@ -231,6 +234,7 @@ async fn job_publishes_partially_only_when_the_stable_layout_allows_it() {
         let outcome = finished.outcome.unwrap();
         let exported = outcome.export.unwrap();
         assert_eq!((exported.failed, exported.full_export), (1, true));
+        assert!(!exported.retained);
         assert!(outcome.publication_id.is_some());
         let version: sonic_rs::Value =
             sonic_rs::from_slice(&std::fs::read(version).unwrap()).unwrap();

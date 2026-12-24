@@ -231,6 +231,5 @@ resources per export:
   The export cache has no entry for a failed resource, so the next job retries only it.
 - Every provider of the storage configuration must allow partial publication: with a versioned
   provider (or any `0`) the limit is `0`, because an immutable publication tree cannot be partial.
-- Do not combine it with `remove_local_after_upload`. The check before the removal accepts no failed
-  resource: the files are published, but the local export stays, the `publish` command ends with
-  `verification_failed` and so does a service job.
+- `remove_local_after_upload` removes such an export, too. The reasons of the failures go with it, because only
+  the local `resources.jsonl` has them; `_sirius/version.json` keeps the names of the failed sources.

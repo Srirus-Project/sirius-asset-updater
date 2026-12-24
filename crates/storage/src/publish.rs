@@ -107,7 +107,7 @@ impl Config {
         }
         if self.remove_local_after_upload {
             progress.phase("publish_cleanup");
-            remove_published(&input, region, &verified.report, &mut stop).await?;
+            remove_published(&input, &verified.report, &mut stop).await?;
         }
         progress.phase("publish");
         Ok(Publication {
@@ -158,15 +158,16 @@ fn object_count(plans: &[Option<StablePlan>], verified: &VerifiedExport) -> Resu
 }
 
 /// Delete the local export once all configured destinations have verified objects and completion
-/// markers. A changed tree or unlisted local additions are refused.
+/// markers. A changed tree or unlisted local additions are refused, and so are failed resources that
+/// the publication did not leave out.
 async fn remove_published(
     input: &Path,
-    region: Region,
     published: &verify::Report,
     stop: &mut watch::Receiver<bool>,
 ) -> Result<(), Error> {
+    let left_out = published.failed_resources.len();
     let checked = tokio::select! {
-        result = verify::verify(input, region) => result?,
+        result = verify::prepare_partial(input, published.region, left_out) => result?.report,
         _ = cancelled(stop) => return Err(Error::Cancelled),
     };
     if checked.summary_sha256 != published.summary_sha256

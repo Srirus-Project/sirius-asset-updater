@@ -36,6 +36,51 @@ async fn local_publication_readback_region_scope_and_explicit_cleanup() {
         .is_file());
 }
 
+/// Another export can take the place of the published one while its last object is on the way. Nobody has
+/// published that one, so it stays, even if only one of its two receipts is different.
+#[tokio::test]
+async fn an_export_that_was_replaced_meanwhile_is_not_removed() {
+    fn export(directory: &Path, payload: &[u8], catalog: &str) {
+        let output = Output::new("payload.bin", "binary", payload);
+        let export = Export {
+            region: "jp".into(),
+            platform: "iOS".into(),
+            catalog_sha256: catalog.repeat(64),
+            resources: vec![Resource::new("synthetic.bundle", vec![output])],
+        };
+        export.write(directory);
+    }
+    for (payload, catalog, removed) in [
+        (b"published", "b", true),
+        (b"different", "b", false),
+        (b"published", "c", false),
+    ] {
+        let mut server = server().await;
+        server.config.remove_local_after_upload = true;
+        let parent = tempfile::tempdir().unwrap();
+        let source = parent.path().join("export");
+        std::fs::create_dir(&source).unwrap();
+        export(&source, b"published", "b");
+        let replaced = source.clone();
+        server.s3.after_write("/complete.json", move || {
+            std::fs::remove_dir_all(&replaced).unwrap();
+            std::fs::create_dir(&replaced).unwrap();
+            export(&replaced, payload, catalog);
+        });
+        let (_stop, receiver) = watch::channel(false);
+        let result = server.config.publish(&source, Region::Jp, receiver).await;
+        assert_eq!(source.exists(), !removed, "{payload:?} {catalog}");
+        match result {
+            Ok(publication) => assert!(removed && publication.local_removed),
+            Err(error) => {
+                assert!(!removed && matches!(error, Error::Verification), "{error}");
+                let kept = std::fs::read(source.join("00000/payload.bin")).unwrap();
+                assert_eq!(kept, payload);
+            }
+        }
+    }
+}
+
 #[tokio::test]
 async fn multiple_destinations_must_pass_before_markers_or_cleanup() {
     let source = fixture();

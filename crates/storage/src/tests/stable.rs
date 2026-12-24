@@ -87,6 +87,28 @@ async fn partial_publication_keeps_failed_resources_previous_files() {
     assert!(version.get("failed_resources").is_none());
 }
 
+/// The resources that a publication leaves out do not keep the local export from being removed.
+#[tokio::test]
+async fn a_partial_publication_removes_the_local_export_on_request() {
+    let destination = tempfile::tempdir().unwrap();
+    let mut config = config(partial(local(destination.path().into()), false, 2));
+    config.remove_local_after_upload = true;
+    let source = stable_fixture(&stable_files(b"texture", true));
+    fail_resource(source.path(), "00002");
+    add_missing(source.path(), "never_on_the_cdn.bundle");
+    let (_stop, receiver) = watch::channel(false);
+    let result = config
+        .publish(source.path(), Region::Hk, receiver)
+        .await
+        .unwrap();
+    let counts = result.providers[0].stable.unwrap();
+    assert_eq!((counts.files, counts.failed_resources), (4, 2));
+    assert!(result.local_removed && !source.path().exists());
+    let published = destination.path().join("hk");
+    assert!(published.join("_sirius/version.json").is_file());
+    assert!(published.join("adv/chat/back.png").is_file());
+}
+
 /// The name of a bundle contains its content hash, so a new version has another source path.
 #[tokio::test]
 async fn a_failed_new_version_keeps_the_files_of_the_published_one() {

@@ -67,9 +67,13 @@ pub struct S3 {
     state: Arc<State>,
 }
 
+type Action = Box<dyn FnOnce() + Send>;
+
 struct State {
     store: Mutex<Store>,
     fault: watch::Sender<Option<Fault>>,
+    /// End of an object name, and what happens once that object is written.
+    after_write: Mutex<Option<(&'static str, Action)>>,
 }
 
 struct Store {
@@ -103,6 +107,7 @@ impl S3 {
                 parts: BTreeMap::new(),
             }),
             fault: watch::Sender::new(None),
+            after_write: Mutex::new(None),
         });
         let shared = Arc::clone(&state);
         let handler = move |request| {
@@ -135,6 +140,12 @@ impl S3 {
     /// Everything works again, and held requests go on.
     pub fn clear_fault(&self) {
         self.change_fault(None);
+    }
+
+    /// Runs `action` once, after the first write of an object whose name ends like this and before the
+    /// writer gets its answer.
+    pub fn after_write(&self, end: &'static str, action: impl FnOnce() + Send + 'static) {
+        *self.state.after_write.lock().unwrap() = Some((end, Box::new(action)));
     }
 
     fn change_fault(&self, fault: Option<Fault>) {
@@ -267,8 +278,19 @@ impl State {
             }
             _ => {
                 let corrupted = fault == Some(Fault::ReadsCorrupted);
-                self.store.lock().unwrap().apply(request, corrupted)
+                let response = self.store.lock().unwrap().apply(request, corrupted);
+                if operation == Operation::Write {
+                    self.written(&request.path);
+                }
+                response
             }
+        }
+    }
+
+    fn written(&self, name: &str) {
+        let mut waiting = self.after_write.lock().unwrap();
+        if let Some((_, action)) = waiting.take_if(|(end, _)| name.ends_with(*end)) {
+            action();
         }
     }
 

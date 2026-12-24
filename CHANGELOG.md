@@ -184,6 +184,9 @@ Content that changes without a new option, in every layout:
   another content hash in its name, which is the usual case. Before, they were looked up by the whole name,
   so they left `_sirius/files.jsonl`, and `prune: true` deleted them. See
   `docs/STABLE_LAYOUT.md#partial-publication`.
+- With `max_failed_resources` and `remove_local_after_upload`, an export with failed resources is now removed
+  after its publication. Before, everything was published, but then the check before the removal refused the
+  failed resources, so the export stayed, and the command or job failed.
 - A publication refuses a tree whose `_sirius/version.json` names another region or is unreadable, before it
   changes anything, with the new code `storage_region_mismatch`. `tw` counts as `hk`, and a tree without
   the file is published as before. See `docs/STORAGE.md#one-tree-for-one-region`.
