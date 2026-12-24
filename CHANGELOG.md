@@ -176,6 +176,8 @@ Content that changes without a new option, in every layout:
   line, and a full queue could drop only the end of a line; `queue_capacity` now counts events.
 - The log no longer drops the fields `ready` of a dry run, `max_failed` of an export with failed resources,
   `max_attempts` and `delay_ms` of a repeated FFmpeg process and the sizes of a worker pool.
+- Failed requests for the hash of a Global catalog are logged (`catalog_hash_attempt_failed`), as those for the
+  catalog and its files already were.
 
 ### Stable layout
 

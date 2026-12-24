@@ -12,6 +12,7 @@ use sirius_asset_testkit::{
     catalog::{catalog, catalog_fixture, CRI_PROVIDER},
     fixtures,
     http::{Request, Response, Server},
+    log::Capture,
 };
 use std::{path::Path, sync::Arc, time::Duration};
 use tokio::sync::Semaphore;
@@ -78,6 +79,58 @@ async fn configured_download_retry_counts_apply_to_catalog_assets_and_snapshot()
     let result = upstream.client().probe().await;
     assert!(matches!(result, Err(Error::Status(502))));
     assert_eq!(upstream.api_calls(), ["system", "system"]);
+}
+
+/// One line for each attempt says what failed. Only the last one of a snapshot is left to the caller.
+#[tokio::test]
+async fn failed_attempts_are_logged_for_every_kind_of_request() {
+    async fn logged(upstream: &mut Upstream) -> Vec<(String, String, String)> {
+        let root = tempfile::tempdir().unwrap();
+        upstream.config.output = root.path().into();
+        let network = &mut upstream.config.network;
+        for retry in [
+            &mut network.snapshot_retry,
+            &mut network.catalog_retry,
+            &mut network.asset_retry,
+        ] {
+            (retry.attempts, retry.delay_ms) = (2, 1);
+        }
+        let capture = Capture::start();
+        assert!(upstream.client().fetch().await.is_err());
+        let failed = capture.events().into_iter().filter_map(|event| {
+            let field = |name: &str| event.fields.get(name).cloned();
+            let failed = (field("stage")?, field("attempt")?, field("error_code")?);
+            Some(failed)
+        });
+        failed.collect()
+    }
+    let twice = |stage: &str| {
+        ["1", "2"].map(|attempt| (stage.into(), attempt.into(), "upstream_http_status".into()))
+    };
+    let mut upstream = Upstream::start(Region::En).await;
+    upstream.put_catalog(catalog());
+    let hash = "catalog_1.0.0.104.hash";
+    upstream.cdn.answer(hash, 503, "");
+    let expected = twice("catalog_hash_attempt_failed");
+    assert_eq!(logged(&mut upstream).await, expected);
+    assert_eq!(upstream.downloads(hash), 2);
+
+    let mut upstream = Upstream::start(Region::Jp).await;
+    upstream.cdn.answer("catalog_main.bin", 503, catalog());
+    let expected = twice("catalog_attempt_failed");
+    assert_eq!(logged(&mut upstream).await, expected);
+    upstream.enable_assets(false);
+    upstream.put_catalog(catalog_fixture(
+        &[("{Fwk.Resource.RemoteAssetDir}/sound", CRI_PROVIDER)],
+        false,
+    ));
+    upstream.cdn.answer("sound", 503, "");
+    let expected = twice("asset_attempt_failed");
+    assert_eq!(logged(&mut upstream).await, expected);
+    upstream.enable_refresh();
+    upstream.api.fail_status(2);
+    let expected = &twice("snapshot_retry")[..1];
+    assert_eq!(logged(&mut upstream).await, expected);
 }
 
 #[tokio::test]

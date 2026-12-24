@@ -6,6 +6,7 @@ use crate::{
     cdn::CdnCredentials,
     config::AssetConfig,
     crypt::BundleKey,
+    retry::Failed,
     CatalogClient,
 };
 use missing::Refused;
@@ -386,30 +387,31 @@ impl CatalogClient {
         limit: u64,
     ) -> Result<Digested, Error> {
         let url = run.url(&asset.relative_path);
-        let policy = &self.config.network.asset_retry;
-        for attempt in 0..policy.attempts {
-            let result = self
-                .cdn_attempt(self.download_asset_once(&url, run.credentials, path, limit, asset))
-                .await;
-            match result {
-                Ok(downloaded) => return Ok(downloaded),
-                Err(error) => {
+        self.config
+            .network
+            .asset_retry
+            .run(
+                || {
+                    self.cdn_attempt(self.download_asset_once(
+                        &url,
+                        run.credentials,
+                        path,
+                        limit,
+                        asset,
+                    ))
+                },
+                |Failed { attempt, error, .. }| {
                     tracing::warn!(
                         target: log::UPDATE,
                         stage = "asset_attempt_failed",
-                        attempt = attempt + 1,
+                        attempt,
                         error_code = error.code(),
                         status = error.http_status(),
                         "Asset request failed"
-                    );
-                    if !policy.retry(&error, attempt) {
-                        return Err(error);
-                    }
-                    tokio::time::sleep(policy.delay(attempt)).await;
-                }
-            }
-        }
-        Err(Error::Transport)
+                    )
+                },
+            )
+            .await
     }
     async fn download_asset_once(
         &self,

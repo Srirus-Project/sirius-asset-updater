@@ -1,6 +1,7 @@
 //! The Game API: refreshing the published version and reading its snapshot. Neither token reaches a CDN.
 use crate::{
     response::{bounded_body, status},
+    retry::Failed,
     CatalogClient,
 };
 use serde::Deserialize;
@@ -54,31 +55,25 @@ impl CatalogClient {
     /// Refresh and read are separate scoped requests: neither token reaches a CDN.
     pub(crate) async fn observed_snapshot(&self) -> Result<SnapshotResponse, Error> {
         let policy = &self.config.network.snapshot_retry;
-        let mut attempt = 0;
-        loop {
-            let result = async {
-                self.refresh_version().await?;
-                let snapshot = self.read_snapshot().await?;
-                snapshot.target(&self.config.expected(), chrono::Utc::now())?;
-                Ok(snapshot)
+        let request = || async {
+            self.refresh_version().await?;
+            let snapshot = self.read_snapshot().await?;
+            snapshot.target(&self.config.expected(), chrono::Utc::now())?;
+            Ok(snapshot)
+        };
+        let failed = |failed: Failed<'_>| {
+            if !failed.last {
+                tracing::warn!(
+                    target: log::READINESS,
+                    stage = "snapshot_retry",
+                    attempt = failed.attempt,
+                    error_code = failed.error.code(),
+                    status = failed.error.http_status(),
+                    "Snapshot request will retry"
+                );
             }
-            .await;
-            match result {
-                Err(error) if policy.retry(&error, attempt) => {
-                    tracing::warn!(
-                        target: log::READINESS,
-                        stage = "snapshot_retry",
-                        attempt = attempt + 1,
-                        error_code = error.code(),
-                        status = error.http_status(),
-                        "Snapshot request will retry"
-                    );
-                    tokio::time::sleep(policy.delay(attempt)).await;
-                    attempt += 1;
-                }
-                result => return result,
-            }
-        }
+        };
+        policy.run(request, failed).await
     }
     pub(crate) async fn revalidate(&self, pinned: &SnapshotResponse) -> Result<(), Error> {
         let current = self.observed_snapshot().await?;

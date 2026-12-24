@@ -1,5 +1,5 @@
 //! The catalog file and, for Global, the hash that pins its generation.
-use crate::{cdn::CdnCredentials, response::bounded_body, CatalogClient};
+use crate::{cdn::CdnCredentials, response::bounded_body, retry::Failed, CatalogClient};
 use sirius_asset_core::{log, Error};
 use sirius_asset_files::digest::Digested;
 use std::path::Path;
@@ -12,26 +12,19 @@ impl CatalogClient {
         path: &Path,
     ) -> Result<Digested, Error> {
         let policy = &self.config.network.catalog_retry;
-        for attempt in 0..policy.attempts {
-            match self.download_catalog_once(url, credentials, path).await {
-                Ok(catalog) => return Ok(catalog),
-                Err(error) => {
-                    tracing::warn!(
-                        target: log::ROOT,
-                        stage = "catalog_attempt_failed",
-                        attempt = attempt + 1,
-                        error_code = error.code(),
-                        status = error.http_status(),
-                        "Catalog request failed"
-                    );
-                    if !policy.retry(&error, attempt) {
-                        return Err(error);
-                    }
-                    tokio::time::sleep(policy.delay(attempt)).await;
-                }
-            }
-        }
-        Err(Error::Transport)
+        let request = || self.download_catalog_once(url, credentials, path);
+        policy
+            .run(request, |Failed { attempt, error, .. }| {
+                tracing::warn!(
+                    target: log::ROOT,
+                    stage = "catalog_attempt_failed",
+                    attempt,
+                    error_code = error.code(),
+                    status = error.http_status(),
+                    "Catalog request failed"
+                )
+            })
+            .await
     }
     pub(crate) async fn download_catalog_once(
         &self,
@@ -59,23 +52,25 @@ impl CatalogClient {
     ) -> Result<String, Error> {
         const MAX: usize = 256;
         let policy = &self.config.network.catalog_retry;
-        let mut attempt = 0;
-        loop {
-            let result = self
-                .cdn_attempt(async {
-                    let response = self.cdn_get(url, credentials, MAX as u64).await?;
-                    let bytes = bounded_body(response, MAX).await?;
-                    parse_hash(&bytes).ok_or(Error::Catalog)
-                })
-                .await;
-            match result {
-                Err(error) if policy.retry(&error, attempt) => {
-                    tokio::time::sleep(policy.delay(attempt)).await;
-                    attempt += 1;
-                }
-                result => return result,
-            }
-        }
+        let request = || {
+            self.cdn_attempt(async {
+                let response = self.cdn_get(url, credentials, MAX as u64).await?;
+                let bytes = bounded_body(response, MAX).await?;
+                parse_hash(&bytes).ok_or(Error::Catalog)
+            })
+        };
+        policy
+            .run(request, |Failed { attempt, error, .. }| {
+                tracing::warn!(
+                    target: log::ROOT,
+                    stage = "catalog_hash_attempt_failed",
+                    attempt,
+                    error_code = error.code(),
+                    status = error.http_status(),
+                    "Catalog hash request failed"
+                )
+            })
+            .await
     }
 }
 fn parse_hash(body: &[u8]) -> Option<String> {

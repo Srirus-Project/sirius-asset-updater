@@ -1,44 +1,8 @@
 //! Deadlines, retries, proxies and the HTTP version of the client.
-use crate::proxy::ProxyConfig;
+use crate::{proxy::ProxyConfig, retry::Retry};
 use serde::Deserialize;
 use sirius_asset_core::Error;
-use std::time::Duration;
 
-#[derive(Clone, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct Retry {
-    pub attempts: usize,
-    pub delay_ms: u64,
-    pub max_delay_ms: u64,
-}
-impl Default for Retry {
-    fn default() -> Self {
-        Self {
-            attempts: 3,
-            delay_ms: 250,
-            max_delay_ms: 5000,
-        }
-    }
-}
-impl Retry {
-    fn validate(&self) -> bool {
-        (1..=8).contains(&self.attempts)
-            && (1..=10_000).contains(&self.delay_ms)
-            && (1..=30_000).contains(&self.max_delay_ms)
-            && self.delay_ms <= self.max_delay_ms
-    }
-    pub(crate) fn retry(&self, error: &Error, attempt: usize) -> bool {
-        attempt.saturating_add(1) < self.attempts
-            && matches!(error, Error::Transport | Error::Status(429 | 500..=599))
-    }
-    pub(crate) fn delay(&self, attempt: usize) -> Duration {
-        Duration::from_millis(
-            self.delay_ms
-                .saturating_mul(1u64.checked_shl(attempt as u32).unwrap_or(u64::MAX))
-                .min(self.max_delay_ms),
-        )
-    }
-}
 /// CDN protocol negotiation; never HTTP/2 prior knowledge over cleartext.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]

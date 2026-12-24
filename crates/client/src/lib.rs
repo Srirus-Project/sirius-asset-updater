@@ -14,6 +14,7 @@ mod proxy;
 mod publication;
 mod readiness;
 mod response;
+mod retry;
 mod snapshot_api;
 
 #[cfg(test)]
@@ -21,7 +22,8 @@ mod tests;
 
 pub use client::CatalogClient;
 pub use config::{AssetConfig, CdnAuth, Config, DecryptConfig};
-pub use network::{AssetHttpVersion, Network, Retry};
+pub use network::{AssetHttpVersion, Network};
 pub use progress::Progress;
 pub use proxy::ProxyConfig;
 pub use readiness::CheckReport;
+pub use retry::Retry;
