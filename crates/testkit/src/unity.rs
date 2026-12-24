@@ -1,9 +1,12 @@
-//! Unity serialized files with one object. The layouts were cross-checked with the public parser
-//! of unity-rs-core; names, pixels and payloads are synthetic.
+//! Unity serialized files with one object, and in `described` with several. The layouts were
+//! cross-checked with the public parser of unity-rs-core; names, pixels and payloads are synthetic.
+pub mod described;
 
 const UNITY_2018: &str = "2018.4.0f1";
 const UNITY_2022: &str = "2022.3.62f1";
 const UNITY_2023: &str = "2023.2.0f1";
+
+const MONO_BEHAVIOUR: i32 = 114;
 
 /// Little-endian fields in the order of an object or of the metadata.
 #[derive(Default)]
@@ -28,7 +31,11 @@ impl Fields {
 
     /// A length, the text, and zeros up to a multiple of four bytes.
     fn string(&mut self, text: &str) -> &mut Self {
-        self.ints(&[text.len() as i32]).bytes(text.as_bytes());
+        self.data(text.as_bytes()).align()
+    }
+
+    /// Zeros up to a multiple of four bytes.
+    fn align(&mut self) -> &mut Self {
         self.zeros(self.0.len().next_multiple_of(4) - self.0.len())
     }
 
@@ -39,30 +46,42 @@ impl Fields {
 }
 
 struct Object<'a> {
-    unity: &'a str,
     class: i32,
     path_id: i64,
-    /// Nodes, strings and dependencies of the type, if the file describes it.
+    /// Nodes, strings and dependencies of the type. Either all types of a file have them or none.
     type_tree: Option<&'a [u8]>,
     body: &'a [u8],
 }
 
-/// A serialized file of version 22 for the Android player.
-fn serialized_file(object: &Object) -> Vec<u8> {
+/// A serialized file of version 22 for the Android player. Every object has its own type.
+fn serialized_file(unity: &str, objects: &[Object]) -> Vec<u8> {
     const HEADER: usize = 48;
     let mut metadata = Fields::default();
-    metadata.bytes(object.unity.as_bytes()).zeros(1);
+    metadata.bytes(unity.as_bytes()).zeros(1);
     metadata.ints(&[13]); // Android
-    metadata.bytes(&[u8::from(object.type_tree.is_some())]);
-    metadata.ints(&[1, object.class]).zeros(1); // one type, not stripped
-    metadata.bytes(&(-1_i16).to_le_bytes()).zeros(16); // no script, hash of the type
-    metadata.bytes(object.type_tree.unwrap_or_default());
-    metadata.ints(&[1]); // one object, aligned within the file
-    let length = HEADER + metadata.0.len();
-    metadata.zeros(length.next_multiple_of(4) - length);
-    metadata.bytes(&object.path_id.to_le_bytes());
-    metadata.bytes(&0_i64.to_le_bytes()); // offset of the object
-    metadata.ints(&[object.body.len() as i32, 0]); // index of its type
+    metadata.bytes(&[u8::from(objects[0].type_tree.is_some())]);
+    metadata.ints(&[objects.len() as i32]);
+    for object in objects {
+        metadata.ints(&[object.class]).zeros(1); // not stripped
+        metadata.bytes(&(-1_i16).to_le_bytes()); // no script
+        if object.class == MONO_BEHAVIOUR {
+            metadata.zeros(16); // hash of the script
+        }
+        metadata.zeros(16); // hash of the type
+        metadata.bytes(object.type_tree.unwrap_or_default());
+    }
+    metadata.ints(&[objects.len() as i32]);
+    let mut data = Vec::new();
+    for (index, object) in objects.iter().enumerate() {
+        data.resize(data.len().next_multiple_of(16), 0);
+        // Aligned within the file.
+        let length = HEADER + metadata.0.len();
+        metadata.zeros(length.next_multiple_of(4) - length);
+        metadata.bytes(&object.path_id.to_le_bytes());
+        metadata.bytes(&(data.len() as i64).to_le_bytes());
+        metadata.ints(&[object.body.len() as i32, index as i32]);
+        data.extend(object.body);
+    }
     metadata.ints(&[0, 0, 0]).zeros(1); // no scripts, other files, reference types and user text
     let metadata = metadata.0;
 
@@ -70,11 +89,11 @@ fn serialized_file(object: &Object) -> Vec<u8> {
     let mut file = vec![0; HEADER];
     file[8..12].copy_from_slice(&22_u32.to_be_bytes());
     file[20..24].copy_from_slice(&(metadata.len() as u32).to_be_bytes());
-    file[24..32].copy_from_slice(&((offset + object.body.len()) as u64).to_be_bytes());
+    file[24..32].copy_from_slice(&((offset + data.len()) as u64).to_be_bytes());
     file[32..40].copy_from_slice(&(offset as u64).to_be_bytes());
     file.extend(metadata);
     file.resize(offset, 0);
-    file.extend(object.body);
+    file.extend(data);
     file
 }
 
@@ -100,13 +119,15 @@ fn texture(pixels: &[u8]) -> Vec<u8> {
     body.ints(&[0, 0, 0]); // lightmap, color space, platform blob
     body.data(pixels);
     body.zeros(16); // offset, size and path of a stream
-    serialized_file(&Object {
-        unity: UNITY_2022,
-        class: 28,
-        path_id: 7,
-        type_tree: None,
-        body: &body.0,
-    })
+    serialized_file(
+        UNITY_2022,
+        &[Object {
+            class: 28,
+            path_id: 7,
+            type_tree: None,
+            body: &body.0,
+        }],
+    )
 }
 
 /// A Texture2DArray with two layers of 2x2 pixels, each with a second mip that must not become a
@@ -139,13 +160,16 @@ pub fn synthetic_texture_array(
     } else {
         body.data(&image);
     }
-    let file = serialized_file(&Object {
-        unity: if stripped { UNITY_2023 } else { UNITY_2022 },
-        class: 187,
-        path_id: 41,
-        type_tree: None,
-        body: &body.0,
-    });
+    let unity = if stripped { UNITY_2023 } else { UNITY_2022 };
+    let file = serialized_file(
+        unity,
+        &[Object {
+            class: 187,
+            path_id: 41,
+            type_tree: None,
+            body: &body.0,
+        }],
+    );
     (file, layers, image)
 }
 
@@ -190,36 +214,34 @@ pub fn synthetic_unity_media(
         }
     }
     let legacy = class == 152 && !modern_movie;
-    let file = serialized_file(&Object {
-        unity: if legacy { UNITY_2018 } else { UNITY_2022 },
-        class,
-        path_id: 29,
-        type_tree: None,
-        body: &body.0,
-    });
+    let unity = if legacy { UNITY_2018 } else { UNITY_2022 };
+    let file = serialized_file(
+        unity,
+        &[Object {
+            class,
+            path_id: 29,
+            type_tree: None,
+            body: &body.0,
+        }],
+    );
     (file, payload)
 }
 
 /// An object of a class without a decoder. The file contains its type tree: an integer named
 /// `value`, which is 42.
 pub fn synthetic_typed_object() -> Vec<u8> {
-    let strings = b"TestObject\0Base\0int\0value\0";
-    let mut tree = Fields::default();
-    tree.ints(&[2, strings.len() as i32]);
-    // Level, offsets of type and name, index.
-    for (level, type_name, name, index) in [(0, 0, 11, 0), (1, 16, 20, 1)] {
-        tree.bytes(&1_u16.to_le_bytes()).bytes(&[level, 0]);
-        tree.ints(&[type_name, name, 4, index, 0]);
-        tree.zeros(8);
-    }
-    tree.bytes(strings).ints(&[0]); // no dependencies
-    serialized_file(&Object {
-        unity: UNITY_2022,
-        class: 12345,
-        path_id: 19,
-        type_tree: Some(&tree.0),
-        body: &42_i32.to_le_bytes(),
-    })
+    let mut tree = described::TypeTree::default();
+    tree.node(0, "TestObject", "Base", false);
+    tree.node(1, "int", "value", false);
+    serialized_file(
+        UNITY_2022,
+        &[Object {
+            class: 12345,
+            path_id: 19,
+            type_tree: Some(&tree.encode()),
+            body: &42_i32.to_le_bytes(),
+        }],
+    )
 }
 
 #[test]

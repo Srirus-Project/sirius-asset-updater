@@ -74,6 +74,13 @@ format and stripped mip0 are negative fixtures. Layouts follow unity-rs-core 0.5
 2022.3 and 2023.2); no game data is included. Optional FFmpeg checks independently decode both
 PNG/WebP renditions of both layers.
 
+`synthetic_described_objects()` in `crates/testkit/src/unity/described.rs` writes a Unity 2022.3 file
+with several objects and derives the type tree of each one from its fields. With it the tests in
+`crates/unity/src/tests` build MonoBehaviours, TextAssets and the container of an AssetBundle: split and
+inline ACBs that consist of the signature and filler bytes, a timeline, fields of 5 MiB, opaque bytes,
+and a Cubism model with nothing but an MOC3 header that counts no parts and parameters. Names, texts and
+references are invented; the order of the fields follows unity-rs-core 0.5.2 readers.
+
 Raw-bundle tests reuse the synthetic Texture2D file for alongside decoding. Raw-only transport
 fixtures have the UnityFS signature followed by a deterministic opaque marker; they intentionally
 do not represent decodable UnityFS archives. They prove byte retention without decoder/FFmpeg/key
