@@ -59,6 +59,10 @@ jobs:
         shell: bash
         run: grep -Fx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
 
+      # Also in a manual run, so that a rehearsal notices a missing section.
+      - name: Check release notes
+        run: python3 scripts/release-notes.py
+
       - name: Run regression tests
         run: cargo test --workspace --release --locked
 
@@ -92,6 +96,14 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Write release notes
+        run: python3 scripts/release-notes.py > release-notes.md
+
       - name: Download packaged artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -109,4 +121,7 @@ jobs:
             artifacts/**/*.tar.gz
             artifacts/**/*.zip
             artifacts/SHA256SUMS-${{ github.ref_name }}.txt
-          generate_release_notes: true
+          body_path: release-notes.md
+          # A tag with a hyphen, such as v1.3.0-rc.1, never becomes the latest release.
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          make_latest: ${{ !contains(github.ref_name, '-') }}
