@@ -16,7 +16,8 @@ the behavior of a deployment.
 **Revisions.** The rows were re-checked for 1.2.1, after `media_retry`, the `tw`→`hk` rename, Global
 (HK/EN/KR) assets, the shader limit raise, Windows fixes, remote configuration, log directives,
 access templates, `dry_run` and environment overrides. After the split into crates the Sirius
-citations name items instead of lines; the mapping itself did not change. For 1.2.1 the region rows
+citations name items instead of lines; the mapping itself did not change. The options that followed 1.2.9
+are in the rows and notes of their area. For 1.2.1 the region rows
 were reclassified now that Global downloads run: Sekai provider mechanics (URL templates, Nuverse
 version lookup, cookie bootstrap, manifest AES) stay not applicable, while the generic parts (CDN
 base, per-root access mode, per-region download settings) map to `cdn_roots` with `authorization:
@@ -118,7 +119,7 @@ certificates. Developer-feature-unified tests alone do not prove production HTTP
 | --- | --- | --- |
 | `execution.timeout_seconds` (300) | reused | Service `timeout_seconds` (default 3600) |
 | `execution.allow_cancel` | reused | Service `allow_cancel` (default true). Disabled user cancellation returns 409 without mutation; shutdown/deadline cancellation stays active |
-| `execution.asset_bundle_cache_dir` | adapted | Download `assets.cache_directory` (`client::AssetConfig`), a verified per-resource cache; export has a separate decoded cache ([EXPORT_CACHE.md](EXPORT_CACHE.md)) |
+| `execution.asset_bundle_cache_dir` | adapted | Download `assets.cache_directory` (`client::AssetConfig`), a verified per-resource cache with the optional limits `cache_max_bytes`/`cache_max_entries`; export has a separate decoded cache with limits of the same names ([EXPORT_CACHE.md](EXPORT_CACHE.md)) |
 | `execution.max_in_flight_bundle_bytes` | not applicable | Parsed but never read by the original: only `resources.memory.max_in_flight_bundle_bytes` is used (`Haruki-Sekai-Asset-Updater@3d33ed03:src/core/asset_execution/runner.rs:77`, `Haruki-Sekai-Asset-Updater@3d33ed03:src/core/config/pipeline.rs:43`). Not copied |
 | `execution.batch_save_size` | adapted | Per-entry durable cache commits; see [Download checkpoint adaptation](#download-checkpoint-adaptation) |
 | `execution.max_concurrent_jobs` (4; `0` = unlimited, `Haruki-Sekai-Asset-Updater@3d33ed03:src/service/jobs/manager.rs:36-39`) | adapted | Service `max_concurrent_jobs` 1..64; at most one job per region; bounded queue `max_queued_jobs` |
@@ -208,10 +209,13 @@ The original compiled OpenDAL `fs` and `s3`; Sirius has `local` and `s3` backend
 | `upload.public_read.include/exclude` | adapted | Per-S3-provider `public_read_include/exclude` (`storage::Backend`) |
 | `upload.remove_local_after_upload` | reused | Storage `remove_local_after_upload` |
 
-Sirius region additions without an original field: `platform`, `protocol_version`,
+Sirius region additions without an original field: `platform`, `protocol_version`, `version_policy`,
 `regional_routes`, `refresh_token_env`, and, for Global, `catalog_locale: en/zh-Hant/zh-Hans/ko`,
 which selects `catalog_{version}_{locale}.bin` and is rejected for JP
-([REGIONS.md](REGIONS.md#global-assets-hkenkr)).
+([REGIONS.md](REGIONS.md#global-assets-hkenkr)). `assets.max_missing_files` lets a download finish without a few
+files that the CDN does not have ([NETWORK.md](NETWORK.md#missing-files)), and `max_failed_resources` of the
+stable layout publishes an export without its failed resources, as the original did without a limit
+([STABLE_LAYOUT.md](STABLE_LAYOUT.md#partial-publication)).
 
 ## Git sync (`Haruki-Sekai-Asset-Updater@3d33ed03:src/core/config/schema.rs:605-630`)
 
@@ -315,7 +319,7 @@ a read outside tests. The structures, by crate, are:
 
 - `client`: `Config`, `CdnAuth`, `Network`, `Retry`, `ProxyConfig`, `AssetConfig`, `DecryptConfig`;
 - `catalog`: `Selection`;
-- `export` and `journal`: `ExportConfig`, `MediaRetry`, `Selection`, `ImageExport`, `ImageRule`, `CriExport`,
+- `export` and `journal`: `ExportConfig`, `MediaRetry`, `Selection`, `ImageExport`, `ImageRule`, `VideoExport`, `CriExport`,
   `Live2dExport`, `read_kinds::Policy`, `raw_bundles::Config`;
 - `admission`: `cpu_policy::Config`, `cpu_throttle::Config`, `stages::Config`;
 - `storage` and `layout`: `Config`, `Provider`, `Layout`, `Backend`, `S3WriteOptions`, `CredentialsFile`, `AssumeRole`, `Options`;
@@ -373,8 +377,10 @@ records and calls `save_download_record` in `Haruki-Sekai-Asset-Updater@3d33ed03
 serializes the entire bundle-path/hash map and replaces its JSON file. Batching amortizes
 that whole-map serialization and write.
 
-Sirius uses independent verified cache entries (`crates/client/src/cache.rs`), scoped by catalog
-identity and resource identity. Each entry writes data plus a small size/SHA-256 record, syncs them,
+Sirius uses independent verified cache entries (`crates/client/src/cache.rs`). A file is identified by its
+region, environment, platform, CDN root and path and by the hash, CRC and size that its catalog names, so
+an unchanged file is also found under a new resource version
+([NETWORK.md](NETWORK.md#download-cache)). Each entry writes data plus a small size/SHA-256 record, syncs them,
 then renames staging into place; Unix also syncs directories. Restore verifies length and content
 hash before reuse. There is no accumulated whole-catalog cache-index rewrite for this setting to
 batch. Metadata write size per completed resource is independent of the total resource count;
@@ -434,8 +440,10 @@ AssetStudio tools.
 `regions.*.export.raw_bundles` is restored as export `raw_bundles` with receipt-path
 include/exclude regexes, `alongside`/`only` modes and a safe `output_prefix` inside staged output.
 The original writes deobfuscated payloads; Sirius copies verified stored/decrypted Unity bundles.
-They reach hash journals, cache, offline verification and storage publication. An arbitrary
-`output_dir` maps to storage placement, not untracked writes outside receipts. Raw-only cannot
+They reach hash journals, cache, offline verification and storage publication. With
+`include_dependencies` every bundle that a selected one needs is copied too, which later versions of the
+original always do (`Haruki-Sekai-Asset-Updater@9b9d6e9:src/core/asset_execution/raw_bundles.rs`,
+`add_dependencies`). An arbitrary `output_dir` maps to storage placement, not untracked writes outside receipts. Raw-only cannot
 claim `full_export`; see [Raw-only exports](#raw-only-exports) and
 [EXPORT_OPTIONS.md](EXPORT_OPTIONS.md#raw-unity-bundles).
 
