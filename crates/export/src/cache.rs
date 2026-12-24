@@ -1,10 +1,12 @@
 //! Private, content-addressed decoded resource cache. Never a publication itself.
 mod eviction;
+mod identity;
 mod scope;
 mod store;
 
 use super::err;
 use eviction::Budget;
+pub(crate) use identity::Identities;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use sirius_asset_core::Error;

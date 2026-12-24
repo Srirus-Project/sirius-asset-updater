@@ -1,12 +1,11 @@
-//! Identity of cached entries: everything that can change a decoded output.
+//! Scope of the cached entries: everything besides the resource itself that can change a decoded output.
 use super::{fingerprint, Budget, Cache};
 use crate::{err, ExportConfig};
 use sha2::{Digest, Sha256};
-use sirius_asset_catalog::{AssetReceipt, Snapshot};
+use sirius_asset_catalog::Snapshot;
 use sirius_asset_core::Error;
 use sirius_asset_files::lock::Guard;
 use std::{
-    collections::BTreeMap,
     fs,
     io::Read,
     path::{Path, PathBuf},
@@ -90,20 +89,6 @@ impl Cache {
         };
         cache.scan_and_prune()?;
         Ok(Some(cache))
-    }
-    pub(crate) fn identity(
-        &self,
-        asset: &AssetReceipt,
-        dependencies: &BTreeMap<String, String>,
-    ) -> Result<String, Error> {
-        fingerprint(&(
-            &self.scope,
-            &asset.relative_path,
-            asset.provider,
-            &asset.stored_sha256,
-            asset.decrypted,
-            dependencies,
-        ))
     }
 }
 fn executable(path: &Path) -> Result<PathBuf, Error> {

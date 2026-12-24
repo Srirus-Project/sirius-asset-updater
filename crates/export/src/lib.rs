@@ -5,6 +5,8 @@
 //! process with several exports gives each of them an [`ExportRuntime`] with the limits that they share.
 mod cache;
 mod config;
+mod journal;
+mod plan;
 mod recorder;
 mod resource;
 mod run;

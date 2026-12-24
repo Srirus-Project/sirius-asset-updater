@@ -450,3 +450,77 @@ fn incremental_identity_tracks_content_dependencies_formats_regions_tools_and_ke
     cfg.retain_outputs = false;
     assert!(cfg.validate().is_err());
 }
+
+/// Entries are found again as long as these texts stay the same. A new option belongs into them, but
+/// must not appear while it has its default.
+#[test]
+fn an_identity_is_the_digest_of_the_scope_the_resource_and_its_dependencies() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut cfg = config(root);
+    cfg.input = root.join("input");
+    cfg.cache_directory = Some(root.join("cache"));
+    cfg.cache_revision = "libraries-2".into();
+    cfg.ffmpeg = root.join("media-tool");
+    fs::write(&cfg.ffmpeg, b"tool").unwrap();
+    fs::create_dir(&cfg.input).unwrap();
+    fs::create_dir(&cfg.output).unwrap();
+    let digest = |text: &[u8]| hex::encode(Sha256::digest(text));
+    let program = digest(&fs::read(std::env::current_exe().unwrap()).unwrap());
+    let ffmpeg = digest(b"tool");
+    let scope = [
+        r#"[1,"jp","test",["iOS","https://example.invalid"],"1","1","#,
+        r#"[{"providers":[],"unity_class_ids":[],"embedded_audio":true},"#,
+        r#"{"default":"auto","classes":{}},null,{"acb":"decode","usm":"decode"}],"#,
+        r#"{"format":"png"},["wav","mkv","cli","cli"],"#,
+        &format!(r#"305419896,null,"libraries-2","{program}","{ffmpeg}"]"#),
+    ];
+    let scope = digest(scope.concat().as_bytes());
+    let cache = Cache::open(
+        &cfg,
+        &Arc::default(),
+        &cfg.input,
+        &cfg.output,
+        &cache_snapshot(),
+        0x12345678,
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(cache.scope, scope);
+
+    let asset = |path: &str, provider, sha256: &str| AssetReceipt {
+        relative_path: path.into(),
+        provider,
+        bytes: 1,
+        downloaded_sha256: "download".into(),
+        stored_sha256: sha256.into(),
+        decrypted: provider == Provider::EncryptedBundle,
+    };
+    let assets = [
+        asset("scene.bundle", Provider::EncryptedBundle, "scene-hash"),
+        asset("atlas.bundle", Provider::UnityBundle, "atlas-hash"),
+        asset("voice.acb", Provider::Cri, "voice-hash"),
+    ];
+    let mut dependencies = BTreeMap::from([
+        ("scene.bundle".into(), ["atlas.bundle".into()].into()),
+        ("atlas.bundle".into(), [].into()),
+    ]);
+    let identities = cache.identities(&assets, &dependencies).unwrap();
+    for (path, text) in [
+        (
+            "scene.bundle",
+            r#""encrypted_bundle","scene-hash",true,{"atlas.bundle":"atlas-hash"}"#,
+        ),
+        ("atlas.bundle", r#""unity_bundle","atlas-hash",false,{}"#),
+        ("voice.acb", r#""cri","voice-hash",false,{}"#),
+    ] {
+        let text = format!(r#"["{scope}","{path}",{text}]"#);
+        assert_eq!(identities[path], digest(text.as_bytes()), "{path}");
+    }
+    // A dependency without a digest would make the entry valid for any content of it.
+    dependencies.insert("voice.acb".into(), ["missing.bundle".into()].into());
+    assert!(matches!(
+        cache.identities(&assets, &dependencies),
+        Err(Error::Verification)
+    ));
+}
