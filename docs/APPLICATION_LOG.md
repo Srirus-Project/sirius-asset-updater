@@ -20,7 +20,7 @@ Without this section, application events use info-level text on stderr. `level` 
 
 `level` also accepts the original Haruki per-target directive list,
 `default[,target=level...]`, for example
-`warn,sirius_asset_updater::export=debug,sirius_asset_updater::export::cache=off`. The
+`warn,sirius_asset_updater::export=debug,sirius_asset_updater::update=off`. The
 first item must be a bare default level; each further item is `target=level`. An event uses
 the level of the longest configured target equal to its target or a `::`-separated module
 prefix of it (`sirius_asset_updater::exp` does not cover `sirius_asset_updater::export`),
@@ -30,6 +30,19 @@ bounded to 1024 bytes (and at most 64 targets); targets are ASCII `[A-Za-z0-9_:]
 must be `sirius_asset_updater` or one of its `::` modules. Dependency targets such as the
 original's `hyper=warn` are rejected: dependency events are never emitted, so such a directive
 could not take effect. Invalid values fail configuration loading. `RUST_LOG` is still ignored.
+
+These targets exist. They name a part of the work, not a source file, and stay the same when code
+moves:
+
+| Target | Events |
+| --- | --- |
+| `sirius_asset_updater` | Stages of a download, failed catalog requests, the error that ended a command |
+| `sirius_asset_updater::readiness` | Retries of the version refresh and the snapshot |
+| `sirius_asset_updater::region` | Use of a deprecated region name |
+| `sirius_asset_updater::update` | Assets of a download: progress, cache hits, failed requests |
+| `sirius_asset_updater::export` | Exports: progress, media retries and fallbacks |
+| `sirius_asset_updater::service` | Start of the service, dry runs, start, stages and end of jobs |
+
 Output is `{type: stderr}`, `{type: stdout}`, or a file as shown above. Stdout output is
 explicitly opt-in because it interleaves logs with CLI JSON/command output; prefer stderr
 or files for scripting. Existing CLI usage/error diagnostics and failures before logger
@@ -43,7 +56,7 @@ before the server binds or workers start. Relative paths use the process working
 The nonblocking queue allows 1–65536 records, default 4096. A full queue drops records instead
 of blocking requests; the next event reports cumulative `queue_dropped_records`. The guard
 flushes on normal process exit after worker shutdown. Abrupt process termination can lose
-queued events. Rotation/retention and bounded asynchronous writes reuse the access-log sink.
+queued events. The access log uses the same kind of queue, file output and rotation.
 
 JSON events contain UTC `timestamp`, `level`, `target`, `queue_dropped_records`, and `fields`.
 Text events use the same fields encoded as escaped JSON after a timestamp/level prefix, so

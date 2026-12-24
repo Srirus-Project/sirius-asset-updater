@@ -21,11 +21,12 @@ never paste the whole list into an endpoint. No automatic endpoint switching is 
 
 ## API proxy
 
-Omitting `region` preserves JP behavior. `platform` accepts exactly `iOS` or `Android`; when
-omitted it follows the table. A Global instance selects `protocol/global/1.0.1` by default;
-an explicit protocol path must have the matching family. The JP default path is
-`protocol/sirius/1.0.4` since API 1.3.2 (1.0.3 before). Both bundles generate native prost/pbjson codecs at build time. Exact
-fingerprints select native codecs; compatible changed definitions use dynamic startup/reload.
+Omitting `region` preserves JP behavior. `platform` accepts exactly `iOS` or `Android`; when omitted
+it follows the table. A Global instance selects `protocol/global/1.0.1` by default; an explicit
+protocol path must have the matching family. The JP default path is `protocol/sirius/1.0.4`, but
+older proxies default to 1.0.3: the updater's `protocol_version` must be the one the proxy uses.
+Both bundles generate native prost/pbjson codecs at build time. Exact fingerprints select native
+codecs; compatible changed definitions use dynamic startup/reload.
 
 `GET /api/v1/regions` reports the selected region and capability/reservation metadata.
 `GET /api/v1/servers` calls the anonymous Global server-list RPC; it is not supported by JP.
@@ -100,7 +101,8 @@ client layout is:
   with `invalid_asset_path`. That includes other hosts, `http`, ports, user info, other
   platforms, case variants and unsafe relative paths. A safe relative path has non-empty
   segments other than `.`/`..` made of ASCII letters, digits and `._-()&+,=@~!` (`&` and the
-  others since 1.2.8; Global 1.1.0 names a stamp bundle `…uika&mutsumi&…`).
+  others since 1.2.8; Global 1.1.0 names a stamp bundle `…uika&mutsumi&…`). Since 1.2.9 a space
+  is also allowed inside a segment, but not at its start or end; it is requested as `%20`.
   `{…RuntimePath}/Android/…` entries are embedded in the app and are counted but not downloaded.
 - **Anonymous CDN.** The Global resource CDN serves `.hash`, catalogs and bundles without
   authorization (verified 2026-09-26). Configure the root with `authorization: none` and no
@@ -124,8 +126,8 @@ cdn_roots:
     authorization: none
 ```
 
-Mixed versions: a 1.2.0 updater rejects schema-3 snapshots, which carry unknown fields, so it
-fails closed on Global. A 1.2.1 updater accepts the schema-2 JP snapshots of a 1.2.0 proxy.
+Mixed versions: updaters before 1.2.1 reject schema-3 snapshots, which carry unknown fields, so they
+fail closed on Global. Later updaters still accept the schema-2 JP snapshots of a proxy without schema 3.
 Upgrade updaters before enabling `resource_snapshot` on the proxy.
 
 ## Upgrade from v1.0.0

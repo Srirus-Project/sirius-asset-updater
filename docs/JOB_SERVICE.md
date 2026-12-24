@@ -102,7 +102,7 @@ Successful new jobs include an `outcome` saved in the same ledger transaction as
 - `export`: null when no export ran; otherwise full-export scope, final local-retention state,
   output file count and output bytes. Validation-only export is not retained publication.
   `failed` (omitted when zero) counts resources left out of a
-  [partial publication](STORAGE.md#partial-publication); `full_export` still describes the
+  [partial publication](STABLE_LAYOUT.md#partial-publication); `full_export` still describes the
   selection, so a consumer that needs every file must also check `failed`.
 - `publication_id`: null when no storage publication ran; otherwise the UUID of the verified
   storage publication described by the job's `publication.json`.
@@ -226,7 +226,7 @@ before export. Compressed input size does not predict decompressed textures/PCM,
 FFmpeg allocations or filesystem cache, so this is **not a hard RSS ceiling**. Continue using
 container/systemd limits for total memory. Zero preserves prior behavior; no arbitrary default
 memory budget is inferred from the host. Budget settings do not change exported content or cache
-identity. Remaining CPU/stage tuning and final production resource acceptance are still required.
+identity.
 
 ## Retained-export verification progress
 
@@ -246,7 +246,7 @@ for acquisition order, timeouts and the distinction from an OS CPU quota.
 
 ## Completion notifications
 
-The job ledger now writes schema version 2 and reads versions 1 and 2. Opening a legacy
+The job ledger writes schema version 2 and reads versions 1 and 2. Opening a legacy
 ledger migrates it; older binaries that only understand version 1 cannot reopen the migrated
 state. Back up stopped-service state before upgrading; do not downgrade a live ledger.
 
@@ -308,8 +308,8 @@ the outbox. Backlog can eventually reject new affected jobs under the capacity r
 
 Service `user_agent_prefix` optionally requires a case-sensitive prefix on one valid User-Agent
 header for every protected job/status/notification endpoint. Omit it for the previous behavior.
-The configured prefix must be nonblank printable ASCII and at most256bytes. Missing, malformed,
-duplicate or nonmatching User-Agent headers return401 before job mutation; duplicate Authorization
+The configured prefix must be nonblank printable ASCII and at most 256 bytes. Missing, malformed,
+duplicate or nonmatching User-Agent headers return 401 before job mutation; duplicate Authorization
 headers also fail. A matching User-Agent never replaces the required Bearer token. Restart to apply.
 
 For API-owned jobs set `asset_dispatch.targets[].user_agent` in sirius-api-proxy to a value starting

@@ -14,9 +14,13 @@ is retained in [LICENSE](LICENSE); see [sources](docs/SOURCES.md). This is an un
 - Export Unity objects, sprites, Live2D MOC3, inline/SplitAcb audio and USM color/alpha video offline.
 - Validate decoded outputs, exact ADX sample counts and complete video frame counts.
 
-Application version **1.2.9** is independent of the JP 1.0.4 game/protocol baseline.
-The restoration branch also provides an [authenticated job service](docs/JOB_SERVICE.md).
-Use an external scheduler for recurring downloads; the updater does not manage game accounts.
+The version of this application is independent of the versions of the game client, its protocol and
+its resources. Besides the commands below, `serve` runs an [authenticated job
+service](docs/JOB_SERVICE.md).
+
+The updater deliberately does not schedule work: a command or an HTTP request starts every download
+and export. Let Sirius API Proxy or an external scheduler [trigger
+updates](docs/UPDATE_TRIGGERS.md). The updater does not manage game accounts.
 
 ## Regions
 
@@ -25,8 +29,12 @@ network activity. CLI configurations select one region; the job service accepts 
 supports verified server discovery/version queries and asset download, verification and export
 from schema-3 snapshots, with anonymous CDN roots and optional localized catalogs. Global
 download, verification and export were verified live against the production CDNs: a full `hk`
-catalog and `en`/`kr` selections. SDK login is not implemented. See [region support and upgrade
-instructions](docs/REGIONS.md) before deploying paired services (API proxy 1.2.2).
+catalog and `en`/`kr` selections. SDK login is not implemented.
+
+The updater needs a Sirius API Proxy with the same region, platform, client and protocol version.
+For Global regions the proxy must serve schema-3 snapshots, which means that its `resource_snapshot`
+section is configured; with `regional_routes: true` it must also have routes for that region. See
+[region support and upgrade instructions](docs/REGIONS.md) before you deploy the two services.
 
 ## Quick start
 
@@ -120,23 +128,41 @@ or future game formats. Alpha and color tracks are exported separately, not comp
 
 ## Development and release
 
+The repository is a Cargo workspace: the root package is the program, and `crates/` holds its
+libraries. [Architecture](docs/ARCHITECTURE.md) describes the crates and which of them may use
+which.
+
 ```sh
 cargo fmt --all -- --check
-cargo check --locked --all-targets
-cargo clippy --locked --all-targets --all-features -- -D warnings
-cargo test --locked
-SIRIUS_TEST_FFMPEG=/path/to/ffmpeg cargo test --locked real_ffmpeg_decodes_short_final_adx_packet_without_losing_samples -- --ignored
-SIRIUS_CATALOG_SAMPLE=/path/to/catalog.bin cargo test --locked real_catalog_fixture -- --ignored
+cargo check --workspace --locked --all-targets
+cargo clippy --workspace --locked --all-targets -- -D warnings
+cargo test --workspace --locked
+python3 scripts/check-architecture.py
 ```
 
-Tests use synthetic fixtures; optional tests require local tools or a privately held catalog.
+`--all-features` also compiles the [FFmpeg library backend](docs/MEDIA_FFI.md) and needs its FFmpeg 7
+development libraries.
+
+Tests use synthetic fixtures and need no game service. Ignored tests need a local tool or a
+privately held sample; the environment variable for it is named beside the test. For example:
+
+```sh
+SIRIUS_TEST_FFMPEG=/path/to/ffmpeg cargo test --workspace --locked real_ffmpeg_decodes_short_final_adx_packet_without_losing_samples -- --ignored
+SIRIUS_CATALOG_SAMPLE=/path/to/catalog.bin cargo test --locked -p sirius-asset-client real_catalog_fixture -- --ignored
+```
+
 Exit code 0 means success, 1 means failure, and 130 means cancellation.
-See [deployment checks](docs/DEPLOYMENT_CHECKS.md), [architecture](docs/ARCHITECTURE.md)
-and [release preparation](docs/RELEASING.md). Repository visibility and workflow activation
-are separate operations from release preparation.
+Repository visibility and workflow activation are separate operations from release preparation.
 
-For optional HTTPS listening, see [listener TLS](docs/LISTENER_TLS.md).
+## Documentation
 
-Configure optional [access logs and trusted proxies](docs/ACCESS_LOG.md) at the service root.
-
-See [application logging](docs/APPLICATION_LOG.md) for process logs, separate from HTTP access logs.
+| Topic | Documents |
+| --- | --- |
+| Configuration | [Environment overrides](docs/CONFIG_OVERRIDES.md), [remote configuration](docs/REMOTE_CONFIG.md), [region support](docs/REGIONS.md) |
+| Download | [Request policy](docs/NETWORK.md), [catalog selection](docs/SELECTION.md) |
+| Export | [Formats and limits](docs/EXPORT.md), [options](docs/EXPORT_OPTIONS.md), [incremental export](docs/EXPORT_CACHE.md), [verification](docs/EXPORT_VERIFY.md), [encoding backends](docs/MEDIA_FFI.md) |
+| Publication | [Storage](docs/STORAGE.md), [stable readable layout](docs/STABLE_LAYOUT.md) |
+| Service | [Job service](docs/JOB_SERVICE.md), [update triggers](docs/UPDATE_TRIGGERS.md), [listener TLS](docs/LISTENER_TLS.md), [access logs and trusted proxies](docs/ACCESS_LOG.md) |
+| Operation | [Deployment checks](docs/DEPLOYMENT_CHECKS.md), [application logging](docs/APPLICATION_LOG.md) |
+| Project | [Architecture](docs/ARCHITECTURE.md), [release preparation](docs/RELEASING.md), [sources](docs/SOURCES.md) |
+| Relation to Haruki | [Configuration audit](docs/HARUKI_CONFIG_AUDIT.md), [backend audit](docs/BACKEND_RESTORATION_AUDIT.md), [1.2.0 restoration ledger](docs/RESTORATION_1_2.md) |

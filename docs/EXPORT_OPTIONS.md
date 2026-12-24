@@ -108,8 +108,8 @@ or truncated streams and stripped mip0 fail explicitly.
 Layers are decoded sequentially under CPU/image admission and cancellation controls. Native
 reader allocation limits and the aggregate resource output budget apply; hashes and parent
 object identity cover every image. A later layer/rendition failure prevents partial resource
-publication. Synthetic fixtures verify mip stride, orientation and alpha; real game-corpus
-acceptance remains a separate requirement.
+publication. Synthetic fixtures verify mip stride, orientation and alpha; they do not cover every
+texture format of the game.
 
 ## Unity media payloads
 
@@ -130,8 +130,7 @@ resource limits apply normally; failed extraction cannot publish a partial resou
 MovieTexture extraction is limited to pre-2019.3 layouts carrying `m_MovieData`; modern layouts
 without that payload fail explicitly. Synthetic tests verify serialized layouts and exact opaque
 payload bytes, dependency resolution, bounds and publication safety. They do not establish playable
-codec coverage for every Unity AudioClip/VideoClip format; final game-corpus acceptance remains
-required.
+codec coverage for every Unity AudioClip/VideoClip format.
 
 ## Image output
 
@@ -271,7 +270,7 @@ counts explain a successful subset without concealing omitted objects.
 - `full_export`: full catalog scope with all providers/classes and embedded audio enabled.
 - `complete`: all selected resources succeeded and at least one output was generated.
 
-These scope flags do not imply completion on their own. Production full acceptance
+These scope flags do not imply completion on their own. A proven full export
 requires `complete=true`, `full_catalog=true`, `full_export=true`, zero failures and
 independent retained-file verification. A subset may complete successfully while
 `full_export=false`; selecting classes absent from all inputs cannot report success.
@@ -340,7 +339,7 @@ Semantics:
   mismatch of deterministic input would recur. FFI conversions are not retried either; the
   original classified FFI errors as non-retryable, and Auto still falls back to CLI once.
 - `summary.json` records `media_retries`, the number of retries started. Retry log events carry
-  only attempt counts and the delay, never paths or FFmpeg stderr.
+  only the number of the retry, never paths or FFmpeg stderr.
 
 The policy is scheduling only: an accepted output passes the same verification regardless of how
 many attempts it took, so `media_retry` is not part of decoded-cache identity.
@@ -407,14 +406,13 @@ stage_limits:
   video_encode: 1
 ```
 
-Worker sizing (`cpu.auto_tune`), aggregate CPU admission (`cpu.limit_stages`), sampled
-throttling and stage sizing are independent switches. All configured worker/media/service
-and byte-budget gates still apply; automatic stage sizing does not increase
-`media_concurrency` or a service's shared media/CPU limits. Effective stage values are
-logged alongside the actual worker width. Scheduling configuration remains outside the
-content-cache identity, so changing it alone does not invalidate verified export results.
-This policy intentionally does not import corpus-specific Sekai performance ratios;
-Sirius production throughput still requires measurement on the final candidate.
+Worker sizing (`cpu.auto_tune`), aggregate CPU admission (`cpu.limit_stages`), sampled throttling
+and stage sizing are independent switches. All configured worker/media/service and byte-budget gates
+still apply; automatic stage sizing does not increase `media_concurrency` or a service's shared
+media/CPU limits. Scheduling configuration remains outside the content-cache identity, so changing
+it alone does not invalidate verified export results. This policy intentionally does not import
+corpus-specific Sekai performance ratios. Measure the throughput with your own profile and host
+before you change widths.
 
 ## Raw Unity bundles
 

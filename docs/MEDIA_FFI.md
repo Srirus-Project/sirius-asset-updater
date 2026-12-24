@@ -1,6 +1,6 @@
 # FFmpeg encoding backends
 
-The optional `media-ffi` Cargo feature currently compiles a real codec bridge adapted from
+The optional `media-ffi` Cargo feature compiles a codec bridge adapted from
 Haruki-Sekai-Asset-Updater commit `3d33ed037f0ef5009e361e0535b3b19f8c239947`, under its retained MIT
 notice. No Sekai account, encryption, model or chart logic is included. The bridge is the `ffi`
 module of `crates/media`, the only crate that depends on rsmpeg.
@@ -20,9 +20,9 @@ Backend policy and the linked library version/build digest participate in decode
 ## Build and verified behavior
 
 Use FFmpeg 7.x development libraries (avformat/avcodec major 61, avutil major 59), Clang and
-pkg-config. rsmpeg 0.18.0 is built without its default FFmpeg 8 feature, with ffmpeg7_1 and
+pkg-config. rsmpeg is built without its default FFmpeg 8 feature, with ffmpeg7_1 and
 link_system_ffmpeg instead. Startup of each bridge conversion checks runtime library majors.
-The dependency's package version suffix mentions FFmpeg 8; the selected feature and linked
+The version suffix of the rsmpeg package can mention FFmpeg 8; the selected feature and linked
 libraries determine this build's ABI. Default builds do not link FFmpeg libraries.
 
 On macOS with a separately installed FFmpeg 7:
@@ -33,26 +33,25 @@ PKG_CONFIG_PATH=/opt/homebrew/opt/ffmpeg@7/lib/pkgconfig cargo clippy --workspac
 PKG_CONFIG_PATH=/opt/homebrew/opt/ffmpeg@7/lib/pkgconfig SIRIUS_TEST_FFMPEG=/opt/homebrew/bin/ffmpeg cargo test --workspace --locked --features sirius-asset-updater/media-ffi ffi_audio_preserves_pcm_and_native_mp3_shapes -- --ignored
 ```
 
-CI adds a separate Debian trixie job with FFmpeg 7 development libraries; the default job checks
-the feature-disabled build. This workflow has not yet been run remotely for the release candidate.
-Tests exercise allocation/ownership wrappers, memory IO, rejected malformed input, WAV-to-FLAC
-and WAV-to-MP3. Independent CLI decoding verifies exact FLAC PCM for nine sample rates and mono/
-stereo, and MP3 output duration within codec frame padding for the same combinations. MP3 rejects
-unsupported rates and channel counts, rather than silently resampling/downmixing. File and memory
-input entry points share the transcode loop. The bridge's custom AVIO owns and explicitly frees
-the current buffer, including a buffer replaced by libavformat.
+CI runs the bridge in a job of its own ("FFmpeg 7 codec bridge", Debian trixie with FFmpeg 7
+development libraries): Clippy and all tests with the feature, then the ignored tests that need the
+FFmpeg executable. The other jobs check the build without the feature. Tests exercise
+allocation/ownership wrappers, memory IO, rejected malformed input, WAV-to-FLAC and WAV-to-MP3.
+Independent CLI decoding verifies exact FLAC PCM for nine sample rates and mono/ stereo, and MP3
+output duration within codec frame padding for the same combinations. MP3 rejects unsupported rates
+and channel counts, rather than silently resampling/downmixing. File and memory input entry points
+share the transcode loop. The bridge's custom AVIO owns and explicitly frees the current buffer,
+including a buffer replaced by libavformat.
 
-## Required integration before release
+## Where it is available
 
-- Preserve and accept real Sirius stream-copy MKV, M2V/IVF timing and separate alpha alongside
-  H.264/AAC output. Synthetic bridge and actual export/service tests are necessary but insufficient.
-- Audit library licensing/runtime dependencies for all release targets and test enabled/disabled
-  packages. Default archives still use CLI without dynamically linked FFmpeg libraries.
-- Complete real Sirius fixture comparisons and the full yhm01 service acceptance.
+Release archives and the container image are built without this feature and use the CLI backend.
+They link no FFmpeg libraries and need the separately installed FFmpeg executable; so does a build
+with the feature.
 
-This feature does not remove the separately installed FFmpeg executable requirement and does not
-change existing release archives or deployment defaults. Do not enable it in production merely
-because the bridge's unit tests pass.
+The tests use synthetic media. Before you enable the feature in production, compare an export of your
+own resources with one of the CLI backend, including videos with an alpha track. Check the licenses and
+the runtime dependencies of the FFmpeg libraries you link.
 
 ## Controlled calls and local IO
 
@@ -99,5 +98,4 @@ with the same environment/feature flags as the audio integration test. CI runs b
 This found and fixed a real tail-frame loss: FFmpeg 7 libx264 can leave packet duration zero
 although frame duration is set. MP4 then ends at the last PTS and its edit list hides the final
 frame. Video packets with unspecified duration now receive one encoder-timebase tick before
-muxer timebase rescaling. Real Sirius/alpha fixtures and production verification remain separate acceptance gates;
-synthetic success does not complete them.
+muxer timebase rescaling.

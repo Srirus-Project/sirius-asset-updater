@@ -101,7 +101,7 @@ number of selected resources. For example, 16 available CPUs with the settings a
 produce 11 workers. Ratios must be finite, greater than zero and at most one, even when
 automatic sizing is disabled. CPU discovery uses Rust's `available_parallelism`, falling
 back to one if unavailable; discovery is performed once per export, not continuously.
-The effective worker count is logged when the resource pool starts.
+The application log has an event when the resource pool starts, without the worker count.
 
 This restores the original generic post-process sizing policy. Configured concurrency
 is a floor before caps, so a reservation is not a hard CPU-use limit. FFmpeg and native
@@ -166,10 +166,10 @@ rejects enabled throttling at configuration validation; default-disabled operati
 This is approximate feedback on admission, with possible short bursts. It does not preempt an
 already-running native decoder, change codec thread counts, or enforce a strict CPU percentage.
 Keep OS process-tree quotas for hard isolation. CPU configuration affects scheduling only, not
-export identities or cache keys. Production Linux load-response and final corpus acceptance are
-required before treating a tuning value as measured for Sirius.
+export identities or cache keys. Measure a tuning value on the host that runs the exports; the
+defaults are not derived from a benchmark of Sirius resources.
 
-### Linux CPU feedback acceptance test
+### Linux CPU feedback test
 
 An opt-in test uses a bounded child process with two busy threads to check the actual
 `/proc` sampler and admission policy, including deadline, cancellation and recovery:

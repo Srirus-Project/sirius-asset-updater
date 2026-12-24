@@ -69,12 +69,11 @@ handler future records `outcome: cancelled` and a null status. This does not mea
 streamed-body completion or client disconnects after headers. Rejected TLS handshakes
 never become HTTP requests and therefore have no access record.
 
-Forwarding affects the logged client IP and the `ClientIp` request extension only; it
-does not bypass authentication or change account/region selection. Without trusted CIDRs,
-only the socket peer is used. When that peer is trusted, the configured header is parsed
-as a comma-separated IP chain and walked from right to left across trusted hops. The
-first untrusted address is the client; values farther left are ignored. If every hop is
-trusted, the leftmost address is used. IPv4-mapped IPv6 peers are normalized to IPv4.
+Forwarding affects only the client IP of a record; it does not bypass authentication or change
+account/region selection. Without trusted CIDRs, only the socket peer is used. When that peer is
+trusted, the configured header is parsed as a comma-separated IP chain and walked from right to left
+across trusted hops. The first untrusted address is the client; values farther left are ignored. If
+every hop is trusted, the leftmost address is used. IPv4-mapped IPv6 peers are normalized to IPv4.
 
 At most 128 trusted CIDRs, one header value, 4 KiB and 32 addresses are accepted. Multiple
 header values, malformed addresses, `unknown`, empty elements, address/port pairs or an
@@ -83,11 +82,10 @@ never trusts forwarding. RFC Forwarded syntax is not parsed. A custom header mus
 the same IP-list syntax; authorization, proxy-authorization, cookie and host cannot be
 configured as address headers.
 
-Writes use a bounded background queue. A full queue drops records to avoid blocking
-request handling; `queue_dropped_records` in subsequent records exposes the cumulative
-queue drop count, also available through `AccessLog::dropped_records()`. The worker guard
-flushes queued records on normal shutdown. These are best-effort operational logs, not
-a durable audit ledger: abrupt termination or storage failure can lose records.
+Writes use a bounded background queue. A full queue drops records to avoid blocking request
+handling; `queue_dropped_records` in subsequent records exposes the cumulative queue drop count. The
+service flushes queued records on normal shutdown. These are best-effort operational logs, not a
+durable audit ledger: abrupt termination or storage failure can lose records.
 
 This restores access logging, templates and trusted-hop handling. Application log
 level/format/file configuration is documented separately in

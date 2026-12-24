@@ -94,5 +94,3 @@ The capacity bound covers committed managed entries. Atomic replacement can temp
 one additional entry's staging space; exports, download caches, lock files, unknown paths,
 and filesystem directory overhead are separate. Reserve disk headroom accordingly. An IO
 failure while pruning/copying fails the resource/job rather than pretending limits were met.
-The yhm01 full and incremental production acceptance gates remain separate from
-the local HTTP service/restart and synthetic audio tests.
