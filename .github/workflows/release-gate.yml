@@ -1,0 +1,43 @@
+name: Release gate
+
+# Runs before anything is published. The calling job has to grant the permissions of the job below.
+on:
+  workflow_call:
+    inputs:
+      wait-for-ci:
+        description: Wait until CI OK has passed on this commit
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Gate
+    runs-on: ubuntu-latest
+    # The wait below plus some time for the other steps.
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      checks: read
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check tag version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: grep -Fx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+
+      # Also in a rehearsal, so that a missing section is noticed before the tag exists.
+      - name: Check release notes
+        run: python3 scripts/release-notes.py
+
+      - name: Wait for CI OK
+        if: inputs.wait-for-ci
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/wait-for-check.py ci.yml "CI OK" --timeout 1800
