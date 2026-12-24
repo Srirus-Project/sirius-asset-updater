@@ -1,13 +1,11 @@
 //! JSON bodies and the status of each refusal.
-use crate::{
-    jobs::{Job, JobError},
-    service::engine::Refusal,
-};
+use crate::service::engine::Refusal;
 use axum::{
     http::{header, StatusCode},
     response::{IntoResponse, Response},
 };
 use serde::Serialize;
+use sirius_asset_jobs::{Job, JobError};
 use std::collections::BTreeMap;
 
 pub(super) fn json(status: StatusCode, value: &impl Serialize) -> Response {

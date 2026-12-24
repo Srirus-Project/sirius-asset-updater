@@ -1,9 +1,8 @@
 //! The document of the `publish` and `plan-storage` commands.
 use crate::region::Region;
 use serde::Deserialize;
+use sirius_asset_storage::Config;
 use std::path::PathBuf;
-
-pub use sirius_asset_storage::Config;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

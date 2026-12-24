@@ -1,11 +1,8 @@
 //! Named pipelines a client may start: which documents they use and for which region.
 use super::documents;
-use crate::{
-    jobs::{Operation, Request},
-    region::Region,
-    Error,
-};
+use crate::{region::Region, Error};
 use serde::Deserialize;
+use sirius_asset_jobs::{Operation, Request};
 use std::{collections::BTreeMap, path::PathBuf};
 
 #[derive(Clone, Deserialize)]

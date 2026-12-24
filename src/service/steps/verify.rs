@@ -1,8 +1,9 @@
 //! Offline verification of the job's input and of the export made from it.
 use super::Run;
-use crate::{jobs::Progress, Error};
+use crate::Error;
 use sirius_asset_catalog::verify::{verify, Verification};
 use sirius_asset_core::cancel::cancelled;
+use sirius_asset_jobs::Progress;
 use sirius_asset_journal::verify::{verify_with_progress, Report, VerificationProgress};
 use std::{path::Path, time::Duration};
 use tokio::sync::watch;

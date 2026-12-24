@@ -2,14 +2,11 @@
 mod object;
 
 use crate::{
-    export::{
-        err,
-        unity::{dependency_files, merge_playable, Bundle, Object, PlayableObject},
-        ExportConfig,
-    },
+    export::{err, ExportConfig},
     Error,
 };
 use sirius_asset_journal::report::ResourceReport;
+use sirius_asset_unity::{dependency_files, merge_playable, Bundle, Object, PlayableObject};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,

@@ -1,7 +1,8 @@
 //! Publishes a verified export to every configured provider.
 use super::Run;
-use crate::{jobs::Progress, Error};
+use crate::Error;
 use sirius_asset_catalog::verify::Verification;
+use sirius_asset_jobs::Progress;
 use sirius_asset_storage::{Config, Publication, PublishRuntime, ReleaseInfo, UploadProgress};
 use std::{path::Path, time::Duration};
 use tokio::sync::watch;

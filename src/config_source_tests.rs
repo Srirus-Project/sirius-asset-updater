@@ -1,4 +1,5 @@
 use super::*;
+use sirius_asset_client as client;
 use sirius_asset_testkit::{
     env::Variable,
     http::{Response, Server},
@@ -64,10 +65,10 @@ async fn fs_source_loads_download_config_and_applies_overrides_after_fetch() {
     std::fs::create_dir_all(root.path().join("jp")).unwrap();
     std::fs::write(root.path().join("jp/sirius.yaml"), EXAMPLE).unwrap();
     let base = fs_vars(root.path(), "jp/sirius.yaml");
-    let plain: crate::Config = load_with(&base).await.unwrap();
-    let expected: crate::Config = yaml_serde::from_str(EXAMPLE).unwrap();
+    let plain: client::Config = load_with(&base).await.unwrap();
+    let expected: client::Config = yaml_serde::from_str(EXAMPLE).unwrap();
     assert_eq!(plain.output, expected.output);
-    let overridden: crate::Config = load_with(&with(
+    let overridden: client::Config = load_with(&with(
         base.clone(),
         &[("SIRIUS_ASSET__OUTPUT", "/srv/overridden-output")],
     ))
@@ -79,7 +80,7 @@ async fn fs_source_loads_download_config_and_applies_overrides_after_fetch() {
     );
     // Overrides are still typed: an unknown path fails after a successful fetch.
     assert!(matches!(
-        load_with::<crate::Config>(&with(base, &[("SIRIUS_ASSET__NOT_A_FIELD", "1")])).await,
+        load_with::<client::Config>(&with(base, &[("SIRIUS_ASSET__NOT_A_FIELD", "1")])).await,
         Err(Error::Config)
     ));
 }
@@ -91,7 +92,7 @@ async fn s3_source_signs_with_referenced_credentials_and_reads_snapshot() {
     let text = read_with(&server.vars).await.unwrap();
     assert_eq!(text, EXAMPLE);
     assert_eq!(server.server.rejected(), 0);
-    let config: crate::Config = load_with(&with(
+    let config: client::Config = load_with(&with(
         server.vars.clone(),
         &[("SIRIUS_ASSET__OUTPUT", "/srv/s3-output")],
     ))

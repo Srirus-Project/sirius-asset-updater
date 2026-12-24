@@ -1,7 +1,6 @@
 //! One handler per route: request in, engine call, response out.
 use super::response::{changed, error, failure, json, refused};
 use crate::{
-    jobs::{JobError, Operation, Request},
     region::Region,
     service::{
         dry_run::Unplanned,
@@ -14,6 +13,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde::Deserialize;
+use sirius_asset_jobs::{JobError, Operation, Request};
 
 /// HTTP submission body. `dry_run` is transport-only and never reaches the persisted [`Request`].
 #[derive(Deserialize)]

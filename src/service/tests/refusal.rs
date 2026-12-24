@@ -1,6 +1,6 @@
 //! Which reason a client gets when several speak against its request.
 use super::*;
-use crate::jobs::Status;
+use sirius_asset_jobs::Status;
 
 const UNKNOWN_PROFILE: &str =
     r#"{"region":"jp","profile":"absent","operation":"update","dry_run":true}"#;

@@ -87,7 +87,7 @@ async fn raw_bundles_publish_verified_source_bytes_alone_or_with_decoded_images(
             .unwrap();
         assert_eq!(verified.full_export, !only);
         let storage_root = root.path().join("published");
-        let storage: crate::storage::Config = yaml_serde::from_str(&format!(
+        let storage: sirius_asset_storage::Config = yaml_serde::from_str(&format!(
             "providers:\n  - name: local\n    backend:\n      type: local\n      directory: '{}'\n",
             storage_root.display()
         ))

@@ -1,16 +1,7 @@
 //! Documents that belong to several layers at once.
-use crate::{export, jobs, region, service, storage, Config};
+use crate::{export, region, service, storage};
 use sirius_asset_catalog::CdnAuthorization;
-
-#[test]
-fn legacy_tw_job_requests_are_read_as_hk_and_never_emitted() {
-    let request: jobs::Request =
-        sonic_rs::from_str(r#"{"region":"tw","profile":"p","operation":"update"}"#).unwrap();
-    assert_eq!(request.region, region::Region::Hk);
-    let json = sonic_rs::to_string(&request).unwrap();
-    assert!(json.contains(r#""region":"hk""#), "{json}");
-    assert!(!json.contains(r#""tw""#), "{json}");
-}
+use sirius_asset_client::Config;
 
 /// Every shipped example document decodes with its own type (unknown fields rejected) and,
 /// where validation needs no files or secrets, passes it. The client crate checks the Global examples.
@@ -29,7 +20,7 @@ fn shipped_root_examples_parse_and_validate() {
         yaml_serde::from_str(include_str!("../../export-config.example.yaml")).unwrap();
     export.validate().unwrap();
 
-    let storage: storage::Config =
+    let storage: sirius_asset_storage::Config =
         yaml_serde::from_str(include_str!("../../storage-config.example.yaml")).unwrap();
     storage.validate().unwrap();
 

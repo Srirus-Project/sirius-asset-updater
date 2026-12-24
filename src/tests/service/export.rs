@@ -19,10 +19,8 @@ async fn ffi_job_service_exports_and_reuses_content_cache_after_restart() {
 }
 
 async fn check_job_service_media_backend(ffi: bool) {
-    use crate::{
-        jobs::{Job, Status},
-        service::{Profile, Service, ServiceConfig},
-    };
+    use crate::service::{Profile, Service, ServiceConfig};
+    use sirius_asset_jobs::{Job, Status};
     use sonic_rs::JsonValueTrait;
     let directory = tempfile::tempdir().unwrap();
     let publication = publication::complete(
@@ -221,10 +219,8 @@ async fn check_job_service_media_backend(ffi: bool) {
 #[cfg(unix)]
 #[tokio::test]
 async fn job_publishes_partially_only_when_the_stable_layout_allows_it() {
-    use crate::{
-        jobs::{Job, Status},
-        service::{Profile, Service, ServiceConfig},
-    };
+    use crate::service::{Profile, Service, ServiceConfig};
+    use sirius_asset_jobs::{Job, Status};
     use sonic_rs::JsonValueTrait;
     let directory = tempfile::tempdir().unwrap();
     let publication = publication::complete(

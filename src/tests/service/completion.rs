@@ -6,10 +6,8 @@ use std::time::Duration;
 
 #[tokio::test]
 async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
-    use crate::{
-        jobs::{Completion, Job},
-        service::{completion, Service, ServiceConfig},
-    };
+    use crate::service::{completion, Service, ServiceConfig};
+    use sirius_asset_jobs::{Completion, Job};
     use std::sync::{
         atomic::{AtomicUsize, Ordering},
         Arc,
@@ -195,7 +193,7 @@ async fn completion_delivery_restarts_retries_and_does_not_repeat_pipeline() {
     )
     .await;
     let before: Job = sonic_rs::from_slice(&prior).unwrap();
-    assert_eq!(before.status, crate::jobs::Status::Completed);
+    assert_eq!(before.status, sirius_asset_jobs::Status::Completed);
     stop.send(true).unwrap();
     worker.await.unwrap().unwrap();
     drop(service);

@@ -1,5 +1,5 @@
 use super::{load, Config};
-use crate::{jobs::Completion, region::Region};
+use crate::region::Region;
 use axum::{
     body::Body,
     http::{Response, StatusCode},
@@ -8,6 +8,7 @@ use axum::{
 };
 use chrono::Utc;
 use sha2::{Digest, Sha256};
+use sirius_asset_jobs::Completion;
 use std::{
     sync::{
         atomic::{AtomicUsize, Ordering},

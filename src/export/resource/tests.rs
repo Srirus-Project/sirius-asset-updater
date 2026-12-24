@@ -1,8 +1,5 @@
 //! Cases that cover more than one resource kind.
-use crate::export::{
-    image::{encode, Picture, RowOrder},
-    tests::{config, real_ffmpeg},
-};
+use crate::export::tests::{config, real_ffmpeg};
 use sha2::{Digest, Sha256};
 use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::provider::Provider;
@@ -13,6 +10,7 @@ use sirius_asset_testkit::{
     acb::{bank, synthetic_acb},
     unity::synthetic_empty_texture,
 };
+use sirius_asset_unity::image::{encode, Picture, RowOrder};
 use std::fs;
 
 #[test]

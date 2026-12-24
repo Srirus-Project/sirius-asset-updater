@@ -1,6 +1,6 @@
 //! Cancellation, shutdown, deadlines and restart of running jobs.
 use super::*;
-use crate::jobs::Status;
+use sirius_asset_jobs::Status;
 
 #[tokio::test]
 async fn running_cancel_releases_region_after_exit_and_shutdown_preserves_queue_for_restart() {

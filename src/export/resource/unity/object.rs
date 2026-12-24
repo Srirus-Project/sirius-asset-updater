@@ -1,19 +1,16 @@
 //! One Unity object: read policy, permits, output files and records.
 use super::Shared;
 use crate::{
-    export::{
-        err,
-        unity::{
-            decode_object, decode_texture, inline_acbs, join_chunks, playable_container,
-            read_media, read_texture_array, split_chunks, Object, Texture,
-        },
-        ExportConfig,
-    },
+    export::{err, ExportConfig},
     Error,
 };
 use sirius_asset_admission::stages::Stage;
 use sirius_asset_journal::options::read_kinds::{class_id, Kind};
 use sirius_asset_journal::report::ResourceReport;
+use sirius_asset_unity::{
+    decode_object, decode_texture, inline_acbs, join_chunks, playable_container, read_media,
+    read_texture_array, split_chunks, Object, Texture,
+};
 use std::{fs, path::Path};
 
 impl ExportConfig {

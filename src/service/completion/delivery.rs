@@ -1,12 +1,9 @@
 //! One receiver: its identity, its HTTP client and the acknowledgement it must answer with.
 use super::Config;
-use crate::{
-    jobs::{Completion, CompletionTarget},
-    region::Region,
-    Error,
-};
+use crate::{region::Region, Error};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use sirius_asset_jobs::{Completion, CompletionTarget};
 use std::time::Duration;
 
 pub(in crate::service) struct Target {

@@ -2,7 +2,6 @@
 pub mod access_log;
 pub mod config_source;
 pub mod export;
-pub mod jobs;
 pub mod server;
 pub mod service;
 pub mod storage;
@@ -12,7 +11,6 @@ mod tests;
 
 use sirius_asset_core::identity::AppIdentity;
 
-pub use sirius_asset_client::{CatalogClient, Config};
 pub use sirius_asset_core::{region, Error};
 
 /// Only this package knows the name and version of the program; it hands them to the download client.

@@ -2979,7 +2979,6 @@ dependencies = [
  "sirius-asset-unity",
  "sonic-rs",
  "tempfile",
- "thiserror",
  "tokio",
  "tower",
  "tracing",

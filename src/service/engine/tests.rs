@@ -1,10 +1,7 @@
 //! The engine without a transport: what callers may rely on whatever they put in front of it.
 use super::*;
-use crate::{
-    jobs::{Operation, Status},
-    region::Region,
-    service::Profile,
-};
+use crate::{region::Region, service::Profile};
+use sirius_asset_jobs::{Operation, Status};
 use std::{collections::BTreeMap, path::Path};
 
 /// Two profiles that only verify, over an input that does not exist.

@@ -1,8 +1,9 @@
 //! The state directory on disk. Ledgers of published versions stay readable in both directions, and clients
 //! get the same records from the HTTP API.
-use crate::{ExportOutcome, JobError, JobStore, Limits, Operation, Status};
+use crate::{ExportOutcome, JobError, JobStore, Limits, Operation, Request, Status};
 use chrono::{SecondsFormat, Utc};
 use serde::{de::DeserializeOwned, Serialize};
+use sirius_asset_core::region::Region;
 use std::{
     fs::{self, File},
     path::Path,
@@ -137,6 +138,17 @@ fn unknown_fields_are_dropped_except_in_requests() {
 }
 
 /// Each change makes a record that the service cannot have written, which refuses the whole ledger.
+/// Clients of older versions name Hong Kong `tw`.
+#[test]
+fn legacy_tw_job_requests_are_read_as_hk_and_never_emitted() {
+    let request: Request =
+        sonic_rs::from_str(r#"{"region":"tw","profile":"p","operation":"update"}"#).unwrap();
+    assert_eq!(request.region, Region::Hk);
+    let json = sonic_rs::to_string(&request).unwrap();
+    assert!(json.contains(r#""region":"hk""#), "{json}");
+    assert!(!json.contains(r#""tw""#), "{json}");
+}
+
 fn refused(changes: &[(&str, &str)]) {
     for (from, to) in changes {
         let result = reopened(&edited(from, to));

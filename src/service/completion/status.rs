@@ -1,7 +1,8 @@
 //! What the service tells about undelivered completions, without endpoints or tokens.
 use super::worker::{DeliveryState, Notifier};
-use crate::{jobs::JobStore, region::Region};
+use crate::region::Region;
 use serde::Serialize;
+use sirius_asset_jobs::JobStore;
 
 #[derive(Serialize)]
 pub(in crate::service) struct Report<'a> {

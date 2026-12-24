@@ -2,13 +2,11 @@
 mod cache;
 mod config;
 mod engines;
-mod image;
 mod recorder;
 mod resource;
 mod run;
 #[cfg(test)]
 pub(crate) mod tests;
-mod unity;
 mod worker;
 
 use crate::Error;

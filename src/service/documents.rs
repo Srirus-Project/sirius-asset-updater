@@ -1,13 +1,14 @@
 //! The documents a profile names, with the rules a profile adds to them. Nothing is kept: every
 //! use reads the file and its environment overrides again.
 use super::profiles::Profile;
-use crate::{export::ExportConfig, storage, Error};
+use crate::{export::ExportConfig, Error};
+use sirius_asset_client as client;
 use sirius_asset_config::Document;
 use std::path::Path;
 
 /// The document must belong to the profile's region. Logging is configured by the service only.
-pub(super) fn download(profile: &Profile, path: &Path) -> Result<crate::Config, Error> {
-    let config: crate::Config = sirius_asset_config::load(path, Document::Download)?;
+pub(super) fn download(profile: &Profile, path: &Path) -> Result<client::Config, Error> {
+    let config: client::Config = sirius_asset_config::load(path, Document::Download)?;
     if config.region != profile.region || config.logging.is_some() {
         return Err(Error::Config);
     }
@@ -21,6 +22,6 @@ pub(super) fn export(profile: &Profile, path: &Path) -> Result<ExportConfig, Err
     }
     Ok(config)
 }
-pub(super) fn storage(path: &Path) -> Result<storage::Config, Error> {
+pub(super) fn storage(path: &Path) -> Result<sirius_asset_storage::Config, Error> {
     sirius_asset_config::load(path, Document::Storage)
 }

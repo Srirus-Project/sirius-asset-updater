@@ -8,10 +8,8 @@ use super::{
     profiles,
     state::State,
 };
-use crate::{
-    jobs::{Job, JobError, JobStore, Limits, Request},
-    Error,
-};
+use crate::Error;
+use sirius_asset_jobs::{Job, JobError, JobStore, Limits, Request};
 use std::{sync::Arc, time::Duration};
 use tokio::sync::watch;
 

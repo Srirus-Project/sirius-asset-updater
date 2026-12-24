@@ -7,10 +7,8 @@ use std::{collections::BTreeMap, time::Duration};
 
 #[tokio::test]
 async fn job_service_auth_queue_and_real_offline_verification() {
-    use crate::{
-        jobs::{Job, Status},
-        service::{Profile, Service, ServiceConfig},
-    };
+    use crate::service::{Profile, Service, ServiceConfig};
+    use sirius_asset_jobs::{Job, Status};
     use sonic_rs::{JsonContainerTrait, JsonValueTrait};
     let directory = tempfile::tempdir().unwrap();
     let publication = publication::catalog_only(&directory.path().join("input"), &catalog());

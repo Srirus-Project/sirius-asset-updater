@@ -1,9 +1,9 @@
 //! Delivery loops, one per receiver, so that a failing receiver cannot delay another.
 use super::delivery::Target;
-use crate::jobs::{CompletionTarget, JobStore};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use sirius_asset_core::cancel::cancelled;
+use sirius_asset_jobs::{CompletionTarget, JobStore};
 use std::time::{Duration, Instant};
 use tokio::sync::{watch, Mutex, Notify};
 

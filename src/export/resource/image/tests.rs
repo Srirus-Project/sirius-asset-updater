@@ -1,13 +1,11 @@
 use super::*;
-use crate::export::{
-    image::RowOrder,
-    tests::{config, real_ffmpeg},
-};
+use crate::export::tests::{config, real_ffmpeg};
 use sha2::{Digest, Sha256};
 use sirius_asset_catalog::AssetReceipt;
 use sirius_asset_core::provider::Provider;
 use sirius_asset_journal::options::read_kinds::Kind;
 use sirius_asset_testkit::unity::{synthetic_texture, synthetic_texture_array};
+use sirius_asset_unity::image::RowOrder;
 use std::io::Cursor;
 
 #[test]

@@ -1,9 +1,7 @@
 //! What a running job writes to the ledger about itself.
-use crate::{
-    jobs::{JobStore, Progress},
-    Error,
-};
+use crate::Error;
 use sirius_asset_core::log;
+use sirius_asset_jobs::{JobStore, Progress};
 use tokio::sync::Mutex;
 
 pub(super) struct Reporter<'a> {

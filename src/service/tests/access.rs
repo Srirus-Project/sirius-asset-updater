@@ -1,6 +1,6 @@
 //! Who may call the HTTP surface, and which changes it refuses.
 use super::*;
-use crate::jobs::Status;
+use sirius_asset_jobs::Status;
 
 #[tokio::test]
 async fn user_agent_filter_requires_bearer_and_never_mutates_jobs_on_rejection() {

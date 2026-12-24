@@ -8,16 +8,13 @@ mod open_order;
 mod refusal;
 
 use super::{Profile, Service, ServiceConfig};
-use crate::{
-    jobs::{Job, Operation, Request},
-    region::Region,
-    Error,
-};
+use crate::{region::Region, Error};
 use axum::{
     http::{header, StatusCode},
     routing::get,
     Router,
 };
+use sirius_asset_jobs::{Job, Operation, Request};
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},

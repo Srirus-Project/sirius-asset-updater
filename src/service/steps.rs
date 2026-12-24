@@ -11,10 +11,8 @@ use super::{
     progress::Reporter,
     state::State,
 };
-use crate::{
-    jobs::{ExportOutcome, Job, Operation, Outcome, Progress},
-    Error,
-};
+use crate::Error;
+use sirius_asset_jobs::{ExportOutcome, Job, Operation, Outcome, Progress};
 use std::path::{Path, PathBuf};
 use tokio::sync::watch;
 
@@ -107,7 +105,7 @@ impl Run<'_> {
         // failed resource fails the job.
         let max_failed = storage
             .as_ref()
-            .map_or(0, crate::storage::Config::max_failed_resources);
+            .map_or(0, sirius_asset_storage::Config::max_failed_resources);
         let output = self.root.join("exports");
         let summary = self.export(config, input, &output, max_failed).await?;
         // Export must describe the catalog already verified by this job.

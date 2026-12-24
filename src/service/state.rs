@@ -1,6 +1,6 @@
 //! What the parts of a running engine share. Callers of the engine never see it.
 use super::{completion::Notifier, config::EngineConfig, gates::Gates};
-use crate::jobs::JobStore;
+use sirius_asset_jobs::JobStore;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tokio::sync::{watch, Mutex, Notify};
 

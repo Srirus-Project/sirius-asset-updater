@@ -1,13 +1,10 @@
 //! Image renditions of one decoded picture.
 use crate::{
-    export::{
-        err,
-        image::{encode, Picture},
-        ExportConfig,
-    },
+    export::{err, ExportConfig},
     Error,
 };
 use sirius_asset_journal::report::ResourceReport;
+use sirius_asset_unity::image::{encode, Picture};
 use std::{fs, path::Path};
 
 impl ExportConfig {
