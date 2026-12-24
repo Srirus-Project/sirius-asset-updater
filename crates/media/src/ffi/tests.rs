@@ -3,6 +3,7 @@ mod audio;
 mod control;
 mod frame_types;
 mod input;
+mod quality;
 mod video;
 
 use super::*;
@@ -57,7 +58,7 @@ fn m2v_to_mp4(input: &Path, output: &Path, frame_rate: AVRational) -> Result<(),
             input,
             Some("mpegvideo"),
             output,
-            OutputCodec::H264,
+            OutputCodec::H264 { crf: 18 },
             Some(frame_rate),
         )
     }

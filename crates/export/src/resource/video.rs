@@ -12,12 +12,11 @@ impl Exporter {
         root: &Path,
         report: &mut ResourceReport,
     ) -> Result<(), Failure> {
-        use sirius_asset_journal::options::VideoExport;
-        if matches!(self.config.video, VideoExport::Mp4 | VideoExport::MkvAndMp4) {
-            let mp4 = self.media().encode_mp4(movie, expected_frames)?;
+        if let Some(crf) = self.config.video.mp4_crf() {
+            let mp4 = self.media().encode_mp4(movie, crf, expected_frames)?;
             self.record(root, &mp4, "usm_mp4", report)?;
         }
-        if matches!(self.config.video, VideoExport::Mkv | VideoExport::MkvAndMp4) {
+        if self.config.video.has_mkv() {
             self.record(root, movie, "usm_mkv", report)?;
         } else {
             fs::remove_file(movie).map_err(err)?;

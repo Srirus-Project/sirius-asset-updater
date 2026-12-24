@@ -27,9 +27,13 @@ use self::movie::transcode_video_file_to_mp4;
 use self::runtime::ensure_ffmpeg_loaded;
 use self::single::transcode_file_to_file;
 
-pub(crate) fn convert_video_to_mp4(input_file: &Path, mp4_file: &Path) -> Result<(), MediaError> {
+pub(crate) fn convert_video_to_mp4(
+    input_file: &Path,
+    crf: u8,
+    mp4_file: &Path,
+) -> Result<(), MediaError> {
     ensure_ffmpeg_loaded()?;
-    unsafe { transcode_video_file_to_mp4(input_file, mp4_file) }
+    unsafe { transcode_video_file_to_mp4(input_file, crf, mp4_file) }
 }
 
 pub(crate) fn convert_wav_to_mp3(wav_file: &Path, mp3_file: &Path) -> Result<(), MediaError> {

@@ -33,7 +33,7 @@ fn local_input_cannot_open_playlist_network_urls() {
     let result = controlled(
         std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
         std::time::Instant::now() + std::time::Duration::from_secs(2),
-        || convert_video_to_mp4(&input, &dir.path().join("out.mp4")),
+        || convert_video_to_mp4(&input, 18, &dir.path().join("out.mp4")),
     );
     assert!(result.is_err());
     assert_eq!(

@@ -123,7 +123,7 @@ fn ffmpeg_attempts_take_media_before_cpu_and_hold_nothing_between_attempts() {
     for (encoding, stage) in [
         (Encoding::Flac, "audio"),
         (Encoding::Mp3, "audio"),
-        (Encoding::Mp4, "video"),
+        (Encoding::Mp4 { crf: 18 }, "video"),
     ] {
         for strategy in [Strategy::Cli, Strategy::Auto] {
             std::fs::remove_file(&output).unwrap();
@@ -223,7 +223,7 @@ fn check_encoding_deadline(strategy: Strategy) {
     let result = std::thread::scope(|scope| {
         let encoding = scope.spawn(|| {
             cfg.media().encode(
-                Encoding::Mp4,
+                Encoding::Mp4 { crf: 18 },
                 &output,
                 &output,
                 &[output.clone().into_os_string()],

@@ -128,13 +128,13 @@ fn auto_video_timing_fallback_cleans_partial_output_and_matches_cli() {
         cfg.strategy = Strategy::Ffi;
         assert!(cfg
             .media()
-            .encode(Encoding::Mp4, &source, &output, &args(&output))
+            .encode(Encoding::Mp4 { crf: 18 }, &source, &output, &args(&output))
             .is_err());
         assert!(!output.exists(), "failed FFI must remove partial output");
         assert_eq!(cfg.counters.fallbacks.load(Ordering::Relaxed), 0);
         cfg.strategy = Strategy::Auto;
         cfg.media()
-            .encode(Encoding::Mp4, &source, &output, &args(&output))
+            .encode(Encoding::Mp4 { crf: 18 }, &source, &output, &args(&output))
             .unwrap();
         assert_eq!(cfg.counters.fallbacks.swap(0, Ordering::Relaxed), 1);
         assert_eq!(cfg.counters.ffi_conversions.load(Ordering::Relaxed), 0);
@@ -178,7 +178,7 @@ fn encoder_stage_deadlines_prevent_spawn_and_recover_without_cross_stage_blockin
     for (encoding, stage) in [
         (Encoding::Flac, Stage::AudioEncode),
         (Encoding::Mp3, Stage::AudioEncode),
-        (Encoding::Mp4, Stage::VideoEncode),
+        (Encoding::Mp4 { crf: 18 }, Stage::VideoEncode),
     ] {
         cfg.timeout = std::time::Duration::from_secs(1);
         let permit = cfg.limits.admission().stage(stage).unwrap();
@@ -196,7 +196,7 @@ fn encoder_stage_deadlines_prevent_spawn_and_recover_without_cross_stage_blockin
         assert!(!marker.exists());
         cfg.timeout = std::time::Duration::from_secs(5);
         let other = if matches!(stage, Stage::AudioEncode) {
-            Encoding::Mp4
+            Encoding::Mp4 { crf: 18 }
         } else {
             Encoding::Flac
         };
@@ -307,7 +307,7 @@ fn operations_run_their_commands_and_check_what_they_wrote() {
          -c copy -flags +bitexact -fflags +bitexact movie.mkv",
     ]);
     assert_eq!(
-        media.encode_mp4(&movie, Some(8)).unwrap(),
+        media.encode_mp4(&movie, 18, Some(8)).unwrap(),
         path("movie.mp4")
     );
     ran(&[
@@ -412,7 +412,7 @@ fn conversions_that_change_the_media_fail() {
         );
     }
     refused(
-        media.encode_mp4(&root.join("movie.mkv"), None),
+        media.encode_mp4(&root.join("movie.mkv"), 18, None),
         2,
         "video frame count mismatch: declared None, decoded Some(8)",
     );

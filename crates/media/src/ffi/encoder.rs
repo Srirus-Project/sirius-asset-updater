@@ -8,7 +8,10 @@ use super::MediaError;
 
 #[derive(Debug, Clone, Copy)]
 pub(super) enum OutputCodec {
-    H264,
+    /// With the constant rate factor of x264.
+    H264 {
+        crf: u8,
+    },
     Aac,
     Mp3,
     Flac,
@@ -17,7 +20,7 @@ pub(super) enum OutputCodec {
 impl OutputCodec {
     pub(super) fn codec_id(self) -> ffi::AVCodecID {
         match self {
-            Self::H264 => ffi::AV_CODEC_ID_H264,
+            Self::H264 { .. } => ffi::AV_CODEC_ID_H264,
             Self::Aac => ffi::AV_CODEC_ID_AAC,
             Self::Mp3 => ffi::AV_CODEC_ID_MP3,
             Self::Flac => ffi::AV_CODEC_ID_FLAC,
@@ -26,7 +29,7 @@ impl OutputCodec {
 
     pub(super) fn media_type(self) -> ffi::AVMediaType {
         match self {
-            Self::H264 => ffi::AVMEDIA_TYPE_VIDEO,
+            Self::H264 { .. } => ffi::AVMEDIA_TYPE_VIDEO,
             Self::Aac | Self::Mp3 | Self::Flac => ffi::AVMEDIA_TYPE_AUDIO,
         }
     }
@@ -34,7 +37,9 @@ impl OutputCodec {
 
 pub(super) unsafe fn find_encoder(codec: OutputCodec) -> *const ffi::AVCodec {
     match codec {
-        OutputCodec::H264 => unsafe { ffi::avcodec_find_encoder_by_name(c"libx264".as_ptr()) },
+        OutputCodec::H264 { .. } => unsafe {
+            ffi::avcodec_find_encoder_by_name(c"libx264".as_ptr())
+        },
         OutputCodec::Mp3 => unsafe { ffi::avcodec_find_encoder_by_name(c"libmp3lame".as_ptr()) },
         _ => unsafe { ffi::avcodec_find_encoder(codec.codec_id()) },
     }
@@ -50,8 +55,8 @@ pub(super) unsafe fn configure_encoder(
     input_stream: *mut ffi::AVStream,
 ) -> Result<(), MediaError> {
     unsafe {
-        match output_codec.media_type() {
-            ffi::AVMEDIA_TYPE_VIDEO => {
+        match output_codec {
+            OutputCodec::H264 { crf } => {
                 (*encoder_ctx).height = (*decoder_ctx).height;
                 (*encoder_ctx).width = (*decoder_ctx).width;
                 (*encoder_ctx).sample_aspect_ratio = (*decoder_ctx).sample_aspect_ratio;
@@ -76,7 +81,12 @@ pub(super) unsafe fn configure_encoder(
                     "set H.264 preset",
                 )?;
                 check(
-                    ffi::av_opt_set((*encoder_ctx).priv_data, c"crf".as_ptr(), c"18".as_ptr(), 0),
+                    ffi::av_opt_set_double(
+                        (*encoder_ctx).priv_data,
+                        c"crf".as_ptr(),
+                        f64::from(crf),
+                        0,
+                    ),
                     "set H.264 quality",
                 )?;
                 check(
@@ -101,7 +111,7 @@ pub(super) unsafe fn configure_encoder(
                     den: rate.num,
                 };
             }
-            ffi::AVMEDIA_TYPE_AUDIO => {
+            OutputCodec::Aac | OutputCodec::Mp3 | OutputCodec::Flac => {
                 (*encoder_ctx).sample_rate = (*decoder_ctx).sample_rate;
                 (*encoder_ctx).sample_fmt =
                     choose_sample_format(encoder, (*decoder_ctx).sample_fmt)?;
@@ -140,7 +150,6 @@ pub(super) unsafe fn configure_encoder(
                     };
                 }
             }
-            _ => return Err(media_error("unsupported media type for FFI encoder")),
         }
 
         if !(*output_ctx).oformat.is_null()

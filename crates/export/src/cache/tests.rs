@@ -9,7 +9,7 @@ use sirius_asset_core::{provider::Provider, region::Region};
 use sirius_asset_files::lru::tree_size;
 use sirius_asset_journal::report::OutputRecord;
 use sirius_asset_journal::{
-    options::{media_backend::Backend, AudioExport, ContainerMode, ImageExport, VideoExport},
+    options::{media_backend::Backend, AudioExport, ContainerMode, ImageExport},
     raw_bundles::Mode,
 };
 use sirius_asset_testkit::acb::synthetic_acb;
@@ -471,8 +471,13 @@ fn incremental_identity_tracks_content_dependencies_formats_regions_tools_and_ke
     cfg.audio = AudioExport::Mp3.into();
     assert_ne!(base, id(&cfg, &snapshot, &asset, &deps, 1));
     cfg.audio = Default::default();
-    cfg.video = VideoExport::Mp4;
-    assert_ne!(base, id(&cfg, &snapshot, &asset, &deps, 1));
+    let mut video_keys = std::collections::HashSet::from([base.clone()]);
+    for video in ["mp4", "{format: mp4, crf: 17}", "{format: mp4, crf: 19}"] {
+        cfg.video = yaml_serde::from_str(video).unwrap();
+        assert!(video_keys.insert(id(&cfg, &snapshot, &asset, &deps, 1)));
+    }
+    cfg.video = yaml_serde::from_str("{format: mp4, crf: 18}").unwrap();
+    assert!(video_keys.contains(&id(&cfg, &snapshot, &asset, &deps, 1)));
     cfg.video = Default::default();
     cfg.selection.embedded_audio = false;
     assert_ne!(base, id(&cfg, &snapshot, &asset, &deps, 1));

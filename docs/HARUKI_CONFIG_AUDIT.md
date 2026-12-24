@@ -201,7 +201,7 @@ The original compiled OpenDAL `fs` and `s3`; Sirius has `local` and `s3` backend
 | `export.usm.export/decode`, `export.acb.export/decode` | adapted | `selection.providers`, `selection.embedded_audio`, `cri.acb/usm: decode/preserve` (`journal::CriExport`); see [CRI stage evidence](#cri-stage-evidence) |
 | `export.hca.decode` | not restored | Destructive in the original; see [CRI stage evidence](#cri-stage-evidence) |
 | `export.images.formats` (default `[png]`) | adapted | `image:` single rendition or list of 1..5 (`journal::ImageFormats`); `jpg` becomes `{format: jpeg, quality, background}`; BMP/TGA added |
-| `export.video.formats` (default `[mp4]`) | adapted | `video: source/mkv/mp4/mkv_and_mp4` (`journal::VideoExport`), default `mkv`; native M2V/IVF always retained |
+| `export.video.formats` (default `[mp4]`) | adapted | `video: source/mkv/mp4/mkv_and_mp4` (`journal::VideoExport`), default `mkv`; native M2V/IVF always retained. The later `export.video.crf` is `{format: mp4, crf}` |
 | `export.video.direct_mp4` | not restored | See [direct_mp4](#videodirect_mp4) |
 | `export.audio.formats` (default `[mp3]`) | adapted | `audio:` scalar or list (`journal::AudioFormats`), default `wav`; MP3 without FLAC keeps WAV |
 | `upload.enabled` / `providers` | adapted | Service profile `storage_config`, or the `publish` command |

@@ -25,14 +25,16 @@ impl Media<'_> {
     ) -> Result<(), FfmpegError> {
         self.run_to(&args::mkv_mux(video, audio, frame_rate, movie), &[movie])
     }
-    /// Writes an MP4 beside the movie, with the same number of frames.
+    /// Writes an MP4 beside the movie, with the same number of frames. `crf` is the constant rate factor of x264.
     pub fn encode_mp4(
         &self,
         movie: &Path,
+        crf: u8,
         expected_frames: Option<u64>,
     ) -> Result<PathBuf, FfmpegError> {
         let target = movie.with_extension("mp4");
-        self.encode(Encoding::Mp4, movie, &target, &args::mp4(movie, &target))?;
+        let command = args::mp4(movie, crf, &target);
+        self.encode(Encoding::Mp4 { crf }, movie, &target, &command)?;
         self.check_video_frames(&target, expected_frames)?;
         Ok(target)
     }
@@ -128,7 +130,7 @@ impl Media<'_> {
         self.admission.check_cancelled()?;
         let stage = match encoding {
             Encoding::Flac | Encoding::Mp3 => Stage::AudioEncode,
-            Encoding::Mp4 => Stage::VideoEncode,
+            Encoding::Mp4 { .. } => Stage::VideoEncode,
         };
         // Keep this slot across an Auto fallback; all admission and attempts share one deadline.
         let _encoding = self.admission.stage_until(stage, deadline)?;
@@ -171,7 +173,7 @@ impl Media<'_> {
             ffi::controlled(self.admission.cancel.clone(), deadline, || match encoding {
                 Encoding::Flac => ffi::convert_wav_to_flac(input, output),
                 Encoding::Mp3 => ffi::convert_wav_to_mp3(input, output),
-                Encoding::Mp4 => ffi::convert_video_to_mp4(input, output),
+                Encoding::Mp4 { crf } => ffi::convert_video_to_mp4(input, crf, output),
             })
         };
         let Err(error) = result else {

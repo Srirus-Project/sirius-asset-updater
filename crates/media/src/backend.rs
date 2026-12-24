@@ -40,5 +40,9 @@ impl Strategy {
 pub(crate) enum Encoding {
     Flac,
     Mp3,
-    Mp4,
+    Mp4 {
+        /// For the libraries. The program finds the same value in its arguments.
+        #[cfg_attr(not(feature = "media-ffi"), allow(dead_code))]
+        crf: u8,
+    },
 }

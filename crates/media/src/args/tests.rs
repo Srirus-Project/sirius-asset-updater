@@ -23,14 +23,16 @@ fn ffmpeg_commands_are_unchanged() {
         text(mp3(input, "160k", output)),
         format!("{local} -i in -map 0:a:0 -c:a libmp3lame -b:a 160k out")
     );
-    assert_eq!(
-        text(mp4(input, output)),
-        format!(
-            "{local} -i in -map 0:v:0 -map 0:a:0? -c:v libx264 -preset medium -crf 18 \
-             -pix_fmt yuv420p -threads 2 -fps_mode passthrough -c:a aac -b:a 192k \
-             -movflags +faststart out"
-        )
-    );
+    for crf in [18, 1, 51] {
+        assert_eq!(
+            text(mp4(input, crf, output)),
+            format!(
+                "{local} -i in -map 0:v:0 -map 0:a:0? -c:v libx264 -preset medium -crf {crf} \
+                 -pix_fmt yuv420p -threads 2 -fps_mode passthrough -c:a aac -b:a 192k \
+                 -movflags +faststart out"
+            )
+        );
+    }
     assert_eq!(
         text(decode_adx(input, 128, output)),
         format!(

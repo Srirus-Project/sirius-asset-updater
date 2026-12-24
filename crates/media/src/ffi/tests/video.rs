@@ -95,7 +95,7 @@ fn ffi_video_preserves_m2v_ivf_frames_and_muxed_audio() {
                 // MPEG-2 B-frame muxing gives video a 40 ms start while PCM starts
                 // at zero. This previously passed frame-count checks despite the
                 // bridge flattening the offset. Require CLI until FFI preserves it.
-                let error = convert_video_to_mp4(&movie, &output).unwrap_err();
+                let error = convert_video_to_mp4(&movie, 18, &output).unwrap_err();
                 assert!(error.to_string().contains("nonzero stream start"));
                 assert!(!output.exists());
                 assert_eq!(std::fs::read(&input).unwrap(), original);
@@ -105,7 +105,7 @@ fn ffi_video_preserves_m2v_ivf_frames_and_muxed_audio() {
             if extension == "m2v" && !audio {
                 m2v_to_mp4(&input, &output, AVRational { num: 25, den: 1 }).unwrap();
             } else {
-                convert_video_to_mp4(if audio { &movie } else { &input }, &output).unwrap();
+                convert_video_to_mp4(if audio { &movie } else { &input }, 18, &output).unwrap();
             }
             let probe = Command::new(&ffprobe)
                 .args([
@@ -204,6 +204,6 @@ fn ffi_video_preserves_m2v_ivf_frames_and_muxed_audio() {
         .unwrap();
     assert!(encoded.status.success());
     let output = dir.path().join("odd.mp4");
-    assert!(convert_video_to_mp4(&odd, &output).is_err());
+    assert!(convert_video_to_mp4(&odd, 18, &output).is_err());
     assert!(!output.exists());
 }

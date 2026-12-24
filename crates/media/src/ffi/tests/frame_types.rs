@@ -13,7 +13,7 @@ const FRAME: ffi::AVRational = ffi::AVRational { num: 1, den: 30 };
 
 /// How the MPEG-2 source predicts its frames.
 #[derive(Clone, Copy, Debug)]
-enum Source {
+pub(super) enum Source {
     IntraOnly,
     WithBFrames,
 }
@@ -68,7 +68,7 @@ fn convert(source: &Path, output: &Path) {
     if source.extension().unwrap() == "m2v" {
         m2v_to_mp4(source, output, RATE).unwrap();
     } else {
-        convert_video_to_mp4(source, output).unwrap();
+        convert_video_to_mp4(source, 18, output).unwrap();
     }
     assert!(std::fs::read(source).unwrap() == original);
 }
@@ -120,7 +120,7 @@ fn b_frames_and_the_final_drain_keep_every_frame() {
 }
 
 /// MPEG-2 in the container that the file name stands for.
-fn write_mpeg2(output: &Path, source: Source, frames: i64) {
+pub(super) fn write_mpeg2(output: &Path, source: Source, frames: i64) {
     ensure_ffmpeg_loaded().unwrap();
     let url = path_cstring(output).unwrap();
     unsafe {

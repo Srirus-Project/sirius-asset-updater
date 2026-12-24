@@ -75,9 +75,9 @@ export adapter removes failed FFI outputs before a permitted fallback and drains
 
 ## Video bridge verification
 
-The H.264 encoder is explicitly libx264 with medium/CRF 18, yuv420p and two codec threads;
-AAC remains 192 kbit/s. MP3 explicitly selects libmp3lame. Missing encoders are errors. MP4 uses
-faststart. Positive even dimensions are required; changing decoded dimensions is rejected,
+The H.264 encoder is explicitly libx264 with the medium preset, the configured CRF (18 by default),
+yuv420p and two codec threads; AAC remains 192 kbit/s. MP3 explicitly selects libmp3lame. Missing
+encoders are errors. MP4 uses faststart. Positive even dimensions are required; changing decoded dimensions is rejected,
 not resized. Explicit frame rates must be positive, and absent stream frame rates are errors
 rather than guessed 30 fps. The bridge uses constant-rate frame indexing and validates decoded timestamps against that
 clock (allowing one input timestamp tick for rounding). Nonzero muxed stream starts, variable

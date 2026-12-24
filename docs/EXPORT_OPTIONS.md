@@ -272,9 +272,10 @@ container. MKV remuxes the original video and selected audio without re-encoding
 MP4 is an additional compatibility rendition: H.264/libx264, medium preset, CRF 18,
 YUV420P, AAC 192 kbit/s and fast-start metadata. This rendition is lossy; original video and
 WAV/FLAC audio remain the preservation outputs. `mp4` removes the intermediate MKV after
-validation, while `mkv_and_mp4` retains both. Encoder options are fixed in this version;
-FFmpeg must provide libx264/AAC. Unsupported dimensions or encoder failures fail the resource
-rather than silently resizing/padding or changing the requested format.
+validation, while `mkv_and_mp4` retains both. Only the CRF can be changed (see
+[below](#quality-of-the-mp4)); FFmpeg must provide libx264/AAC. Unsupported dimensions or
+encoder failures fail the resource rather than silently resizing/padding or changing the
+requested format.
 
 Every output container is fully decoded and its video frame count checked against the USM
 metadata. The existing media deadline, cancellation and output-byte budget apply. USM color
@@ -292,6 +293,23 @@ applied when MP4 was the sole video format and made FFmpeg read the USM containe
 producing MP4 without an M2V. Sirius demuxes USM natively, always retains the elementary stream
 as the preservation output and verifies every container's frame count against USM metadata, so
 there is no MP4-only output shape to select. See [HARUKI_CONFIG_AUDIT.md](HARUKI_CONFIG_AUDIT.md).
+
+### Quality of the MP4
+
+The object form of `video` sets the constant rate factor (CRF) of x264:
+
+```yaml
+video: {format: mp4, crf: 23} # or mkv_and_mp4
+```
+
+`crf` is a whole number from 1 (best) to 51 (smallest file); 18 is the default. Six steps more give about
+half the bitrate. Both media backends use the same value. `crf` with `source` or `mkv` is an error,
+because these modes encode nothing.
+
+The value takes part in cache identity and is recorded in the summary. With another value than 18,
+`summary.video` is an object such as `{"format": "mp4", "crf": 23}`. Otherwise it is the plain name, as
+before, also when the configuration has the object form. Readers that only know the name must be upgraded
+before you use the option; program versions up to 1.2.9 refuse to verify or publish such an export.
 
 ## Receipts and completeness
 

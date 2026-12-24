@@ -76,7 +76,8 @@ pub(crate) fn mp3(wav: &Path, bitrate: &str, target: &Path) -> Vec<OsString> {
     ]
 }
 
-pub(crate) fn mp4(movie: &Path, target: &Path) -> Vec<OsString> {
+/// `crf` is the constant rate factor of x264: 1 for the best quality to 51 for the smallest file.
+pub(crate) fn mp4(movie: &Path, crf: u8, target: &Path) -> Vec<OsString> {
     vec![
         "-protocol_whitelist".into(),
         "file,pipe".into(),
@@ -91,7 +92,7 @@ pub(crate) fn mp4(movie: &Path, target: &Path) -> Vec<OsString> {
         "-preset".into(),
         "medium".into(),
         "-crf".into(),
-        "18".into(),
+        crf.to_string().into(),
         "-pix_fmt".into(),
         "yuv420p".into(),
         "-threads".into(),

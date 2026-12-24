@@ -16,6 +16,7 @@ use super::MediaError;
 
 pub(super) unsafe fn transcode_video_file_to_mp4(
     input: &Path,
+    crf: u8,
     output: &Path,
 ) -> Result<(), MediaError> {
     let input_url = path_cstring(input)?;
@@ -47,7 +48,7 @@ pub(super) unsafe fn transcode_video_file_to_mp4(
             input_ctx.ptr,
             output_ctx.ptr,
             video_stream_index,
-            OutputCodec::H264,
+            OutputCodec::H264 { crf },
         )
     }?;
     let mut audio = if let Some(index) = audio_stream_index {
