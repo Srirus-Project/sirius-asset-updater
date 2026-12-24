@@ -37,10 +37,14 @@ fn permitted(name: &str) -> bool {
             | "failed"
             | "total"
             | "bytes"
+            | "expected_bytes"
             | "cache_hits"
             | "listen"
             | "operation"
             | "attempt"
+            | "client_version"
+            | "protocol_version"
+            | "provider"
     )
 }
 fn bounded(value: &str) -> String {

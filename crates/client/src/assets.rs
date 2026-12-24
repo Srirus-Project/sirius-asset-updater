@@ -102,8 +102,8 @@ fn check(asset: &Asset, file: &Digested) -> Result<(), Error> {
         tracing::warn!(
             target: log::UPDATE,
             stage = "asset_length",
-            expected = content.bytes,
-            received = file.bytes,
+            bytes = file.bytes,
+            expected_bytes = content.bytes,
             "Asset does not have the length that the catalog names"
         );
         return Err(Error::Transport);

@@ -68,6 +68,31 @@ mod with_cdn {
         }
     }
 
+    /// The program writes only some fields of its events, so this looks at its real output.
+    #[test]
+    fn a_download_that_accepts_newer_versions_logs_the_ones_it_uses() {
+        let mut sandbox = Sandbox::new();
+        let cdn = Cdn::start(&mut sandbox);
+        let api = upstream::game_api(Region::Jp, &cdn.root(), 0);
+        let config = Region::Jp.config(api.port, &cdn.root());
+        let older = config.replace("client_version: 1.0.4", "client_version: 1.0.2");
+        assert_ne!(config, older);
+        let settings = "version_policy: at_least\nlogging: {format: json}\n";
+        sandbox.write("sirius-asset-config.yaml", older + settings);
+        let finished = sandbox.run(&[]);
+        assert_eq!(finished.code, Some(0), "{}", finished.stderr);
+        let named: Vec<_> = finished
+            .stderr
+            .lines()
+            .filter(|line| line.contains("_version\""))
+            .collect();
+        let fields = r#""fields":{"client_version":"1.0.4","message":"Versions of this download","protocol_version":"1.0.4","region":"jp","stage":"snapshot_versions"}"#;
+        assert!(
+            matches!(named[..], [line] if line.contains(fields)),
+            "{named:?}"
+        );
+    }
+
     #[test]
     fn a_failed_download_publishes_nothing() {
         const BUNDLE: &str =

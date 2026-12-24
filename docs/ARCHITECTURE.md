@@ -57,6 +57,8 @@ Reviews keep the rest:
   without an error of a step: `worker_panicked`, `service_interrupted` and `partial_failure`
   ([the list](JOB_SERVICE.md#failed-jobs)). Other crates may have narrower types for their own
   callers. No error text, record or log event contains a secret.
+- The log writes only the fields that `crates/logging/src/layer.rs` permits and drops all others
+  silently. A new field is added there and to [APPLICATION_LOG.md](APPLICATION_LOG.md) on purpose.
 - Limits that belong to the process, such as CPU permits and stage gates, are passed as runtime
   values. They are not hidden in a configuration structure, because the configuration is recorded.
 - Path and name rules differ on purpose (catalog paths, storage prefixes, readable keys). Each rule
@@ -97,9 +99,9 @@ byte for byte as they were downloaded.
 
 Transport failures, HTTP 429, 5xx and files of another length than the catalog names get three attempts
 by default with exponential backoff; deadlines and retry policies are [configurable](NETWORK.md). A
-retry restarts its unpublished file, and there is no HTTP Range append. 401/403, redirects, malformed catalogs, size violations and
-decryption failures are terminal. Credentials are scoped to their origin and never written to
-receipts.
+retry restarts its unpublished file, and there is no HTTP Range append. 401/403, redirects, malformed
+catalogs, size violations and decryption failures are terminal. Credentials are scoped to their origin
+and never written to receipts.
 
 After all files are ready, the client reads the snapshot again. It must be fresh and match the
 original resource version, platform hash, CDN and credential reference. With `refresh_token_env` the

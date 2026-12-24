@@ -31,6 +31,15 @@ fn application_logging_filters_levels_fields_and_dependency_targets_and_flushes_
                 "safe application event"
             );
             tracing::warn!(target: log::ROOT, error_code = "synthetic_failure", "safe failure event");
+            tracing::info!(
+                target: log::ROOT,
+                client_version = "1.1.0",
+                protocol_version = "1.0.4",
+                provider = %"garage",
+                bytes = 3_u64,
+                expected_bytes = 4_u64,
+                "all of these fields are written"
+            );
         });
         drop(guard);
     }
@@ -39,13 +48,16 @@ fn application_logging_filters_levels_fields_and_dependency_targets_and_flushes_
         .lines()
         .map(|s| sonic_rs::from_str(s).unwrap())
         .collect();
-    assert_eq!(rows.len(), 4);
+    assert_eq!(rows.len(), 6);
     assert_eq!(rows[0]["fields"]["completed"].as_u64(), Some(7));
     assert_eq!(
         rows[0]["fields"]["stage"].as_str(),
         Some("verify\nforged-line")
     );
     assert_eq!(rows[1]["level"].as_str(), Some("WARN"));
+    assert!(text.contains(
+        r#""fields":{"bytes":3,"client_version":"1.1.0","expected_bytes":4,"message":"all of these fields are written","protocol_version":"1.0.4","provider":"garage"}"#
+    ));
     assert!(!text.contains("must-not-appear"));
     assert!(!text.contains("\nforged-line"));
     assert!(rows
