@@ -49,7 +49,6 @@ pub(crate) fn validate(profiles: &BTreeMap<String, Profile>) -> Result<Vec<Strin
         }
         if let Some(path) = &profile.download_config {
             let config = documents::download(profile, path)?;
-            config.validate()?;
             for key in std::iter::once(&config.internal_token_env)
                 .chain(config.refresh_token_env.iter())
                 .chain(config.cdn_roots.values().map(|auth| &auth.credential_env))
@@ -61,13 +60,13 @@ pub(crate) fn validate(profiles: &BTreeMap<String, Profile>) -> Result<Vec<Strin
             }
         }
         if let Some(path) = &profile.export_config {
-            documents::export(profile, path)?.validate()?;
+            documents::export(profile, path)?;
         }
         if let Some(path) = &profile.storage_config {
             if profile.export_config.is_none() {
                 return Err(Error::Config);
             }
-            documents::storage(path)?.validate()?;
+            documents::storage(path)?;
         }
     }
     Ok(secrets)

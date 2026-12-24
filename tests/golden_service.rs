@@ -361,6 +361,40 @@ fn a_file_the_cdn_refuses_fails_the_job_with_the_status() {
     assert!(job.contains(r#""phase":"download""#), "{job}");
 }
 
+/// The export and storage documents become invalid while the job downloads.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_document_changed_during_a_job_counts_for_the_next_one() {
+    use golden_support::{
+        http::send,
+        upstream::{game_api, Cdn},
+    };
+    let mut sandbox = Sandbox::new();
+    let cdn = Cdn::start(&mut sandbox);
+    let api = game_api(Region::Jp, &cdn.root(), 0);
+    let documents = ["export.yaml", "stable.yaml"].map(|name| sandbox.path(name));
+    let relay = Server::http(move |request| {
+        for document in &documents {
+            std::fs::write(document, "changed: true\n").unwrap();
+        }
+        let response = send(api.port, &request.method, &request.path, &[], "");
+        Response::new(200, response.split_once("\n\n").unwrap().1)
+    });
+    let service = start_updates(&sandbox, &relay, &cdn);
+    let job = service.run_job("jp", "jp-full", "update");
+    assert_eq!(text(&job, "status"), "completed", "{job}");
+    assert!(sandbox
+        .path("published/game/jp/_sirius/version.json")
+        .is_file());
+    assert!(!relay.take_requests().is_empty());
+
+    let job = service.run_job("jp", "jp-full", "update");
+    assert_eq!(text(&job, "failure"), "invalid_config", "{job}");
+    assert!(relay.take_requests().is_empty());
+    let directory = format!("jobs/jp/{}", text(&job, "id"));
+    assert!(!sandbox.path(&directory).exists());
+}
+
 #[test]
 fn completed_jobs_are_delivered_once() {
     let receiver = Server::http(|request| {

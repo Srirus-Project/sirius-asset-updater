@@ -55,8 +55,9 @@ original Haruki `dry_run` request field; `false` or omitted keeps normal submiss
 Authentication, the optional User-Agent filter, shutdown admission (503), strict body parsing
 and profile/region/operation validation (400) are identical to a real submission. The service
 then re-reads the profile's documents on the blocking pool, applying `SIRIUS_ASSET__*`,
-`SIRIUS_ASSET_EXPORT__*` and `SIRIUS_ASSET_STORAGE__*` overrides, exactly as a worker would at
-execution time, so edits made after startup are reflected. `update` loads the download document
+`SIRIUS_ASSET_EXPORT__*` and `SIRIUS_ASSET_STORAGE__*` overrides, with the same rules as a job that
+starts now, so edits made after startup are reflected and a document that is refused here fails the
+job too. `update` loads the download document
 (region/logging checks, offline `check` validation and secret presence); `update`/`export` with
 `export_config` validate the export document and CRI key presence; `storage_config` resolves the
 `plan-storage` provider preview. `verify` reads no documents.
@@ -129,6 +130,12 @@ checked), then replaced for each job without a warning; the profile's own `input
 `export`/`verify` and ignored, unvalidated, by `update`.
 Use `assets` in the download configuration to request all remote resources. Omitting it remains
 catalog-only; a catalog-only result cannot pass a requested full export.
+
+A job reads and checks all documents of its operation once, when it starts: before it creates its
+directory and before it contacts any server. An invalid export or storage document therefore fails an
+`update` at once and not after the download. A document that changes while a job runs counts for the
+next job only. `verify` reads no documents. Secrets are read by the step that uses them; a dry run
+reports missing ones in advance.
 
 The ledger is persisted before submission is acknowledged. Queue overflow returns 429; only one
 job per region executes at once, with a configurable total execution limit. A running cancellation

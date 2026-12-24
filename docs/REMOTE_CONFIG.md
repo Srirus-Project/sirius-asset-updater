@@ -88,10 +88,11 @@ and the operator or scheduler reruns it.
 - Only the main download configuration is remote. Documents named on the command line
   (`serve`, `export`, `publish`, `plan-storage`) and service profile documents
   (`download_config`, `export_config`, `storage_config`) remain local files. The service validates
-  every profile document synchronously at startup and re-reads it per job; making those remote
-  would add a network dependency and a validation/job-time consistency window to every job, so it
-  is intentionally not done. Mount remote documents locally if needed; each job read is then a
-  snapshot of the local file at job start, as documented in [CONFIG_OVERRIDES.md](CONFIG_OVERRIDES.md).
+  every profile document synchronously at startup. A job reads the ones it needs again when it
+  starts, all of them before its first step, and keeps these values to its end (see
+  [JOB_SERVICE.md](JOB_SERVICE.md)). Making those remote would add a network dependency and a
+  validation/job-time consistency window to every job, so it is intentionally not done. Mount
+  remote documents locally if needed; [overrides](CONFIG_OVERRIDES.md) apply to each read.
 - The original accepted any compiled OpenDAL scheme through `HARUKI_CONFIG_OPENDAL_SCHEME` and
   free-form `HARUKI_CONFIG_OPENDAL_OPTION_*` options, including inline secret values. Sirius builds
   only the `fs` and `s3` services, and free-form options would bypass its credential-reference,

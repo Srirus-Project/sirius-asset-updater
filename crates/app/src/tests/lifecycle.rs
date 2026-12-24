@@ -3,7 +3,11 @@ use super::{config, ended, open, profile, request, Workers};
 use crate::{Engine, EngineConfig, Profile};
 use sirius_asset_jobs::{Job, Operation, Status};
 use sirius_asset_testkit::{documents, env::Variable, http::Server, wait::until};
-use std::{collections::BTreeMap, path::PathBuf, time::Duration};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 /// A profile that downloads from a Game API which never answers.
 pub(super) struct Fixture {
@@ -26,6 +30,9 @@ impl Fixture {
             timeout_seconds,
         }
     }
+    pub(super) fn root(&self) -> &Path {
+        self.root.path()
+    }
     pub(super) fn config(&self) -> EngineConfig {
         let profile = Profile {
             download_config: Some(self.root.path().join("download.yaml")),
@@ -43,7 +50,7 @@ impl Fixture {
     pub(super) fn open(&self) -> Engine {
         open(self.config()).unwrap()
     }
-    fn hits(&self) -> usize {
+    pub(super) fn hits(&self) -> usize {
         let requests = self.api.requests();
         let snapshots = requests
             .iter()

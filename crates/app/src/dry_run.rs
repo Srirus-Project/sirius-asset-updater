@@ -1,10 +1,17 @@
 //! Offline preview of a submission: what would run, and what a worker would fail on.
-use crate::{documents, profiles::Profile};
+use crate::{documents::Documents, profiles::Profile};
 use serde::Serialize;
 use sirius_asset_catalog::VersionPolicy;
-use sirius_asset_core::{cancel::cancelled, log, region::Platform, Error};
-use sirius_asset_jobs::{Operation, Request};
-use std::{path::Path, time::Duration};
+use sirius_asset_client as client;
+use sirius_asset_core::{
+    cancel::cancelled,
+    log,
+    region::{Platform, Region},
+    Error,
+};
+use sirius_asset_export::ExportConfig;
+use sirius_asset_jobs::Request;
+use std::time::Duration;
 use tokio::sync::watch;
 
 /// Why there is no plan. The planning itself reports every problem inside the plan.
@@ -95,8 +102,8 @@ pub(crate) async fn plan(
         _ = tokio::time::sleep(deadline) => Err(Unplanned::DeadlineExceeded),
     }
 }
-/// Re-reads the profile documents (with environment overrides) exactly as a worker would at
-/// execution time, without contacting the Game API/CDN, creating outputs or touching the ledger.
+/// Reads the profile documents (with environment overrides) as a worker does when its job starts,
+/// without contacting the Game API/CDN, creating outputs or touching the ledger.
 fn read_plan(profile: &Profile, request: Request) -> DryRunPlan {
     let mut plan = DryRunPlan {
         dry_run: true,
@@ -108,10 +115,10 @@ fn read_plan(profile: &Profile, request: Request) -> DryRunPlan {
         storage: None,
         request,
     };
-    let op = plan.request.operation;
-    if op == Operation::Update {
+    let documents = Documents::read(profile, plan.request.operation);
+    if let Some(config) = documents.download {
         plan.steps.push("download");
-        match read_download(profile) {
+        match config.and_then(plan_download) {
             Ok((download, ready)) => {
                 if !ready {
                     plan.issues.push("download_secrets_not_ready");
@@ -122,37 +129,33 @@ fn read_plan(profile: &Profile, request: Request) -> DryRunPlan {
         }
     }
     plan.steps.push("verify");
-    if op != Operation::Verify {
-        if let Some(path) = &profile.export_config {
-            plan.steps.push("export");
-            match read_export(profile, path) {
-                Ok(export) => {
-                    if !export.secrets_ready {
-                        plan.issues.push("export_secrets_not_ready");
-                    }
-                    if export.retain_outputs {
-                        plan.steps.push("verify_export");
-                    }
-                    plan.export = Some(export);
+    if let Some(config) = documents.export {
+        plan.steps.push("export");
+        match config.map(|config| plan_export(&config)) {
+            Ok(export) => {
+                if !export.secrets_ready {
+                    plan.issues.push("export_secrets_not_ready");
                 }
-                Err(_) => plan.issues.push("export_config_invalid"),
-            }
-            if let Some(path) = &profile.storage_config {
-                plan.steps.push("publish");
-                match read_storage(profile, path) {
-                    Ok(storage) => plan.storage = Some(storage),
-                    Err(_) => plan.issues.push("storage_config_invalid"),
+                if export.retain_outputs {
+                    plan.steps.push("verify_export");
                 }
+                plan.export = Some(export);
             }
+            Err(_) => plan.issues.push("export_config_invalid"),
+        }
+    }
+    if let Some(config) = documents.storage {
+        plan.steps.push("publish");
+        match config.and_then(|config| plan_storage(&config, profile.region)) {
+            Ok(storage) => plan.storage = Some(storage),
+            Err(_) => plan.issues.push("storage_config_invalid"),
         }
     }
     plan.ready = plan.issues.is_empty();
     plan
 }
 /// The download part, and whether its secrets are available.
-fn read_download(profile: &Profile) -> Result<(DownloadPlan, bool), Error> {
-    let path = profile.download_config.as_deref().ok_or(Error::Config)?;
-    let c = documents::download(profile, path)?;
+fn plan_download(c: client::Config) -> Result<(DownloadPlan, bool), Error> {
     let report = c.check()?;
     let selection = c.assets.as_ref().map(|a| &a.selection);
     let plan = DownloadPlan {
@@ -177,20 +180,16 @@ fn read_download(profile: &Profile) -> Result<(DownloadPlan, bool), Error> {
     };
     Ok((plan, report.ready))
 }
-fn read_export(profile: &Profile, path: &Path) -> Result<ExportPlan, Error> {
-    let e = documents::export(profile, path)?;
-    e.validate()?;
-    Ok(ExportPlan {
+fn plan_export(e: &ExportConfig) -> ExportPlan {
+    ExportPlan {
         retain_outputs: e.retain_outputs,
         incremental_cache: e.cache_directory.is_some(),
         secrets_ready: e.secrets_ready(),
-    })
+    }
 }
 /// Same preview as `plan-storage`: resolves and validates providers, no I/O.
-fn read_storage(profile: &Profile, path: &Path) -> Result<StoragePlan, Error> {
-    let s = documents::storage(path)?;
-    s.validate()?;
-    let preview = s.plan(profile.region)?;
+fn plan_storage(s: &sirius_asset_storage::Config, region: Region) -> Result<StoragePlan, Error> {
+    let preview = s.plan(region)?;
     Ok(StoragePlan {
         providers: preview.providers.into_iter().map(|t| t.name).collect(),
     })
