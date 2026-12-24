@@ -10,8 +10,8 @@ lists (`_sirius/files.jsonl`). Every difference is printed. Exit code: 0 equal, 
 Only what differs between two runs of one version is not compared:
 - the order of the records in `resources.jsonl` and `_sirius/files.jsonl`, because parallel
   workers finish in any order;
-- in `_sirius/version.json` the publication ID, the completion time and the digest of the
-  journal, which contains that order.
+- in `_sirius/version.json` the publication ID, the completion time and the digests of the journal
+  and of the manifest, which contain that order.
 """
 import argparse
 from collections import Counter
@@ -85,6 +85,7 @@ def without_run(path):
         (version, "publication_id"),
         (version, "completed_at"),
         (version.get("verification", {}), "journal_sha256"),
+        (version.get("manifest", {}), "sha256"),
     ]:
         # A missing field is a difference, a different value is not.
         if name in owner:

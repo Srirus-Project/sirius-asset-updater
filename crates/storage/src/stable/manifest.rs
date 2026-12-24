@@ -2,7 +2,9 @@
 use crate::{
     backend::storage_error, destination::Destination, runtime::Publisher, upload::controlled,
 };
+use serde::Serialize;
 use sirius_asset_core::Error;
+use sirius_asset_files::digest;
 use sirius_asset_layout::{Entry, Plan};
 use std::{
     collections::{HashMap, HashSet},
@@ -102,4 +104,23 @@ pub(super) fn encode<'a>(entries: impl Iterator<Item = &'a Entry>) -> Result<Vec
         manifest.push(b'\n');
     }
     Ok(manifest)
+}
+
+/// Names one exact manifest, so that a reader can tell whether the stored one belongs to a
+/// `version.json`.
+#[derive(Serialize)]
+pub(super) struct Reference {
+    /// Below the prefix, like the keys in the manifest.
+    key: &'static str,
+    bytes: u64,
+    sha256: String,
+}
+impl Reference {
+    pub(super) fn to(manifest: &[u8]) -> Self {
+        Self {
+            key: PATH,
+            bytes: manifest.len() as u64,
+            sha256: digest::sha256(manifest),
+        }
+    }
 }

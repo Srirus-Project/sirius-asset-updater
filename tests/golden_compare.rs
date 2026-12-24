@@ -3,6 +3,7 @@
 mod golden_support;
 
 use golden_support::{export_tree, program::Sandbox};
+use sha2::{Digest, Sha256};
 use std::{fs, process::Command};
 
 fn compare(sandbox: &Sandbox, old: &str, new: &str) -> (Option<i32>, String) {
@@ -76,14 +77,20 @@ fn two_stable_publications_are_equal_until_one_byte_changes() {
         sandbox.write("publish.yaml", config);
         assert_eq!(sandbox.run(&["publish", "publish.yaml"]).code, Some(0));
     }
-    reverse_lines(&sandbox, &format!("new/{LIST}"));
-    // Publication ID and completion time differ; everything else is the same.
+    let lists = (format!("old/{LIST}"), format!("new/{LIST}"));
+    let version = "new/assets/_sirius/version.json";
+    let digest = |list: &str| hex::encode(Sha256::digest(sandbox.read(list)));
+    let in_order = digest(&lists.1);
+    reverse_lines(&sandbox, &lists.1);
+    let text = sandbox.read(version);
+    let reversed = text.replacen(&in_order, &digest(&lists.1), 1);
+    assert_ne!(text, reversed);
+    sandbox.write(version, reversed);
+    // Publication ID, completion time and the digest of the list differ; everything else is the same.
     let (code, text) = compare(&sandbox, "old", "new");
     assert_eq!(code, Some(0), "{text}");
-    let lists = (format!("old/{LIST}"), format!("new/{LIST}"));
     assert_eq!(compare(&sandbox, &lists.0, &lists.1).0, Some(0));
 
-    let version = "new/assets/_sirius/version.json";
     let text = sandbox.read(version);
     let changed = text.replacen("\"files\": ", "\"files\": 1", 1);
     assert_ne!(text, changed);

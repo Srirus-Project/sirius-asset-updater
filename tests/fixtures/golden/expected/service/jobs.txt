@@ -367,6 +367,11 @@ game/hk/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b035
     "platform_hash": "0123456789abcdef0123456789abcdef",
     "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40"
   },
+  "manifest": {
+    "key": "_sirius/files.jsonl",
+    "bytes": 1090,
+    "sha256": "a9e13e279561fa82597820dca9d7241395555d19da6b22aab14a9ed4d9591d2c"
+  },
   "files": 5,
   "bytes": 3130,
   "uploaded": 0,

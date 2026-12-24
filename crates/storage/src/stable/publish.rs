@@ -74,15 +74,17 @@ impl Publisher<'_> {
             }
         }
         let entries = manifest::encode(published())?;
+        let reference = manifest::Reference::to(&entries);
         self.write_at(destination, manifest::PATH, entries, stop)
             .await?;
         let summary = tokio::fs::read(context.input.join("summary.json"))
             .await
             .map_err(|_| Error::Io)?;
         self.write_at(destination, SUMMARY, summary, stop).await?;
-        // Consumers read `version.json` last: it names the manifest that describes the tree.
+        // Consumers start with `version.json`: it names the manifest that describes the tree.
         let bytes = published().map(|e| e.bytes).sum();
-        let version = version::encode(context, self.runtime.release.as_ref(), &counts, bytes)?;
+        let release = self.runtime.release.as_ref();
+        let version = version::encode(context, release, &reference, &counts, bytes)?;
         self.write_at(destination, version::PATH, version, stop)
             .await?;
         progress.advance(3, 0)?;

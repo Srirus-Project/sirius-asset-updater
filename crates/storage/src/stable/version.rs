@@ -1,5 +1,5 @@
 //! `_sirius/version.json`: the publication that last completed.
-use super::publish::Context;
+use super::{manifest::Reference, publish::Context};
 use crate::{runtime::ReleaseInfo, target::StableCounts};
 use serde::Serialize;
 use sirius_asset_core::{region::Region, Error};
@@ -15,6 +15,8 @@ struct StableVersion<'a> {
     publication_id: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
     release: Option<&'a ReleaseInfo>,
+    /// The manifest of this publication. One that differs belongs to the next publication.
+    manifest: &'a Reference,
     files: usize,
     bytes: u64,
     uploaded: usize,
@@ -38,6 +40,7 @@ fn is_zero(n: &usize) -> bool {
 pub(super) fn encode(
     context: &Context<'_>,
     release: Option<&ReleaseInfo>,
+    manifest: &Reference,
     counts: &StableCounts,
     bytes: u64,
 ) -> Result<Vec<u8>, Error> {
@@ -47,6 +50,7 @@ pub(super) fn encode(
         region: context.region,
         publication_id: context.id,
         release,
+        manifest,
         files: counts.files + counts.carried_forward,
         bytes,
         uploaded: counts.uploaded,

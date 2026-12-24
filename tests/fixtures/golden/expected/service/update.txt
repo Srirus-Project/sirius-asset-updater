@@ -33,6 +33,11 @@ exit code 0
     "platform_hash": "0123456789abcdef0123456789abcdef",
     "catalog_sha256": "b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40"
   },
+  "manifest": {
+    "key": "_sirius/files.jsonl",
+    "bytes": 1090,
+    "sha256": "9fdd215daa90032477b523a9ba7dee4392e726f01d39afa9cdb03c724cb39684"
+  },
   "files": 5,
   "bytes": 3130,
   "uploaded": 5,

@@ -95,18 +95,27 @@ Each publication reads the previous `_sirius/files.jsonl` and then works in this
 3. Write `_sirius/files.jsonl`, one line per key: `path`, `bytes`, `sha256`, `content_type`,
    `source`, `kind` and, for Unity objects, `class_id`, `container` and `name`.
 4. Write `_sirius/summary.json`, the export summary.
-5. Write `_sirius/version.json`: publication ID, region, counts, completion time and the
-   verification report. A service job adds `release` with the resource version, platform hash and
-   catalog SHA-256.
+5. Write `_sirius/version.json`: publication ID, region, the manifest it belongs to, counts,
+   completion time and the verification report. A service job adds `release` with the resource
+   version, platform hash and catalog SHA-256.
 
-There is no `complete.json`; `version.json` takes its place. Consumers read it first. Without
-`prune`, files the export no longer produces stay in storage, but the new manifest does not list
-them.
+There is no `complete.json`; `version.json` takes its place. Without `prune`, files the export no
+longer produces stay in storage, but the new manifest does not list them.
 
 Unlike the versioned layout, a stable prefix changes in place. Readers can see a mix of old and new
 files while a publication runs and after one that failed, as with the original. An interrupted
 publication keeps the previous manifest, so the next one compares with that manifest and uploads
 every difference again.
+
+### Reading a consistent manifest
+
+`version.json` names its manifest: `manifest: {key, bytes, sha256}`, where `key` is a path below the
+prefix like the keys in the manifest. Version 1.2.9 and earlier did not write the field. Read
+`version.json` first, then the manifest, and compare its size and SHA-256. If they differ, another
+publication is running or was interrupted; read both again later. The manifest gives the size and
+digest of every file, so a consumer can check each file in the same way.
+
+### Counts
 
 The counts in `version.json`, and in the provider entry of `publication.json`, are:
 

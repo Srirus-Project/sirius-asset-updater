@@ -154,6 +154,11 @@ exit code 0
   "layout": "stable",
   "region": "jp",
   "publication_id": "<UUID 1>",
+  "manifest": {
+    "key": "_sirius/files.jsonl",
+    "bytes": 37486,
+    "sha256": "4635726e9e157e83f50b2acce87395257eb49f4197cb2e959017c6672799f8fa"
+  },
   "files": 120,
   "bytes": 2448,
   "uploaded": 120,
@@ -455,6 +460,11 @@ exit code 0
   "layout": "stable",
   "region": "jp",
   "publication_id": "<UUID 2>",
+  "manifest": {
+    "key": "_sirius/files.jsonl",
+    "bytes": 39430,
+    "sha256": "05f70a4d191c527b4518f1a61701030752c6608e822390861e1fd1d0e6ffb158"
+  },
   "files": 120,
   "bytes": 2448,
   "uploaded": 120,

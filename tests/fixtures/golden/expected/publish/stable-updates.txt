@@ -48,6 +48,11 @@ game/jp/ui/theme.json 7 060144c814d47387532143db0cf342d9484710d577aebe710aea69d6
   "layout": "stable",
   "region": "jp",
   "publication_id": "<UUID 1>",
+  "manifest": {
+    "key": "_sirius/files.jsonl",
+    "bytes": 1316,
+    "sha256": "4aa32dbaca8c54274a89d12d8b6b4de1139890b05a8241ec1a38a46263f4bf92"
+  },
   "files": 5,
   "bytes": 35,
   "uploaded": 5,
@@ -119,6 +124,11 @@ game/jp/ui/theme.json 7 060144c814d47387532143db0cf342d9484710d577aebe710aea69d6
   "layout": "stable",
   "region": "jp",
   "publication_id": "<UUID 2>",
+  "manifest": {
+    "key": "_sirius/files.jsonl",
+    "bytes": 1316,
+    "sha256": "4aa32dbaca8c54274a89d12d8b6b4de1139890b05a8241ec1a38a46263f4bf92"
+  },
   "files": 5,
   "bytes": 35,
   "uploaded": 0,
@@ -168,6 +178,11 @@ game/jp/ui/theme.json 7 060144c814d47387532143db0cf342d9484710d577aebe710aea69d6
   "layout": "stable",
   "region": "jp",
   "publication_id": "<UUID 2>",
+  "manifest": {
+    "key": "_sirius/files.jsonl",
+    "bytes": 1316,
+    "sha256": "4aa32dbaca8c54274a89d12d8b6b4de1139890b05a8241ec1a38a46263f4bf92"
+  },
   "files": 5,
   "bytes": 35,
   "uploaded": 0,
@@ -240,6 +255,11 @@ game/jp/ui/theme.json 7 e5444ad0a57665d8ae6caf82c4e6faffacdb028b539b4d4759470d22
   "layout": "stable",
   "region": "jp",
   "publication_id": "<UUID 3>",
+  "manifest": {
+    "key": "_sirius/files.jsonl",
+    "bytes": 1314,
+    "sha256": "2392d5dc176552cffaf4f91fe835320d969e15fb99ee432a216c83dc7e070daf"
+  },
   "files": 5,
   "bytes": 35,
   "uploaded": 2,
@@ -316,6 +336,11 @@ game/jp/ui/theme.json 7 060144c814d47387532143db0cf342d9484710d577aebe710aea69d6
   "layout": "stable",
   "region": "jp",
   "publication_id": "<UUID 4>",
+  "manifest": {
+    "key": "_sirius/files.jsonl",
+    "bytes": 1316,
+    "sha256": "4aa32dbaca8c54274a89d12d8b6b4de1139890b05a8241ec1a38a46263f4bf92"
+  },
   "files": 5,
   "bytes": 35,
   "uploaded": 2,
@@ -387,6 +412,11 @@ game/jp/ui/theme.json 7 e5444ad0a57665d8ae6caf82c4e6faffacdb028b539b4d4759470d22
   "layout": "stable",
   "region": "jp",
   "publication_id": "<UUID 5>",
+  "manifest": {
+    "key": "_sirius/files.jsonl",
+    "bytes": 1314,
+    "sha256": "2392d5dc176552cffaf4f91fe835320d969e15fb99ee432a216c83dc7e070daf"
+  },
   "files": 5,
   "bytes": 35,
   "uploaded": 2,

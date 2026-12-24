@@ -9,9 +9,10 @@ address belongs here.
 `cargo test --test 'golden_*'` runs them. The two goldens of decoding exports need FFmpeg and are
 ignored tests: set `SIRIUS_TEST_FFMPEG` to its path and add `-- --include-ignored`.
 
-`expected/` was recorded with the program of 1.2.9, so it describes behaviour that a change of the
-internal structure must keep. Three groups need Linux, because only there the program accepts the
-synthetic CDN certificate through `SSL_CERT_FILE`: the downloads, the update job and the log.
+`expected/` was first recorded with the program of 1.2.9, so it describes behaviour that a change of
+the internal structure must keep. Later differences are intended changes of behaviour. Three groups
+need Linux, because only there the program accepts the synthetic CDN certificate through
+`SSL_CERT_FILE`: the downloads, the update job and the log.
 
 - `SIRIUS_GOLDEN_BIN=PATH` runs the tests against another build, for example an older release.
 - `SIRIUS_GOLDEN_RECORD=1` writes `expected/` instead of comparing. Use it only for an intended

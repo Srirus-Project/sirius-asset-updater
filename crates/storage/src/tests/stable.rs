@@ -144,6 +144,11 @@ async fn stable_layout_publishes_readable_keys_and_uploads_only_changes() {
     );
     assert_eq!(version["publication_id"].as_str(), Some(result.id.as_str()));
     assert!(root.join("_sirius/summary.json").is_file());
+    assert_eq!(
+        version["manifest"],
+        sonic_rs::json!({"key": "_sirius/files.jsonl", "bytes": manifest.len(),
+            "sha256": sha256(manifest.as_bytes())})
+    );
 
     // Unchanged rerun uploads nothing; a changed texture uploads exactly that file.
     let result = config
