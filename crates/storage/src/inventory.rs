@@ -1,6 +1,6 @@
 //! Reads the allowlist of verified files, one JSON line per file.
-use crate::Error;
 use futures_util::{stream, Stream, StreamExt};
+use sirius_asset_core::Error;
 use sirius_asset_journal::verify::Object;
 use std::{collections::HashMap, path::Path};
 use tokio::io::{AsyncBufReadExt, BufReader};

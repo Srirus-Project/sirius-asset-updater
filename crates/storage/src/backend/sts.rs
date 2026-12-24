@@ -1,16 +1,15 @@
 //! Explicit AssumeRole credentials with bounded, non-redirecting STS transport.
-use crate::Error;
 use reqsign_aws_v4::{
     AssumeRoleCredentialProvider, AssumeRoleGrant, Credential, RequestSigner,
     StaticCredentialProvider,
 };
 use reqsign_core::{Context, HttpSend, ProvideCredential, ProvideCredentialChain, Signer};
 use serde::Deserialize;
-use sirius_asset_core::secret;
+use sirius_asset_core::{secret, Error};
 use std::{fmt, time::Duration};
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Config {
+pub struct AssumeRole {
     pub role_arn: String,
     pub region: String,
     pub session_name: String,
@@ -24,7 +23,7 @@ pub struct Config {
 fn duration() -> u32 {
     3600
 }
-impl Config {
+impl AssumeRole {
     fn host(&self) -> Result<String, Error> {
         if self.region.is_empty()
             || self.region.len() > 64
@@ -43,7 +42,7 @@ impl Config {
             Err(Error::Config)
         }
     }
-    pub fn validate(&self) -> Result<(), Error> {
+    pub(super) fn validate(&self) -> Result<(), Error> {
         self.host()?;
         if !(900..=43200).contains(&self.duration_seconds) {
             return Err(Error::Config);
@@ -56,7 +55,7 @@ impl Config {
             .validate_for_region(&self.region)
             .map_err(|_| Error::Config)
     }
-    pub(crate) fn chain(
+    pub(super) fn chain(
         &self,
         access: &str,
         secret: &str,
@@ -68,7 +67,7 @@ impl Config {
         }
         self.chain_from_source(base)
     }
-    pub(crate) fn chain_from_source(
+    pub(super) fn chain_from_source(
         &self,
         base: impl ProvideCredential<Credential = Credential>,
     ) -> Result<ProvideCredentialChain<Credential>, Error> {
@@ -212,8 +211,8 @@ mod tests {
         atomic::{AtomicUsize, Ordering},
         Arc,
     };
-    fn config(endpoint: &str) -> Config {
-        Config {
+    fn config(endpoint: &str) -> AssumeRole {
+        AssumeRole {
             role_arn: "arn:aws:iam::123456789012:role/fixture".into(),
             region: "us-east-1".into(),
             session_name: "sirius-fixture".into(),

@@ -1,8 +1,7 @@
 //! Write options of an S3 backend.
-use crate::Error;
 use opendal::services;
 use serde::Deserialize;
-use sirius_asset_core::secret;
+use sirius_asset_core::{secret, Error};
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -15,7 +14,7 @@ pub struct S3WriteOptions {
     pub kms_key_id_env: Option<String>,
 }
 impl S3WriteOptions {
-    pub(in crate::storage) fn validate(&self) -> Result<(), Error> {
+    pub(crate) fn validate(&self) -> Result<(), Error> {
         if self.default_acl.as_deref().is_some_and(|v| {
             !matches!(
                 v,

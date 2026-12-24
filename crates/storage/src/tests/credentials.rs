@@ -1,9 +1,13 @@
 use super::*;
-use sirius_asset_testkit::sts::{self, Sts};
+use sirius_asset_testkit::{
+    env::Variable,
+    s3::{self, S3},
+    sts::{self, Sts},
+};
 
 /// The role of the fixture, which this server hands out.
-pub(super) fn role(sts: &Sts) -> crate::storage_sts::Config {
-    crate::storage_sts::Config {
+pub(super) fn role(sts: &Sts) -> AssumeRole {
+    AssumeRole {
         role_arn: "arn:aws:iam::123456789012:role/fixture".into(),
         region: "us-east-1".into(),
         session_name: "sirius-fixture".into(),
@@ -48,7 +52,7 @@ async fn s3_assume_role_publishes_with_temporary_keys_and_bounds_stalled_acquisi
                 ..
             } = &mut storage.config.providers[0].backend
             {
-                *credentials_file = Some(Box::new(crate::storage_credentials::Config {
+                *credentials_file = Some(Box::new(CredentialsFile {
                     path: file,
                     profile: "default".into(),
                     refresh_seconds: 60,
@@ -103,7 +107,7 @@ async fn s3_shared_file_publication_selects_explicit_profile_and_rejects_mixed_s
         ..
     } = &mut server.config.providers[0].backend
     {
-        *credentials_file = Some(Box::new(crate::storage_credentials::Config {
+        *credentials_file = Some(Box::new(CredentialsFile {
             path,
             profile: "publisher".into(),
             refresh_seconds: 60,
@@ -125,4 +129,43 @@ async fn s3_shared_file_publication_selects_explicit_profile_and_rejects_mixed_s
         *access_key_id_env = server.env[0].name().into();
     }
     assert!(server.config.validate().is_err());
+}
+
+#[tokio::test]
+async fn storage_publishes_to_the_fake_s3_with_the_role_of_the_fake_sts() {
+    let (s3, sts) = (S3::start().await, Sts::start().await);
+    s3.require(sts::ACCESS_KEY, Some(sts::SESSION_TOKEN));
+    let access = Variable::new("ACCESS", s3::ACCESS_KEY);
+    let secret = Variable::new("SECRET", s3::SECRET_KEY);
+    let mut config: Config = yaml_serde::from_str(&format!(
+        "providers:\n- name: s3\n  backend:\n    type: s3\n    endpoint: {}\n    bucket: bucket\n    \
+         region: test-region\n    access_key_id_env: {}\n    secret_access_key_env: {}\n    \
+         assume_role: {{role_arn: 'arn:aws:iam::123456789012:role/fixture', region: us-east-1, \
+         session_name: fixture}}\n",
+        s3.endpoint(),
+        access.name(),
+        secret.name(),
+    ))
+    .unwrap();
+    let Backend::S3 { assume_role, .. } = &mut config.providers[0].backend else {
+        panic!("not an S3 provider");
+    };
+    assume_role.as_mut().unwrap().test_endpoint = Some(sts.endpoint().into());
+    let export = fixture();
+    let (_stop, stopped) = watch::channel(false);
+    let published = config.publish(export.path(), Region::Jp, stopped);
+    let prefix = published.await.unwrap().providers[0].prefix.clone();
+    assert_eq!((s3.rejected(), sts.requests().len()), (0, 1));
+    let names = [
+        "00000/payload.bin",
+        "complete.json",
+        "resources.jsonl",
+        "summary.json",
+    ];
+    assert_eq!(
+        s3.names(),
+        names.map(|name| format!("/bucket/{prefix}/{name}"))
+    );
+    let payload = s3.object(&format!("/bucket/{prefix}/00000/payload.bin"));
+    assert_eq!(payload.unwrap(), "synthetic export");
 }

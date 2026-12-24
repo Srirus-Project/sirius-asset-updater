@@ -81,15 +81,10 @@ edges = [
   "root -> cri",
   "root -> files",
   "root -> jobs",
-  "root -> layout",
   "root -> media",
   "root -> unity",
 ]
 owners = [
   "root -> axum",
   "root -> axum-server",
-  "root -> opendal",
-  "root -> opendal-http-transport-reqwest",
-  "root -> reqsign-aws-v4",
-  "root -> reqsign-core",
 ]

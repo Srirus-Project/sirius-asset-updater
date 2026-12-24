@@ -1,5 +1,5 @@
 use super::*;
-use crate::storage::remote_object::read;
+use crate::remote_object::read;
 use sirius_asset_testkit::sts::Sts;
 
 const LIMIT: u64 = 8;

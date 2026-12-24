@@ -1,6 +1,6 @@
 //! Reads one small object, for example a configuration that is kept in a store.
 use super::Backend;
-use crate::Error;
+use sirius_asset_core::Error;
 use std::time::Duration;
 
 /// Read the object `key` of a validated backend. `limit` bounds its size in bytes and `timeout` the

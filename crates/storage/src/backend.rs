@@ -1,16 +1,19 @@
 //! Where a provider keeps its objects.
 mod acl;
+mod credentials;
 mod local;
 mod s3;
+mod sts;
 mod write_options;
 
 pub(super) use acl::PublicReadPolicy;
+pub use credentials::CredentialsFile;
+pub use sts::AssumeRole;
 pub use write_options::S3WriteOptions;
 
-use crate::Error;
 use opendal::Operator;
 use serde::Deserialize;
-use sirius_asset_core::secret;
+use sirius_asset_core::{secret, Error};
 use sirius_asset_files::path::is_storage_name;
 use std::path::{Path, PathBuf};
 
@@ -25,9 +28,9 @@ pub enum Backend {
     },
     S3 {
         #[serde(default)]
-        credentials_file: Option<Box<crate::storage_credentials::Config>>,
+        credentials_file: Option<Box<CredentialsFile>>,
         #[serde(default)]
-        assume_role: Option<Box<crate::storage_sts::Config>>,
+        assume_role: Option<Box<AssumeRole>>,
         #[serde(default)]
         request_payer: bool,
         endpoint: String,

@@ -3,11 +3,10 @@ use super::{
     backend::storage_error, destination::Destination, progress::Reporter,
     remote_check::check_remote, runtime::Publisher,
 };
-use crate::Error;
 use futures_util::{FutureExt, Stream, StreamExt};
 use opendal::Operator;
 use sha2::{Digest, Sha256};
-use sirius_asset_core::cancel::cancelled;
+use sirius_asset_core::{cancel::cancelled, Error};
 use sirius_asset_journal::verify::Object;
 use sirius_asset_layout::content_type;
 use std::{

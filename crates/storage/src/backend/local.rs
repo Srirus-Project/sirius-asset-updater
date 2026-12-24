@@ -1,7 +1,7 @@
 //! A local directory.
 use super::storage_error;
-use crate::Error;
 use opendal::{services, Operator};
+use sirius_asset_core::Error;
 use std::path::{Component, Path};
 
 /// Open a destination, which must neither contain the export `source` nor lie in it.

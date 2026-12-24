@@ -1,14 +1,11 @@
 //! Updates the published tree in a fixed order that leaves `version.json` for last.
 use super::{manifest, version, StablePlan};
 use crate::{
-    region::Region,
-    storage::{
-        backend::storage_error, destination::Destination, progress::Reporter, runtime::Publisher,
-        target::StableCounts, upload::controlled,
-    },
-    Error,
+    backend::storage_error, destination::Destination, progress::Reporter, runtime::Publisher,
+    target::StableCounts, upload::controlled,
 };
 use futures_util::stream;
+use sirius_asset_core::{region::Region, Error};
 use sirius_asset_journal::verify::{self, Object};
 use std::{path::Path, time::Duration};
 use tokio::sync::watch;
@@ -16,18 +13,18 @@ use tokio::sync::watch;
 const SUMMARY: &str = "_sirius/summary.json";
 
 /// The publication an update belongs to.
-pub(in crate::storage) struct Context<'a> {
-    pub(in crate::storage) input: &'a Path,
-    pub(in crate::storage) region: Region,
-    pub(in crate::storage) id: &'a str,
-    pub(in crate::storage) report: &'a verify::Report,
+pub(crate) struct Context<'a> {
+    pub(crate) input: &'a Path,
+    pub(crate) region: Region,
+    pub(crate) id: &'a str,
+    pub(crate) report: &'a verify::Report,
 }
 
 impl Publisher<'_> {
     /// Publish readable keys in place under the prefix: upload new or changed files (compared with
     /// the previous manifest), optionally prune files the export no longer produces, then write
     /// `_sirius/files.jsonl`, `_sirius/summary.json` and finally `_sirius/version.json`.
-    pub(in crate::storage) async fn publish_stable(
+    pub(crate) async fn publish_stable(
         &self,
         destination: &Destination,
         stable: &StablePlan,

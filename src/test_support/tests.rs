@@ -1,18 +1,15 @@
 //! The testkit writes the formats of the product by itself. These tests compare the two, and run
 //! the clients of the product against the fake servers.
-use crate::{region::Region, CatalogClient, Config};
+use crate::{CatalogClient, Config};
 use sirius_asset_catalog::{verify, Receipt};
 use sirius_asset_testkit::{
     bundle,
     catalog::{CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
     cdn::Cdn,
     env::Variable,
-    export_tree,
     game_api::GameApi,
     publication,
-    s3::{self, S3},
     snapshot::{Snapshot, GLOBAL_BUNDLES, JP_BUNDLES},
-    sts::{self, Sts},
 };
 use std::{
     collections::BTreeMap,
@@ -192,43 +189,4 @@ async fn files_answered_together_need_a_client_that_overlaps_their_requests() {
         }
         assert_eq!(requested(), 1 + concurrency);
     }
-}
-
-#[tokio::test]
-async fn storage_publishes_to_the_fake_s3_with_the_role_of_the_fake_sts() {
-    let (s3, sts) = (S3::start().await, Sts::start().await);
-    s3.require(sts::ACCESS_KEY, Some(sts::SESSION_TOKEN));
-    let access = Variable::new("ACCESS", s3::ACCESS_KEY);
-    let secret = Variable::new("SECRET", s3::SECRET_KEY);
-    let mut config: crate::storage::Config = yaml_serde::from_str(&format!(
-        "providers:\n- name: s3\n  backend:\n    type: s3\n    endpoint: {}\n    bucket: bucket\n    \
-         region: test-region\n    access_key_id_env: {}\n    secret_access_key_env: {}\n    \
-         assume_role: {{role_arn: 'arn:aws:iam::123456789012:role/fixture', region: us-east-1, \
-         session_name: fixture}}\n",
-        s3.endpoint(),
-        access.name(),
-        secret.name(),
-    ))
-    .unwrap();
-    let crate::storage::Backend::S3 { assume_role, .. } = &mut config.providers[0].backend else {
-        panic!("not an S3 provider");
-    };
-    assume_role.as_mut().unwrap().test_endpoint = Some(sts.endpoint().into());
-    let export = export_tree::fixture();
-    let (_stop, stopped) = tokio::sync::watch::channel(false);
-    let published = config.publish(export.path(), Region::Jp, stopped);
-    let prefix = published.await.unwrap().providers[0].prefix.clone();
-    assert_eq!((s3.rejected(), sts.requests().len()), (0, 1));
-    let names = [
-        "00000/payload.bin",
-        "complete.json",
-        "resources.jsonl",
-        "summary.json",
-    ];
-    assert_eq!(
-        s3.names(),
-        names.map(|name| format!("/bucket/{prefix}/{name}"))
-    );
-    let payload = s3.object(&format!("/bucket/{prefix}/00000/payload.bin"));
-    assert_eq!(payload.unwrap(), "synthetic export");
 }

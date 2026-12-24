@@ -1,5 +1,5 @@
 //! Upload progress of one publication.
-use crate::Error;
+use sirius_asset_core::Error;
 use tokio::sync::watch;
 
 #[derive(Clone, Default)]

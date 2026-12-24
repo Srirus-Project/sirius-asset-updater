@@ -1,5 +1,5 @@
 use super::*;
-use crate::storage::{remote_check::check_remote, upload::WRITE_CHUNK};
+use crate::{remote_check::check_remote, upload::WRITE_CHUNK};
 
 #[tokio::test]
 async fn s3_signed_upload_retry_readback_and_failure_preserves_source() {

@@ -1,5 +1,5 @@
 //! `{region}` and `{server}` in configured locations.
-use crate::{region::Region, Error};
+use sirius_asset_core::{region::Region, Error};
 
 pub(super) fn region_template(value: &str, region: Region) -> Result<String, Error> {
     if value.len() > 4096 {

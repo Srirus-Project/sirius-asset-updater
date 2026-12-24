@@ -6,7 +6,7 @@ mod version;
 pub(super) use publish::Context;
 
 use super::journal_reader;
-use crate::Error;
+use sirius_asset_core::Error;
 use sirius_asset_layout::{Options, Plan};
 use std::{collections::HashMap, path::Path};
 

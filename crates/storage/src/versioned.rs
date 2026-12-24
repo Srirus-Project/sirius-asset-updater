@@ -1,7 +1,7 @@
 //! The versioned layout: an immutable tree per publication, closed by a completion marker.
 use super::{destination::Destination, inventory, progress::Reporter, runtime::Publisher};
-use crate::Error;
 use futures_util::StreamExt;
+use sirius_asset_core::Error;
 use std::path::Path;
 use tokio::sync::watch;
 

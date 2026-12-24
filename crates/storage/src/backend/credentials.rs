@@ -1,12 +1,12 @@
 //! Explicit, bounded shared-credential files. No ambient profile or executable providers.
-use crate::Error;
 use reqsign_aws_v4::Credential;
 use reqsign_core::{time::Timestamp, Context, ProvideCredential};
 use serde::Deserialize;
+use sirius_asset_core::Error;
 use std::{collections::BTreeMap, fmt, io::Read, path::PathBuf, time::Duration};
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Config {
+pub struct CredentialsFile {
     pub path: PathBuf,
     #[serde(default = "profile")]
     pub profile: String,
@@ -19,13 +19,13 @@ fn profile() -> String {
 fn refresh() -> u64 {
     60
 }
-impl fmt::Debug for Config {
+impl fmt::Debug for CredentialsFile {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("SiriusCredentialFile")
     }
 }
-impl Config {
-    pub(crate) fn read(&self) -> Result<Credential, Error> {
+impl CredentialsFile {
+    pub(super) fn read(&self) -> Result<Credential, Error> {
         if self.path.as_os_str().is_empty()
             || self.profile.is_empty()
             || self.profile.len() > 128
@@ -142,7 +142,7 @@ fn parse(text: &str, profile: &str) -> Result<BTreeMap<String, String>, Error> {
     }
     Ok(values)
 }
-impl ProvideCredential for Config {
+impl ProvideCredential for CredentialsFile {
     type Credential = Credential;
     async fn provide_credential(&self, _: &Context) -> reqsign_core::Result<Option<Credential>> {
         let file = self.clone();
@@ -180,7 +180,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let path = root.path().join("credentials");
         write(&path, &content("FIRSTKEY"));
-        let config = Config {
+        let config = CredentialsFile {
             path: path.clone(),
             profile: "publisher".into(),
             refresh_seconds: 1,
@@ -230,7 +230,7 @@ mod tests {
     fn shared_file_rejects_duplicates_commands_expired_keys_and_unsafe_files() {
         let root = tempfile::tempdir().unwrap();
         let path = root.path().join("credentials");
-        let config = Config {
+        let config = CredentialsFile {
             path: path.clone(),
             profile: "publisher".into(),
             refresh_seconds: 60,
@@ -260,7 +260,7 @@ mod tests {
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
             let link = root.path().join("link");
             symlink(&path, &link).unwrap();
-            assert!(Config {
+            assert!(CredentialsFile {
                 path: link,
                 ..config.clone()
             }

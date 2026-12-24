@@ -1,8 +1,12 @@
 use super::{runtime::Publisher, *};
-use crate::Error;
 use sha2::{Digest, Sha256};
+use sirius_asset_core::{region::Region, Error};
 use sirius_asset_testkit::s3::Fault;
-use std::{path::Path, sync::Arc, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
 use tokio::sync::{watch, Semaphore};
 
 mod credentials;

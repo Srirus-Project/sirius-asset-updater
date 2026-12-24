@@ -14,8 +14,6 @@ pub mod readiness;
 pub mod server;
 pub mod service;
 pub mod storage;
-pub mod storage_credentials;
-pub mod storage_sts;
 
 #[cfg(test)]
 mod test_support;

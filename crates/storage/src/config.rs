@@ -3,8 +3,8 @@ use super::{
     backend::{Backend, PublicReadPolicy},
     template::region_template,
 };
-use crate::{region::Region, Error};
 use serde::Deserialize;
+use sirius_asset_core::{region::Region, Error};
 use sirius_asset_files::path::is_storage_name;
 use sirius_asset_layout::Options;
 use std::collections::HashSet;

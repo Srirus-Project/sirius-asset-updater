@@ -1,7 +1,7 @@
 //! What a publication is called and what it reports.
 use super::config::{Config, Provider};
-use crate::{region::Region, Error};
 use serde::Serialize;
+use sirius_asset_core::{region::Region, Error};
 
 #[derive(Serialize)]
 pub struct Publication {

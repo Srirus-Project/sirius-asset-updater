@@ -1,6 +1,6 @@
 //! Synthetic exports and providers for the stable layout.
 use super::*;
-use crate::storage::config::stable_strip_prefixes;
+use crate::config::stable_strip_prefixes;
 use sirius_asset_journal::summary::ExportSummary;
 use sonic_rs::JsonValueTrait;
 use std::collections::{BTreeMap, HashSet};

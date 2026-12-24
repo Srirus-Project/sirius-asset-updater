@@ -1,29 +1,9 @@
-//! Verified, region-scoped publication of retained Sirius exports.
-mod backend;
-mod config;
-mod destination;
-mod inventory;
-mod journal_reader;
-mod progress;
-mod publish;
-mod remote_check;
-pub mod remote_object;
-mod runtime;
-mod stable;
-mod target;
-mod template;
-mod upload;
-mod versioned;
-
-pub use backend::{Backend, S3WriteOptions};
-pub use config::{Config, Layout, Provider};
-pub use progress::UploadProgress;
-pub use runtime::{PublishRuntime, ReleaseInfo};
-pub use target::{Plan, Publication, StableCounts, Target};
-
+//! The document of the `publish` and `plan-storage` commands.
 use crate::region::Region;
 use serde::Deserialize;
 use std::path::PathBuf;
+
+pub use sirius_asset_storage::Config;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -34,6 +14,3 @@ pub struct Command {
     pub region: Region,
     pub storage: Config,
 }
-
-#[cfg(test)]
-mod tests;

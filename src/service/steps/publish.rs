@@ -1,18 +1,15 @@
 //! Publishes a verified export to every configured provider.
 use super::Run;
-use crate::{
-    jobs::Progress,
-    storage::{self, Publication, PublishRuntime, ReleaseInfo, UploadProgress},
-    Error,
-};
+use crate::{jobs::Progress, Error};
 use sirius_asset_catalog::verify::Verification;
+use sirius_asset_storage::{Config, Publication, PublishRuntime, ReleaseInfo, UploadProgress};
 use std::{path::Path, time::Duration};
 use tokio::sync::watch;
 
 impl Run<'_> {
     pub(super) async fn publish(
         &self,
-        storage: storage::Config,
+        storage: Config,
         output: &Path,
         verified: &Verification,
     ) -> Result<Publication, Error> {

@@ -1,11 +1,8 @@
 //! `_sirius/version.json`: the publication that last completed.
 use super::publish::Context;
-use crate::{
-    region::Region,
-    storage::{runtime::ReleaseInfo, target::StableCounts},
-    Error,
-};
+use crate::{runtime::ReleaseInfo, target::StableCounts};
 use serde::Serialize;
+use sirius_asset_core::{region::Region, Error};
 use sirius_asset_journal::verify;
 
 pub(super) const PATH: &str = "_sirius/version.json";

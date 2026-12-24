@@ -1,8 +1,7 @@
 //! S3-compatible storage.
 use super::{storage_error, Backend};
-use crate::Error;
 use opendal::{services, HttpTransporter, OperationContext, Operator};
-use sirius_asset_core::secret;
+use sirius_asset_core::{secret, Error};
 use std::time::Duration;
 
 /// Build a signed, verified-TLS, no-proxy, no-redirect S3 operator for a validated backend.

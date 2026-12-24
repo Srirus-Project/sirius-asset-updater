@@ -1,9 +1,9 @@
 //! Compares a stored object with the bytes that were sent.
 use super::backend::storage_error;
-use crate::Error;
 use futures_util::StreamExt;
 use opendal::Operator;
 use sha2::{Digest, Sha256};
+use sirius_asset_core::Error;
 
 pub(super) async fn check_remote(
     op: &Operator,

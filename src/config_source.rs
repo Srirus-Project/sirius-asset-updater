@@ -7,12 +7,10 @@
 //! The storage code validates the backend and reads the object with its credential-file, STS and
 //! transport code, so the same verified-TLS, no-proxy, no-redirect policy applies. Errors are static
 //! and never contain the URI, endpoint, key, credential names or credential values.
-use crate::{
-    storage::{remote_object, Backend},
-    Error,
-};
+use crate::Error;
 use serde::Deserialize;
 use sirius_asset_config::Document;
+use sirius_asset_storage::{remote_object, AssumeRole, Backend, CredentialsFile};
 use std::{
     path::{Component, PathBuf},
     time::Duration,
@@ -61,9 +59,9 @@ struct S3Source {
     #[serde(default)]
     request_payer: bool,
     #[serde(default)]
-    credentials_file: Option<Box<crate::storage_credentials::Config>>,
+    credentials_file: Option<Box<CredentialsFile>>,
     #[serde(default)]
-    assume_role: Option<Box<crate::storage_sts::Config>>,
+    assume_role: Option<Box<AssumeRole>>,
     #[serde(default)]
     access_key_id_env: String,
     #[serde(default)]

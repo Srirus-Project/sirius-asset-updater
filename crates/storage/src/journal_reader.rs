@@ -1,5 +1,5 @@
 //! Reads what the layout planner needs from an export directory: the journal and the cue files.
-use crate::Error;
+use sirius_asset_core::Error;
 use sirius_asset_journal::report::ResourceReport;
 use sirius_asset_layout::{plan_resources, Options, Plan};
 use sonic_rs::{JsonContainerTrait, JsonValueTrait};
@@ -131,8 +131,8 @@ mod tests {
         assert!(matches!(plan(root.path()), Err(Error::Verification)));
     }
 
-    /// Plan a real export directory without publishing:
-    /// `SIRIUS_STABLE_JOURNAL_DIR=<export dir> cargo test --lib real_journal -- --ignored --nocapture`
+    /// Plan a real export directory without publishing. `SIRIUS_STABLE_JOURNAL_DIR` names it:
+    /// `cargo test --locked -p sirius-asset-storage real_journal -- --ignored --nocapture`
     /// `SIRIUS_STABLE_PLAN_FILE=<file>` also writes every planned pair as `<local path>\t<key>`,
     /// so that the complete key lists of two versions can be compared.
     #[test]

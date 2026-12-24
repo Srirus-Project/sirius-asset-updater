@@ -1,10 +1,8 @@
 //! `_sirius/files.jsonl`: the published keys, and what the next publication concludes from them.
 use crate::{
-    storage::{
-        backend::storage_error, destination::Destination, runtime::Publisher, upload::controlled,
-    },
-    Error,
+    backend::storage_error, destination::Destination, runtime::Publisher, upload::controlled,
 };
+use sirius_asset_core::Error;
 use sirius_asset_layout::{Entry, Plan};
 use std::{
     collections::{HashMap, HashSet},

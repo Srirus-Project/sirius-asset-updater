@@ -8,13 +8,13 @@ use super::{
     stable::{self, StablePlan},
     target::Publication,
 };
-use crate::{region::Region, Error};
-use sirius_asset_core::cancel::cancelled;
+use sirius_asset_core::{cancel::cancelled, region::Region, Error};
 use sirius_asset_journal::verify::{self, VerifiedExport};
 use std::path::Path;
 use tokio::sync::watch;
 
 impl Config {
+    /// Publish until it is done or the process is interrupted.
     pub async fn run(&self, input: &Path, region: Region) -> Result<Publication, Error> {
         let (tx, rx) = watch::channel(false);
         let work = self.publish(input, region, rx);
@@ -24,7 +24,7 @@ impl Config {
             _ = tokio::signal::ctrl_c() => { let _ = tx.send(true); work.await }
         }
     }
-    pub async fn publish(
+    pub(crate) async fn publish(
         &self,
         input: &Path,
         region: Region,

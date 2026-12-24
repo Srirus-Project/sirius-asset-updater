@@ -1,7 +1,7 @@
 //! A resolved provider, opened to receive the objects of one publication.
 use super::{backend::PublicReadPolicy, config::Provider, target::Target};
-use crate::{region::Region, Error};
 use opendal::Operator;
+use sirius_asset_core::{region::Region, Error};
 use std::path::Path;
 
 pub(super) struct Destination {
