@@ -1,14 +1,8 @@
-//! Serialized export options, one module per area.
-mod audio;
-mod cri;
-mod image;
+//! Moved to `sirius_asset_journal::options`, except for the settings that no export records.
 mod media_retry;
-mod selection;
-mod video;
 
-pub use audio::{AudioExport, AudioFormats};
-pub use cri::{ContainerMode, CriExport};
-pub use image::{ImageExport, ImageFormats, PngCompression};
 pub use media_retry::MediaRetry;
-pub use selection::{ExportProvider, Selection};
-pub use video::VideoExport;
+pub use sirius_asset_journal::options::{
+    AudioExport, AudioFormats, ContainerMode, CriExport, ExportProvider, ImageExport, ImageFormats,
+    PngCompression, Selection, VideoExport,
+};

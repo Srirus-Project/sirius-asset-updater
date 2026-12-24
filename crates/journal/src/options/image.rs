@@ -1,6 +1,6 @@
 //! Image renditions and their encoder settings.
-use crate::Error;
 use serde::{Deserialize, Serialize};
+use sirius_asset_core::Error;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]

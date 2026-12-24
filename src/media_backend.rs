@@ -1,10 +1,2 @@
-//! Encoding backend policy; stream-copy muxing and independent verification remain CLI operations.
-use serde::{Deserialize, Serialize};
-#[derive(Clone, Copy, Default, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Backend {
-    #[default]
-    Cli,
-    Ffi,
-    Auto,
-}
+//! Moved to `sirius_asset_journal::options::media_backend`.
+pub use sirius_asset_journal::options::media_backend::Backend;

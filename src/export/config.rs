@@ -115,7 +115,7 @@ impl ExportConfig {
     pub(super) fn raw_only(&self) -> bool {
         self.raw_bundles
             .as_ref()
-            .is_some_and(|r| r.mode == crate::raw_bundles::Mode::Only)
+            .is_some_and(crate::raw_bundles::Config::only)
     }
     pub fn validate(&self) -> Result<(), Error> {
         if let Some(log) = &self.logging {

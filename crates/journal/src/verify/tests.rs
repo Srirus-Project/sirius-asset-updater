@@ -1,48 +1,7 @@
 use super::*;
-use crate::export::ExportSummary;
-use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
+use crate::{options::read_kinds::Kind, summary::ExportSummary};
+use sirius_asset_testkit::export_tree::fixture;
 
-pub(crate) fn fixture() -> tempfile::TempDir {
-    let root = tempfile::tempdir().unwrap();
-    std::fs::create_dir(root.path().join("00000")).unwrap();
-    std::fs::write(root.path().join("00000/payload.bin"), b"synthetic export").unwrap();
-    let report = sonic_rs::json!({
-        "source":"synthetic.bundle", "source_sha256":"a".repeat(64), "output_directory":"00000",
-        "objects":1, "selected_objects":1, "skipped_objects":0, "errors":[],
-        "outputs":[{"path":"payload.bin", "kind":"binary", "bytes":16,
-                    "sha256":hex::encode(Sha256::digest(b"synthetic export"))}]
-    });
-    // This synthetic payload is 16 bytes; no game data is used.
-    let mut report = sonic_rs::to_vec(&report).unwrap();
-    report.push(b'\n');
-    std::fs::write(root.path().join("resources.jsonl"), report).unwrap();
-    let summary = ExportSummary {
-        schema_version: 4,
-        region: Region::Jp,
-        platform: "iOS".into(),
-        complete: true,
-        retained: true,
-        input_files: 1,
-        catalog_files: 1,
-        succeeded: 1,
-        output_files: 1,
-        output_bytes: 16,
-        unity_objects: 1,
-        selected_unity_objects: 1,
-        catalog_sha256: "b".repeat(64),
-        full_catalog: true,
-        full_export: true,
-        payloads: BTreeMap::from([("binary".into(), 1)]),
-        ..Default::default()
-    };
-    std::fs::write(
-        root.path().join("summary.json"),
-        sonic_rs::to_vec(&summary).unwrap(),
-    )
-    .unwrap();
-    root
-}
 #[tokio::test]
 async fn verification_progress_counts_only_verified_payloads_and_never_masks_failure() {
     let root = fixture();
@@ -91,10 +50,7 @@ async fn representation_override_cannot_claim_full_native_export() {
     summary.full_export = false;
     std::fs::write(&path, sonic_rs::to_vec(&summary).unwrap()).unwrap();
     assert!(!verify(root.path(), Region::Jp).await.unwrap().full_export);
-    summary
-        .read_kinds
-        .classes
-        .insert(28, crate::read_policy::Kind::Font);
+    summary.read_kinds.classes.insert(28, Kind::Font);
     std::fs::write(&path, sonic_rs::to_vec(&summary).unwrap()).unwrap();
     assert!(verify(root.path(), Region::Jp).await.is_err());
 }

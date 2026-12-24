@@ -1,7 +1,8 @@
 //! Reads `summary.json` and checks that its claims agree with each other.
 use super::{tree::regular, valid_digest, MAX_RESOURCES};
-use crate::{export::ExportSummary, region::Region, Error};
-use sha2::{Digest, Sha256};
+use crate::summary::ExportSummary;
+use sirius_asset_core::{region::Region, Error};
+use sirius_asset_files::digest;
 use std::path::Path;
 use tokio::io::AsyncReadExt;
 
@@ -33,7 +34,7 @@ pub(super) async fn read(path: &Path, region: Region, max_failed: usize) -> Resu
     Ok(Summary {
         declared,
         bytes: bytes.len() as u64,
-        sha256: hex::encode(Sha256::digest(&bytes)),
+        sha256: digest::sha256(&bytes),
     })
 }
 
@@ -52,15 +53,9 @@ fn contradicts(summary: &ExportSummary, region: Region, max_failed: usize) -> bo
         || summary.output_files == 0
         || summary.read_kinds.validate().is_err()
         || (summary.full_export && !summary.cri.full())
-        || summary
-            .raw_bundles
-            .as_ref()
-            .is_some_and(|r| r.validate().is_err())
-        || (summary.full_export
-            && summary
-                .raw_bundles
-                .as_ref()
-                .is_some_and(|r| r.mode == crate::raw_bundles::Mode::Only))
+        || summary.raw_bundles.as_ref().is_some_and(|raw| {
+            raw.validate().is_err() || (summary.full_export && raw.only())
+        })
         || !valid_digest(&summary.catalog_sha256)
         || (summary.full_export && (!summary.full_catalog || !summary.read_kinds.is_native()))
         || (summary.full_catalog && summary.input_files != summary.catalog_files)

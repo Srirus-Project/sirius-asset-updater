@@ -1,12 +1,14 @@
 //! The export directory on disk: regular files only, with exactly the declared names and contents.
 use super::MAX_RESOURCES;
-use crate::Error;
-use sha2::{Digest, Sha256};
+use sirius_asset_core::Error;
+use sirius_asset_files::{
+    digest::{self, Expect},
+    FileError,
+};
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
 };
-use tokio::io::AsyncReadExt;
 
 pub(super) async fn regular(path: &Path, directory: bool) -> Result<(), Error> {
     let meta = tokio::fs::symlink_metadata(path)
@@ -23,35 +25,14 @@ pub(super) async fn regular(path: &Path, directory: bool) -> Result<(), Error> {
     }
     Ok(())
 }
+/// Digest of a regular file of `expected` bytes that nobody writes to in the meantime.
 pub(super) async fn file_hash(path: &Path, expected: u64) -> Result<String, Error> {
     regular(path, false).await?;
-    let mut file = tokio::fs::File::open(path).await.map_err(|_| Error::Io)?;
-    let before = file.metadata().await.map_err(|_| Error::Io)?;
-    if before.len() != expected {
-        return Err(Error::Verification);
-    }
-    let mut hasher = Sha256::new();
-    let mut count = 0_u64;
-    let mut buffer = vec![0; 64 * 1024];
-    loop {
-        let n = file.read(&mut buffer).await.map_err(|_| Error::Io)?;
-        if n == 0 {
-            break;
-        }
-        count = count.checked_add(n as u64).ok_or(Error::Verification)?;
-        if count > expected {
-            return Err(Error::Verification);
-        }
-        hasher.update(&buffer[..n]);
-    }
-    let after = file.metadata().await.map_err(|_| Error::Io)?;
-    if count != expected
-        || after.len() != expected
-        || before.modified().ok() != after.modified().ok()
-    {
-        return Err(Error::Verification);
-    }
-    Ok(hex::encode(hasher.finalize()))
+    let digested = digest::file(path, Expect::Unchanged(expected)).await;
+    digested.map(|file| file.sha256).map_err(|e| match e {
+        FileError::Io(_) => Error::Io,
+        _ => Error::Verification,
+    })
 }
 /// Reject links, devices and unlisted files before reading any resource payload.
 pub(super) async fn exact_tree(root: &Path, expected: &HashSet<String>) -> Result<(), Error> {

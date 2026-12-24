@@ -4,14 +4,9 @@ use super::{
     tree::{exact_tree, file_hash, regular},
     valid_digest, Object, VerificationProgress,
 };
-use crate::{
-    export::{ExportSummary, ResourceReport},
-    export_options::ContainerMode,
-    raw_bundles::Mode,
-    Error,
-};
-use sha2::{Digest, Sha256};
-use sirius_asset_files::path::is_export_path;
+use crate::{options::ContainerMode, raw_bundles, report::ResourceReport, summary::ExportSummary};
+use sirius_asset_core::Error;
+use sirius_asset_files::{digest::Meter, path::is_export_path};
 use std::{
     collections::{BTreeMap, HashSet},
     path::Path,
@@ -57,17 +52,13 @@ pub(super) async fn check(
 ) -> Result<Journal, Error> {
     regular(path, false).await?;
     let mut lines = BufReader::new(tokio::fs::File::open(path).await.map_err(|_| Error::Io)?);
-    let mut hasher = Sha256::new();
+    let mut meter = Meter::new(u64::MAX);
     let mut journal = Journal::default();
     while let Some(line) = read_line(&mut lines).await? {
         if journal.names.len() >= summary.input_files {
             return Err(Error::Verification);
         }
-        hasher.update(&line);
-        journal.journal_bytes = journal
-            .journal_bytes
-            .checked_add(line.len() as u64)
-            .ok_or(Error::Verification)?;
+        meter.update(&line).map_err(|_| Error::Verification)?;
         let mut resource: ResourceReport =
             sonic_rs::from_slice(&line).map_err(|_| Error::Verification)?;
         journal.identify(&resource, summary)?;
@@ -111,7 +102,9 @@ pub(super) async fn check(
     if !journal.matches(summary) {
         return Err(Error::Verification);
     }
-    journal.journal_sha256 = hex::encode(hasher.finalize());
+    let digested = meter.finish();
+    journal.journal_bytes = digested.bytes;
+    journal.journal_sha256 = digested.sha256;
     Ok(journal)
 }
 
@@ -206,18 +199,8 @@ fn declared_paths(
     resource: &ResourceReport,
     summary: &ExportSummary,
 ) -> Result<HashSet<String>, Error> {
-    let raw_only = summary
-        .raw_bundles
-        .as_ref()
-        .is_some_and(|r| r.mode == Mode::Only);
-    if raw_only
-        && (resource.outputs.len() != 1
-            || resource.objects != 0
-            || resource.selected_objects != 0
-            || resource.skipped_objects != 0)
-    {
-        return Err(Error::Verification);
-    }
+    let raw = summary.raw_bundles.as_ref();
+    raw_bundles::check_resource(raw, resource)?;
     let mut paths = HashSet::new();
     for item in &resource.outputs {
         if (item.kind == "cri_acb_container" && summary.cri.acb != ContainerMode::Preserve)
@@ -225,18 +208,7 @@ fn declared_paths(
         {
             return Err(Error::Verification);
         }
-        if item.kind == "raw_bundle" {
-            let raw = summary.raw_bundles.as_ref().ok_or(Error::Verification)?;
-            if !raw.matches_path(&resource.source)
-                || item.path != raw.output_path(&resource.source)?
-                || item.sha256 != resource.source_sha256
-                || item.object.is_some()
-            {
-                return Err(Error::Verification);
-            }
-        } else if raw_only {
-            return Err(Error::Verification);
-        }
+        raw_bundles::check_output(raw, resource, item)?;
         if !is_export_path(&item.path)
             || !paths.insert(item.path.clone())
             || !valid_digest(&item.sha256)

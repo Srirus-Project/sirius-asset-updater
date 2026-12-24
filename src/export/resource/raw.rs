@@ -52,7 +52,7 @@ impl ExportConfig {
         }
         report.outputs.push(OutputRecord {
             path: relative,
-            kind: "raw_bundle".into(),
+            kind: crate::raw_bundles::KIND.into(),
             bytes,
             sha256,
             object: None,

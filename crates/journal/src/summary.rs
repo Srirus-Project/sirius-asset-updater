@@ -1,5 +1,12 @@
 //! `summary.json`: the recorded options and totals of one export.
+use crate::{
+    options::{
+        media_backend, read_kinds, AudioFormats, CriExport, ImageFormats, Selection, VideoExport,
+    },
+    raw_bundles,
+};
 use serde::{Deserialize, Serialize};
+use sirius_asset_core::region::Region;
 use std::collections::BTreeMap;
 
 #[derive(Default, Deserialize, Serialize)]
@@ -14,27 +21,27 @@ pub struct ExportSummary {
     #[serde(default)]
     pub full_export: bool,
     #[serde(default)]
-    pub selection: crate::export_options::Selection,
+    pub selection: Selection,
     #[serde(default)]
-    pub read_kinds: crate::read_policy::Policy,
+    pub read_kinds: read_kinds::Policy,
     #[serde(default)]
-    pub cri: crate::export_options::CriExport,
+    pub cri: CriExport,
     #[serde(default)]
-    pub raw_bundles: Option<crate::raw_bundles::Config>,
+    pub raw_bundles: Option<raw_bundles::Config>,
     #[serde(default)]
-    pub image: crate::export_options::ImageFormats,
+    pub image: ImageFormats,
     #[serde(default)]
-    pub audio: crate::export_options::AudioFormats,
+    pub audio: AudioFormats,
     #[serde(default)]
-    pub video: crate::export_options::VideoExport,
+    pub video: VideoExport,
     #[serde(default)]
-    pub media_backend: crate::media_backend::Backend,
+    pub media_backend: media_backend::Backend,
     #[serde(default)]
     pub selected_unity_objects: usize,
     #[serde(default)]
     pub skipped_unity_objects: usize,
     pub schema_version: u8,
-    pub region: crate::region::Region,
+    pub region: Region,
     pub platform: String,
     pub complete: bool,
     pub input_files: usize,

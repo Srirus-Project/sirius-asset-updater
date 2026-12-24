@@ -7,10 +7,8 @@ mod engines;
 mod image;
 mod media;
 mod recorder;
-mod report;
 mod resource;
 mod run;
-mod summary;
 #[cfg(test)]
 pub(crate) mod tests;
 mod unity;
@@ -18,8 +16,8 @@ mod worker;
 
 use crate::Error;
 pub use config::ExportConfig;
-pub(crate) use report::{ObjectIdentity, OutputRecord, ResourceReport};
-pub use summary::ExportSummary;
+pub(crate) use sirius_asset_journal::report::{ObjectIdentity, OutputRecord, ResourceReport};
+pub use sirius_asset_journal::summary::ExportSummary;
 
 fn err(e: impl std::fmt::Display) -> Error {
     Error::Export(e.to_string())

@@ -1,6 +1,6 @@
 //! The temporary allowlist of verified files, one JSON line per file.
-use crate::Error;
 use serde::{Deserialize, Serialize};
+use sirius_asset_core::Error;
 use tokio::io::AsyncWriteExt;
 
 #[derive(Deserialize, Serialize)]
