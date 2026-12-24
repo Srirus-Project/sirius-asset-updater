@@ -1,6 +1,6 @@
 //! Download configuration: roots, secrets and network limits, all without a request.
 use super::{config, global_config, upstream};
-use crate::{config::is_cdn_root, network, CdnAuth};
+use crate::{config::is_cdn_root, network, CatalogClient, CdnAuth};
 use sirius_asset_catalog::{CdnAuthorization, CATALOG_LOCALES};
 use sirius_asset_core::{
     region::{Platform, Region},
@@ -25,6 +25,9 @@ fn config_rejects_remote_plaintext_and_cdn_plaintext() {
         },
     )]);
     assert!(cfg.validate().is_err());
+    // The public constructor always validates, so nothing outside of the crate can use such a CDN.
+    let refused = CatalogClient::new(cfg, upstream::IDENTITY);
+    assert!(matches!(refused, Err(Error::Config)));
 }
 
 #[test]

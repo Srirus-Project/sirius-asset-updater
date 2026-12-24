@@ -1,5 +1,5 @@
 //! The download cache: identity, reuse, repair and its writer lock.
-use super::upstream::Upstream;
+use super::{files, upstream::Upstream};
 use crate::cache;
 use sirius_asset_catalog::Receipt;
 use sirius_asset_core::{provider::Provider, region::Region, Error};
@@ -91,6 +91,60 @@ async fn encrypted_cache_preserves_ciphertext_and_can_be_redecrypted_on_rerun() 
         std::fs::read(cache.path().join(id).join("data")).unwrap(),
         raw
     );
+}
+
+/// The names of the entries are a stored format: with other names an upgrade downloads everything again.
+#[test]
+fn cache_identity_of_earlier_versions_is_kept() {
+    let scope = "jp:release:iOS:https://static.example/asset/r1/iOS/h1/catalog_main.bin";
+    let catalog = "a".repeat(64);
+    for (provider, id) in [
+        (
+            Provider::Cri,
+            "b21692bcfe54f1323b37305d6e373e64af4b9c15f38911a01038459e2461c9fa",
+        ),
+        (
+            Provider::UnityBundle,
+            "add8e11ee98ff8766bd02bd686751e6e159f80de22f588d7e653eb4023f79d33",
+        ),
+        (
+            Provider::EncryptedBundle,
+            "9df713469ab356dbc0ee2776d2e34d418f3bd949cc4f51dc95853cac18632a3e",
+        ),
+    ] {
+        let name = cache::identity(scope, &catalog, "sound/voice.acb", provider);
+        assert_eq!(name, id);
+    }
+}
+
+#[tokio::test]
+async fn entries_of_earlier_versions_are_used_and_new_ones_have_the_same_files() {
+    const METADATA: &str = r#"{"bytes":5,"sha256":"a7937b64b8caa58f03721bb6bacf5c78cb235febe0e70b1b84cd99541461a08e"}"#;
+    let output = tempfile::tempdir().unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let mut upstream = Upstream::start(Region::Jp).await;
+    upstream.config.output = output.path().into();
+    upstream.enable_assets(false).cache_directory = Some(cache.path().into());
+    let catalog = catalog_fixture(&[("{Fwk.Resource.RemoteAssetDir}/a", CRI_PROVIDER)], false);
+    upstream.put_catalog(catalog.clone());
+    let entry = cache
+        .path()
+        .join(entry(&upstream, &catalog, "a", Provider::Cri));
+    std::fs::create_dir(&entry).unwrap();
+    std::fs::write(entry.join("metadata.json"), METADATA).unwrap();
+    std::fs::write(entry.join("data"), "first").unwrap();
+    // The CDN does not have the file, so only the entry can provide it.
+    let client = upstream.client();
+    let path = client.fetch().await.unwrap();
+    assert_eq!(std::fs::read(path.join("assets/a")).unwrap(), b"first");
+    assert_eq!(upstream.downloads("a"), 0);
+    std::fs::remove_dir_all(&entry).unwrap();
+    upstream.cdn.put("a", "first");
+    client.fetch().await.unwrap();
+    assert_eq!(upstream.downloads("a"), 1);
+    let expected = [("data", "first"), ("metadata.json", METADATA)];
+    let expected = expected.map(|(name, text)| (name.into(), text.into()));
+    assert_eq!(files(&entry), expected.into());
 }
 
 #[test]
