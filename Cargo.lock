@@ -2953,7 +2953,6 @@ dependencies = [
  "base64 0.22.1",
  "bytes",
  "chrono",
- "cridecoder",
  "ctr",
  "futures-util",
  "hex",

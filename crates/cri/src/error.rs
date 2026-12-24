@@ -1,8 +1,8 @@
 //! Why CRI data could not be read. The texts reach operators through the report of a resource.
-use crate::Error;
+use sirius_asset_core::Error;
 
 #[derive(Debug, thiserror::Error)]
-pub(in crate::export) enum CriError {
+pub enum CriError {
     /// The data breaks a rule of its format, or uses a part of it that is not supported.
     #[error("{0}")]
     Format(&'static str),
@@ -11,7 +11,7 @@ pub(in crate::export) enum CriError {
     Decoder(String),
 }
 impl CriError {
-    pub(super) fn decoder(error: impl std::fmt::Display) -> Self {
+    pub(crate) fn decoder(error: impl std::fmt::Display) -> Self {
         Self::Decoder(error.to_string())
     }
 }

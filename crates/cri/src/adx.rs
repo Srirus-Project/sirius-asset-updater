@@ -1,9 +1,9 @@
 //! ADX block validation and the audio track of USM files with old headers.
-use super::{adx_mask::legacy_audio_mask, CriError};
+use crate::{adx_mask::legacy_audio_mask, CriError};
 
 // Compatibility with pre-audio_codec USM headers. Keep chunk boundaries:
 // each audio packet leaves its first 0x140 bytes unmasked and resets the mask.
-pub(in crate::export) fn legacy_adx_stream(bytes: &[u8], key: u64) -> Result<Vec<u8>, CriError> {
+pub fn legacy_adx_stream(bytes: &[u8], key: u64) -> Result<Vec<u8>, CriError> {
     let mask = legacy_audio_mask(key);
     let mut result = Vec::new();
     let mut offset = 0;
@@ -36,7 +36,7 @@ pub(in crate::export) fn legacy_adx_stream(bytes: &[u8], key: u64) -> Result<Vec
 }
 
 /// Channels, sample rate, samples per channel and the length without the trailer.
-pub(in crate::export) fn adx_layout(bytes: &[u8]) -> Result<(u8, u32, u32, usize), CriError> {
+pub fn adx_layout(bytes: &[u8]) -> Result<(u8, u32, u32, usize), CriError> {
     let invalid = || CriError::Format("invalid or truncated ADX blocks");
     if bytes.len() < 24
         || bytes[..2] != [0x80, 0]
