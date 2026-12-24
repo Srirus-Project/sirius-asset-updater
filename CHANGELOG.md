@@ -14,8 +14,26 @@
   only the tests need are no longer compiled into it.
 - The repository is now a Cargo workspace: the download, the export, the storage, the job service and
   the HTTP surface live in crates of their own, and the program itself is only the command line.
-  Commands, configuration, routes, file formats and state files are unchanged; download caches, job
-  ledgers and stable publications of 1.2.9 are used as they are.
+  Commands, configuration, routes, file formats and state files are unchanged; job ledgers and stable
+  publications of 1.2.9 are used as they are.
+- A new resource version downloads only the files that changed. The download cache now follows the hash,
+  the CRC and the size that the catalog names for a file, and no longer the version of the catalog.
+  Region, environment, platform and CDN root still separate all entries. See
+  `docs/NETWORK.md#download-cache`.
+  - Each profile with a cache downloads its files once more after the update, about 8 GB for a full
+    catalog. Old entries stay on disk until they are deleted by hand.
+  - A cached file that the configured key does not decrypt is downloaded once more and replaced.
+    Before, it failed every run until it was deleted.
+  - A file whose length is not the one its catalog names is requested again within
+    `network.asset_retry` and fails with `transport_failed`. Before, it was accepted.
+- The default `protocol_version` for HK, EN and KR is 1.0.3 (was 1.0.1), as in the API proxy, and the
+  example configurations name it too. JP keeps 1.0.4.
+  - A Global profile that relied on the default now refuses snapshots from an older API that still
+    reports 1.0.1. Pin `protocol_version: 1.0.1` for such an API.
+  - The protocol version is part of the export cache identity, so such a profile exports once more.
+- New download option `version_policy`: `at_least` accepts snapshots whose client and protocol versions
+  are not lower than the configured ones, so that a client update needs no change of the updater. The
+  default `exact` works as before. See `docs/REGIONS.md#asset-updater`.
 - The Docker image compiles its dependencies in a layer of their own, so a change of the sources does
   not compile them again. The content of the image is unchanged.
 - Releases and images are published only after the new check `CI OK` has passed on the commit, and the
