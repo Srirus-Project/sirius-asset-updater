@@ -21,13 +21,18 @@ by default and then changes no file, summary or cache entry.
   in the API proxy, and the example configurations name it too. JP keeps 1.0.4. A profile that relied on the
   default refuses snapshots from an older API that still reports 1.0.1; pin `protocol_version: 1.0.1` for
   such an API.
+- **Lengths of the files.** A download is now refused if a file does not have the length that its catalog
+  names. The lengths of a JP catalog were compared with those of a complete download, but for a Global catalog
+  only with the files that come with the app. Check one Global catalog before the update; see
+  `docs/DEPLOYMENT_CHECKS.md#lengths-of-a-global-catalog`.
 - **Credentials of a stable layout** must be able to read `_sirius/version.json`, as they already read
   `_sirius/files.jsonl`.
 - **Scripts that match `pipeline_failed`** have to be changed, because a failed job now records the code of its
   error (see "Job service").
 - **Old keys in storage.** Some keys of the stable layout move once. `prune: true` deletes the old ones only if
   it is already set for the first publication after the update; later the manifest does not list them any
-  more. Without it they stay in storage. To delete them by hand, keep a copy of the old
+  more. Every stable tree has a manifest of its own, so leave the option on until all of them have been
+  published once. Without it they stay in storage. To delete them by hand, keep a copy of the old
   `_sirius/files.jsonl` and see `docs/STABLE_LAYOUT.md#objects-that-no-manifest-lists`.
 - **Time and space.** Each profile with a download cache downloads its files once more, about 8 GB for a full
   catalog. The old entries stay on disk until you delete them or set one of the new limits. As after every
@@ -99,10 +104,11 @@ Content that changes without a new option, in every layout:
 - New option `version_policy`: `at_least` accepts snapshots whose client and protocol versions are not lower
   than the configured ones, so that a client update needs no change of the updater. The default `exact`
   works as before. See `docs/REGIONS.md#asset-updater`.
-- New option `assets.max_missing_files` (at most 1,000): a run may finish without a few files that its catalog names
-  and the CDN does not have. Without the option one such file ends every run of the version, as before. A file counts as
-  missing only if the CDN answers 403 or 404 twice and still sends one of up to three other files of the
-  run, so wrong credentials are not taken for missing files. See `docs/NETWORK.md#missing-files`.
+- New option `assets.max_missing_files` (at most 1,000): a run may finish without a few files that its
+  catalog names and the CDN does not have. Without the option one such file ends every run of the version,
+  as before. A file counts as missing only if the CDN answers 403 or 404 twice and still sends one of up to
+  three other files of the run, so wrong credentials are not taken for missing files. See
+  `docs/NETWORK.md#missing-files`.
   - A missing file is a failed resource of the export. A stable layout publishes the rest within
     `max_failed_resources` and keeps the files it already has; a versioned layout refuses. A job whose
     `max_missing_files` is higher than this limit does not start, and its dry run reports

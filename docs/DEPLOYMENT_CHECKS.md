@@ -51,8 +51,35 @@ archives and Docker build contexts.
 5. Start the service. It refuses to start with service, storage or listener settings that it does not accept.
    Then submit every profile once with [`dry_run`](JOB_SERVICE.md#dry-run-planning), which reads the
    documents as a job does and starts nothing.
-6. Start one `update` per region. It should end as `completed` without `failed` in `outcome.export`, and
-   `_sirius/version.json` should name the new publication. Then give the service back to its scheduler.
+6. Start one `update` for every profile that publishes, not only one per region: profiles of a region can have
+   different languages, exports and stable trees. Only profiles that write the same files to the same tree need
+   one job together. Each job should end as `completed` without `failed` in `outcome.export`, and the
+   `_sirius/version.json` of every stable tree should name the new publication.
+7. If `prune: true` was set only for the update, take it out after all these jobs have completed. A tree that
+   was not published until then keeps its old keys. Then give the service back to its scheduler.
+
+### Lengths of a Global catalog
+
+Since the version after 1.2.9 every downloaded file must have the length that its catalog names; another one is
+requested again, and in the end the run fails with `transport_failed`. A JP catalog names the lengths of the
+files as the CDN sends them, which a complete download confirmed. For Global catalogs this is known only for the
+files that come with the app. If the CDN sent other lengths, no Global download could finish, so check it
+with one of these before the first update:
+
+- **Without a download.** A download that 1.2.9 published has its catalog as `catalog_main.bin`. Give the test of
+  the catalog this file, on a machine that can build the updater:
+
+  ```sh
+  SIRIUS_CATALOG_SAMPLE=/path/to/catalog_main.bin cargo test --locked -p sirius-asset-catalog \
+    real_catalog_rows_describe_every_file -- --ignored --nocapture
+  ```
+
+  It prints the number of remote files and the sum of their lengths. For a download of the whole catalog they
+  are equal to `asset_files_verified` and `asset_bytes_verified` in the output of
+  `sirius-asset-updater verify DIRECTORY`.
+- **With a small download.** Run the new program with a copy of the download document that has an output
+  and a cache of its own and an `assets.selection` of a few files, among them CRI files. The run must succeed,
+  and its log must not have the stage `asset_length`.
 
 ## Memory allocator of the image
 
