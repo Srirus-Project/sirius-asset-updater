@@ -85,6 +85,10 @@ the same shape. It has no job `id` and cannot be polled:
  "storage":{"providers":["primary"]}}
 ```
 
+`download.version_policy` appears only when the document accepts newer versions (`at_least`). Then a
+job can work with higher versions than the plan names; its [`target`](#target-versions) has the real
+ones.
+
 `issues` uses stable codes: `download_config_invalid`, `download_secrets_not_ready`,
 `export_config_invalid`, `export_secrets_not_ready` and `storage_config_invalid`; a section
 whose document is invalid is omitted. Like job status, the plan contains no filesystem paths,
@@ -108,13 +112,14 @@ Successful new jobs include an `outcome` saved in the same ledger transaction as
 - `publication_id`: null when no storage publication ran; otherwise the UUID of the verified
   storage publication described by the job's `publication.json`.
 
-Queued/running/failed/cancelled jobs have no outcome. An interrupted worker cannot leave a
-successful outcome; ledger write failure cannot acknowledge completion. Older completed records
-without this field remain readable but cannot prove catalog identity for automated reconciliation.
-Export catalog digest, region, platform and full-catalog scope must match the earlier input
-verification before the pipeline can complete. A successful subset or catalog-only job remains a
-subset: consumers must check `verification.full_catalog`, `export.full_export` and the requested
-retention/publication requirements, rather than trusting `completed` alone.
+Queued/running/failed/cancelled jobs have no outcome, but their [`target`](#target-versions) can
+already be known. An interrupted worker cannot leave a successful outcome; ledger write failure
+cannot acknowledge completion. Older completed records without this field remain readable but cannot
+prove catalog identity for automated reconciliation. Export catalog digest, region, platform and
+full-catalog scope must match the earlier input verification before the pipeline can complete. A
+successful subset or catalog-only job remains a subset: consumers must check
+`verification.full_catalog`, `export.full_export` and the requested retention/publication
+requirements, rather than trusting `completed` alone.
 
 The result excludes filesystem paths, CDN URLs and credential references. Version labels come
 from the verified local receipt; offline verification is not an independent assertion that the
@@ -176,6 +181,25 @@ All destinations must pass upload/read-back before optional local export cleanup
 Production acceptance of the service (full and incremental JP and Global HK runs, restart,
 cancellation, independent per-file audit) is recorded in [RESTORATION_1_2.md](RESTORATION_1_2.md).
 
+## Target versions
+
+`target` says which state of the game a job works on:
+
+```json
+"target":{"resource_version":"1.3.1","client_version":"1.0.4","protocol_version":"1.0.4"}
+```
+
+- An `update` has it about a second after the Game API has reported a snapshot that passes all
+  checks. An `export` or `verify` takes it from the receipt of its input, after the verification.
+- It is written once and stays when the job completes, fails, is cancelled or is interrupted. A
+  retry is a new job and finds out its own.
+- Without it the versions were not known yet, for example because the snapshot was refused or the
+  job has not started. Records of version 1.2.9 and earlier never have it.
+
+The log event `Job ended` has the same three fields. The versions are what the snapshot or the
+receipt says; only the `outcome` of a completed job proves that the files belong to them. Completion
+notices have no `target`, because their `outcome` names the resource version.
+
 ## Failed jobs
 
 The record of a failed job tells where and why it ended:
@@ -184,6 +208,7 @@ The record of a failed job tells where and why it ended:
 {"id":"...","request":{"region":"jp","profile":"jp-full","operation":"update"},"status":"failed",
  "created_at":"...","updated_at":"...",
  "progress":{"phase":"download","completed":12,"failed":0,"total":840,"bytes":73400320},
+ "target":{"resource_version":"1.3.1","client_version":"1.0.4","protocol_version":"1.0.4"},
  "failure":"upstream_http_status","http_status":404,"retry_of":null}
 ```
 
@@ -195,7 +220,8 @@ The record of a failed job tells where and why it ended:
   `publish_markers` and `publish_cleanup`. An empty phase means that the job failed before its first
   step, usually because of an invalid document.
 
-The log event `Job ended` has the same phase as `stage` and the same code as `error_code`.
+The log event `Job ended` has the same phase as `stage`, the same code as `error_code` and the
+versions of the [`target`](#target-versions).
 
 | Code | Meaning |
 | --- | --- |
@@ -203,7 +229,7 @@ The log event `Job ended` has the same phase as `stage` and the same code as `er
 | `preflight_failed` | A secret of the download document is missing or malformed |
 | `secret_unavailable` | Another secret, such as the CRI key or a storage credential, is missing or malformed |
 | `upstream_unavailable` | The Game API reports maintenance |
-| `invalid_snapshot` | The snapshot is stale, does not match the download document or changed during the download, or the input belongs to another region |
+| `invalid_snapshot` | The snapshot is stale, does not match the download document or changed during the download, or the input belongs to another region or names impossible versions |
 | `upstream_http_status` | The Game API or the CDN refused a request, see `http_status` |
 | `transport_failed` | The Game API, the CDN or the storage did not answer properly within the configured attempts and timeouts |
 | `size_limit` | A response or a file is larger than allowed |

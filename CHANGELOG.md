@@ -115,6 +115,10 @@
   the source in the MP4; libx264 chooses the frame types, as with the FFmpeg program. The bytes of these
   MP4 files change once. The original streams, the MKV and the CLI backend are unchanged, and the release
   archives and the image do not contain this feature.
+- A job record shows what the job works on as soon as that is known, and keeps it when the job fails
+  or is cancelled: `target: {resource_version, client_version, protocol_version}`. The log event
+  `Job ended` has the same fields. Older records load as they are, and an older program can read the
+  new ledger. See `docs/JOB_SERVICE.md#target-versions`.
 
 ## 1.2.9
 

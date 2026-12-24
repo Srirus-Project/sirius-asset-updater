@@ -1,8 +1,9 @@
 //! What a job is: request, state, progress and result, as clients and `jobs.json` see them.
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sirius_asset_catalog::verify::Verification;
+use sirius_asset_catalog::{verify::Verification, Versions};
 use sirius_asset_core::{region::Region, Error};
+use sirius_asset_files::path::is_release_name;
 
 #[derive(Debug, thiserror::Error)]
 pub enum JobError {
@@ -88,6 +89,9 @@ pub struct Job {
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub progress: Progress,
+    /// What the job works on, from the moment it is known. It stays when the job fails or is cancelled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<Versions>,
     /// Stable sanitized error code, never a raw upstream response or secret-bearing log.
     pub failure: Option<String>,
     /// What an upstream server answered with, if that is why the job failed.
@@ -130,6 +134,16 @@ impl From<&Error> for Failure {
             http_status: error.http_status(),
         }
     }
+}
+/// The names a snapshot may have, so that a record cannot hold a text of any length.
+pub(crate) fn valid_target(target: &Versions) -> bool {
+    [
+        &target.resource_version,
+        &target.client_version,
+        &target.protocol_version,
+    ]
+    .into_iter()
+    .all(|version| is_release_name(version))
 }
 pub(crate) fn valid_request(request: &Request) -> bool {
     request.region != Region::Cn

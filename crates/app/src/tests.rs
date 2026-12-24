@@ -4,6 +4,7 @@ mod failures;
 mod lifecycle;
 mod log_target;
 mod pipeline;
+mod versions;
 
 use crate::{Engine, EngineConfig, Profile};
 use sirius_asset_core::{identity::AppIdentity, region::Region, Error};

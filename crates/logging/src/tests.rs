@@ -33,6 +33,7 @@ fn application_logging_filters_levels_fields_and_dependency_targets_and_flushes_
             tracing::warn!(target: log::ROOT, error_code = "synthetic_failure", "safe failure event");
             tracing::info!(
                 target: log::ROOT,
+                resource_version = "r1",
                 client_version = "1.1.0",
                 protocol_version = "1.0.4",
                 provider = %"garage",
@@ -56,7 +57,7 @@ fn application_logging_filters_levels_fields_and_dependency_targets_and_flushes_
     );
     assert_eq!(rows[1]["level"].as_str(), Some("WARN"));
     assert!(text.contains(
-        r#""fields":{"bytes":3,"client_version":"1.1.0","expected_bytes":4,"message":"all of these fields are written","protocol_version":"1.0.4","provider":"garage"}"#
+        r#""fields":{"bytes":3,"client_version":"1.1.0","expected_bytes":4,"message":"all of these fields are written","protocol_version":"1.0.4","provider":"garage","resource_version":"r1"}"#
     ));
     assert!(!text.contains("must-not-appear"));
     assert!(!text.contains("\nforged-line"));

@@ -2,6 +2,7 @@ use sirius_asset_catalog::verify::Verification;
 
 mod failure;
 mod outbox;
+mod target;
 
 use super::*;
 use crate::Operation;

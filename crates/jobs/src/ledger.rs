@@ -1,6 +1,6 @@
 //! The contents of `jobs.json`: its schema, the checks on load and what a restart changes.
 use crate::{
-    model::{valid_request, Job, JobError, Status},
+    model::{valid_request, valid_target, Job, JobError, Status},
     outbox::{check_deliveries, CompletionDelivery},
 };
 use chrono::Utc;
@@ -59,6 +59,10 @@ fn check_jobs(jobs: &[Job]) -> Result<(), JobError> {
             || uuid::Uuid::parse_str(&job.id).is_err()
             || !ids.insert(&job.id)
             || !valid_request(&job.request)
+            || job
+                .target
+                .as_ref()
+                .is_some_and(|target| !valid_target(target))
         {
             return Err(JobError::Storage);
         }

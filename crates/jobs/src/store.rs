@@ -2,10 +2,13 @@
 use crate::{
     ledger::{Ledger, SCHEMA_VERSION},
     limits::Limits,
-    model::{valid_request, Failure, Job, JobError, Outcome, Progress, Request, Status},
+    model::{
+        valid_request, valid_target, Failure, Job, JobError, Outcome, Progress, Request, Status,
+    },
     outbox::{self, CompletionDelivery, CompletionTarget},
 };
 use chrono::Utc;
+use sirius_asset_catalog::Versions;
 use sirius_asset_files::digest::sha256;
 use std::{
     fs::{self, File, OpenOptions},
@@ -137,6 +140,7 @@ impl JobStore {
             created_at: now,
             updated_at: now,
             progress: Progress::default(),
+            target: None,
             failure: None,
             http_status: None,
             retry_of,
@@ -212,6 +216,24 @@ impl JobStore {
             job.progress = progress;
             Ok(())
         })
+    }
+    /// Records what a running job works on. This happens once: the same versions again change nothing, and
+    /// other ones are a conflict.
+    pub fn set_target(&mut self, id: &str, target: Versions) -> Result<(), JobError> {
+        if !valid_target(&target) {
+            return Err(JobError::Invalid);
+        }
+        let job = self.get(id).ok_or(JobError::NotFound)?;
+        match &job.target {
+            Some(known) if *known == target => Ok(()),
+            None if job.status.occupies_slot() => self
+                .mutate(id, |job| {
+                    job.target = Some(target);
+                    Ok(())
+                })
+                .map(drop),
+            _ => Err(JobError::Conflict),
+        }
     }
     /// Called only after the worker (including media subprocesses) has stopped.
     pub fn finish_with_outcome(

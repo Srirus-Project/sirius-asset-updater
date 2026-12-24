@@ -88,6 +88,11 @@ fn schema_2_is_written_as_it_was_read() {
         r#""failure":"upstream_http_status","http_status":404"#,
     );
     assert_eq!(reopened(&refused).unwrap(), refused);
+    let targeted = edited(
+        r#""failure":"job_timeout""#,
+        r#""target":{"resource_version":"r1","client_version":"1.1.0","protocol_version":"1.0.4"},"failure":"job_timeout""#,
+    );
+    assert_eq!(reopened(&targeted).unwrap(), targeted);
     let start = SCHEMA_2.find(r#""export":{"#).unwrap();
     let end = SCHEMA_2.find(r#","publication_id""#).unwrap();
     let verified = edited(&SCHEMA_2[start..end], r#""export":null"#);

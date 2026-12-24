@@ -1,6 +1,7 @@
 //! What a running job writes to the ledger about itself.
+use sirius_asset_catalog::Versions;
 use sirius_asset_core::{log, Error};
-use sirius_asset_jobs::{JobStore, Progress};
+use sirius_asset_jobs::{JobError, JobStore, Progress};
 use tokio::sync::Mutex;
 
 pub(crate) struct Reporter<'a> {
@@ -32,5 +33,17 @@ impl<'a> Reporter<'a> {
             .progress(self.job_id, progress)
             .map_err(|_| Error::Io)?;
         Ok(())
+    }
+    /// What the job works on. Only the first call writes; every step that knows the versions may repeat them.
+    pub(crate) async fn target(&self, versions: Versions) -> Result<(), Error> {
+        self.store
+            .lock()
+            .await
+            .set_target(self.job_id, versions)
+            .map_err(|error| match error {
+                // Only an input that no download wrote has such versions.
+                JobError::Invalid => Error::Snapshot,
+                _ => Error::Io,
+            })
     }
 }

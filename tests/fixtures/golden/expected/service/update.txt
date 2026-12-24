@@ -1,5 +1,5 @@
 === update jp-full
-{"id":"<UUID 1>","request":{"region":"jp","profile":"jp-full","operation":"update"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"publish","completed":5,"failed":0,"total":5,"bytes":3130},"failure":null,"retry_of":null,"outcome":{"verification":{"full_catalog":false,"catalog_remote_files":7,"catalog_verified":true,"region":"jp","platform":"iOS","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":5,"asset_bytes_verified":3130,"planned_remote_files":5,"embedded_locations":1,"decrypted_bundles":0},"export":{"full_export":false,"retained":true,"files":5,"bytes":3130},"publication_id":"<UUID 2>"}}
+{"id":"<UUID 1>","request":{"region":"jp","profile":"jp-full","operation":"update"},"status":"completed","created_at":"<TIME>Z","updated_at":"<TIME>Z","progress":{"phase":"publish","completed":5,"failed":0,"total":5,"bytes":3130},"target":{"resource_version":"5.0.0","client_version":"1.0.4","protocol_version":"1.0.4"},"failure":null,"retry_of":null,"outcome":{"verification":{"full_catalog":false,"catalog_remote_files":7,"catalog_verified":true,"region":"jp","platform":"iOS","environment":"release","resource_version":"5.0.0","platform_hash":"0123456789abcdef0123456789abcdef","catalog_sha256":"b3b80609707e4c96408b6e8faa2666de1b970401815b3b3ca04076c2e59ddd40","asset_files_verified":5,"asset_bytes_verified":3130,"planned_remote_files":5,"embedded_locations":1,"decrypted_bundles":0},"export":{"full_export":false,"retained":true,"files":5,"bytes":3130},"publication_id":"<UUID 2>"}}
 === sirius-asset-updater serve service.yaml
 exit code 0
 === log
@@ -21,7 +21,7 @@ exit code 0
 <TIME>+00:00 INFO sirius_asset_updater::export dropped=0 {"message":"export resource worker pool"}
 <TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"verify_export"}
 <TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job stage","stage":"publish"}
-<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"job_id":"<UUID 1>","message":"Job ended","region":"jp","stage":"publish","status":"Completed"}
+<TIME>+00:00 INFO sirius_asset_updater::service dropped=0 {"client_version":"1.0.4","job_id":"<UUID 1>","message":"Job ended","protocol_version":"1.0.4","region":"jp","resource_version":"5.0.0","stage":"publish","status":"Completed"}
 === published/game/jp/_sirius/version.json
 {
   "schema_version": 1,

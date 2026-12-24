@@ -1,5 +1,5 @@
 //! Offline receipt verification; never follows asset symlinks or contacts a server.
-use crate::{Catalog, Receipt};
+use crate::{Catalog, Receipt, Versions};
 use serde::{Deserialize, Serialize};
 use sirius_asset_core::{provider::Provider, region::Region, Error};
 use sirius_asset_files::{
@@ -70,6 +70,12 @@ async fn hash(path: &Path, bytes: u64) -> Result<Digested, Error> {
         .map_err(|_| Error::Verification)
 }
 pub async fn verify(directory: &Path) -> Result<Verification, Error> {
+    verify_with_versions(directory)
+        .await
+        .map(|(report, _)| report)
+}
+/// Also returns the versions that the receipt names. The report itself repeats only the resource version.
+pub async fn verify_with_versions(directory: &Path) -> Result<(Verification, Versions), Error> {
     let root = tokio::fs::canonicalize(directory)
         .await
         .map_err(|_| Error::Verification)?;
@@ -157,7 +163,7 @@ pub async fn verify(directory: &Path) -> Result<Verification, Error> {
             return Err(Error::Verification);
         }
     }
-    Ok(result)
+    Ok((result, receipt.snapshot.versions()))
 }
 
 #[cfg(test)]

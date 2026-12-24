@@ -129,6 +129,10 @@ impl State {
             }
         };
         self.completion.wake();
+        let target = job.target.as_ref();
+        let resource_version = target.map(|versions| versions.resource_version.as_str());
+        let client_version = target.map(|versions| versions.client_version.as_str());
+        let protocol_version = target.map(|versions| versions.protocol_version.as_str());
         if job.status == Status::Failed {
             tracing::warn!(
                 target: log::SERVICE,
@@ -137,6 +141,9 @@ impl State {
                 stage = job.progress.phase,
                 status = ?job.status,
                 error_code = job.failure.as_deref(),
+                resource_version,
+                client_version,
+                protocol_version,
                 "Job ended"
             );
         } else {
@@ -146,6 +153,9 @@ impl State {
                 region = job.request.region.name(),
                 stage = job.progress.phase,
                 status = ?job.status,
+                resource_version,
+                client_version,
+                protocol_version,
                 "Job ended"
             );
         }

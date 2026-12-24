@@ -4,7 +4,7 @@ use super::{
     upstream::{assets, Upstream},
 };
 use crate::{crypt::BundleKey, Progress};
-use sirius_asset_catalog::{verify, Receipt};
+use sirius_asset_catalog::{verify, Receipt, Versions};
 use sirius_asset_core::{region::Region, Error};
 use sirius_asset_files::lock::Guard;
 use sirius_asset_testkit::{
@@ -277,6 +277,11 @@ async fn download_progress_reports_verified_batches_before_completion_and_resets
     let (tx, mut rx) = tokio::sync::watch::channel(Progress::default());
     let mut client = upstream.client();
     client.set_download_progress(tx);
+    let expected = Versions {
+        resource_version: "r1".into(),
+        client_version: "1.0.4".into(),
+        protocol_version: "1.0.4".into(),
+    };
     {
         let work = client.fetch();
         tokio::pin!(work);
@@ -286,8 +291,9 @@ async fn download_progress_reports_verified_batches_before_completion_and_resets
                     result = &mut work => panic!("stalled download completed: {}", result.is_ok()),
                     result = rx.changed() => {
                         result.unwrap();
-                        let p = *rx.borrow();
+                        let p = rx.borrow().clone();
                         if p.completed == 1 {
+                            assert_eq!(p.versions, Some(expected.clone()));
                             assert_eq!(p.total, Some(2));
                             assert_eq!(p.bytes, 5);
                             break;
@@ -308,11 +314,12 @@ async fn download_progress_reports_verified_batches_before_completion_and_resets
     upstream.cdn.stall("b", false);
     let path = client.fetch().await.unwrap();
     assert_eq!(verify::verify(&path).await.unwrap().asset_files_verified, 2);
-    let p = *rx.borrow();
+    let p = rx.borrow().clone();
     assert_eq!((p.completed, p.total, p.bytes), (2, Some(2), 11));
+    assert_eq!(p.versions, Some(expected));
     // Failure before a plan exists cannot retain counters from a previous run.
     std::env::remove_var(&client.config.internal_token_env);
     assert!(matches!(client.fetch().await, Err(Error::Preflight)));
-    let p = *rx.borrow();
-    assert_eq!((p.completed, p.total, p.bytes), (0, None, 0));
+    let p = rx.borrow().clone();
+    assert_eq!(p, Progress::default());
 }

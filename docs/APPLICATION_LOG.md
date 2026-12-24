@@ -66,12 +66,12 @@ HTTP/TLS/debug payload logging is disabled. `RUST_LOG` is not an alternate confi
 
 Allowed fields are message/event/stage/region/job_id/status/error_code, progress counters
 (completed/failed/total/bytes/cache_hits), expected_bytes, listen/operation/attempt,
-client_version/protocol_version of a snapshot and the configured name of a storage provider. The log
-drops every other field of an event without a trace. Headers, bodies, URLs, credentials, raw decoder
-errors and resource names are not recorded by application call sites.
-This is a field/target policy, not a sanitizer for arbitrary secrets embedded in allowed fields;
-keep future event messages static and use sanitized error codes. CLI error diagnostics and
-per-resource export reports retain their existing, separate behavior.
+resource_version/client_version/protocol_version of a snapshot and the configured name of a storage
+provider. The log drops every other field of an event without a trace. Headers, bodies, URLs,
+credentials, raw decoder errors and resource names are not recorded by application call sites. This
+is a field/target policy, not a sanitizer for arbitrary secrets embedded in allowed fields; keep
+future event messages static and use sanitized error codes. CLI error diagnostics and per-resource
+export reports retain their existing, separate behavior.
 
 Library embedders own their tracing subscriber; parsing a library configuration alone does
 not install a process-global logger. The shipped command-line entry points initialize it.

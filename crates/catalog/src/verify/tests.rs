@@ -1,5 +1,5 @@
 //! Offline verification of a finished download.
-use super::verify;
+use super::{verify, verify_with_versions};
 use crate::{Catalog, Receipt};
 #[cfg(unix)]
 use sirius_asset_core::Error;
@@ -93,6 +93,18 @@ async fn generated_downloads_are_verified_and_serialized_like_the_product_does()
         assert_eq!(report.region.name(), region);
         assert_eq!(report.asset_files_verified, files);
         assert_eq!(report.decrypted_bundles, decrypted);
+        let (_, versions) = verify_with_versions(&path).await.unwrap();
+        let expected = if region == "jp" {
+            ["r1", "1.0.4", "1.0.4"]
+        } else {
+            ["1.0.0.104", "1.0.1", "1.0.3"]
+        };
+        let named = [
+            versions.resource_version,
+            versions.client_version,
+            versions.protocol_version,
+        ];
+        assert_eq!(named, expected);
         let text = std::fs::read_to_string(path.join("receipt.json")).unwrap();
         let receipt: Receipt = sonic_rs::from_str(&text).unwrap();
         assert_eq!(sonic_rs::to_string_pretty(&receipt).unwrap(), text);

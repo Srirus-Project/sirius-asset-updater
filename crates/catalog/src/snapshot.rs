@@ -71,6 +71,13 @@ pub struct Snapshot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cdn_authorization: Option<CdnAuthorization>,
 }
+/// The versions that tell one published state of a region from another.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct Versions {
+    pub resource_version: String,
+    pub client_version: String,
+    pub protocol_version: String,
+}
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SnapshotResponse {
@@ -78,6 +85,13 @@ pub struct SnapshotResponse {
     pub stale: bool,
 }
 impl Snapshot {
+    pub fn versions(&self) -> Versions {
+        Versions {
+            resource_version: self.resource_version.clone(),
+            client_version: self.client_version.clone(),
+            protocol_version: self.protocol_version.clone(),
+        }
+    }
     pub fn region_identity(&self) -> Result<Region, Error> {
         match (self.schema_version, self.region) {
             (1, None) if self.platform == "iOS" && self.protocol_version == "1.0.3" => {

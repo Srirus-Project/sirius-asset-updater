@@ -1,13 +1,14 @@
 //! Client and protocol versions that are newer than the configured ones.
 use super::{config, global_config, upstream::Upstream};
-use crate::Config;
-use sirius_asset_catalog::{verify, Receipt, VersionPolicy};
+use crate::{Config, Progress};
+use sirius_asset_catalog::{verify, Receipt, VersionPolicy, Versions};
 use sirius_asset_core::{log, region::Region, Error};
 use sirius_asset_testkit::{
     catalog::{catalog, catalog_fixture, CRI_PROVIDER},
     log::Capture,
 };
 use std::path::Path;
+use tokio::sync::watch;
 
 /// Servers of a game that was updated to client 1.1.0, and a client configured for 1.0.4.
 async fn updated_game(output: &Path, policy: VersionPolicy) -> Upstream {
@@ -63,6 +64,35 @@ async fn an_updated_game_is_refused_until_the_policy_allows_newer_versions() {
     verify::verify(&path).await.unwrap();
     let expected = ["1.1.0", "1.0.4"].map(String::from);
     assert_eq!(logged_versions(&capture), [expected]);
+}
+
+/// Whoever watches a run learns what it works on also when it fails, but not from a snapshot that is refused.
+#[tokio::test]
+async fn progress_names_the_versions_of_an_accepted_snapshot_only() {
+    let dir = tempfile::tempdir().unwrap();
+    let upstream = updated_game(dir.path(), VersionPolicy::AtLeast).await;
+    upstream.cdn.answer("catalog_main.bin", 404, "");
+    let (sender, receiver) = watch::channel(Progress::default());
+    let mut client = upstream.client();
+    client.set_download_progress(sender);
+    let result = client.fetch().await;
+    assert!(matches!(result, Err(Error::Status(404))));
+    let expected = Progress {
+        versions: Some(Versions {
+            resource_version: "r1".into(),
+            client_version: "1.1.0".into(),
+            protocol_version: "1.0.4".into(),
+        }),
+        ..Progress::default()
+    };
+    assert_eq!(*receiver.borrow(), expected);
+    // The next run starts from nothing.
+    upstream
+        .api
+        .update(|snapshot| snapshot.client_version = "1.0.3".into());
+    let result = client.fetch().await;
+    assert!(matches!(result, Err(Error::Snapshot)));
+    assert_eq!(*receiver.borrow(), Progress::default());
 }
 
 #[tokio::test]

@@ -15,5 +15,5 @@ pub use receipt::{AssetReceipt, Receipt, UpdateReceipt};
 pub use selection::Selection;
 pub use snapshot::{
     CatalogLayout, CatalogTarget, CdnAccess, CdnAuthorization, Expected, Snapshot,
-    SnapshotResponse, VersionPolicy, CATALOG_LOCALES,
+    SnapshotResponse, VersionPolicy, Versions, CATALOG_LOCALES,
 };

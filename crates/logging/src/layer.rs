@@ -42,6 +42,7 @@ fn permitted(name: &str) -> bool {
             | "listen"
             | "operation"
             | "attempt"
+            | "resource_version"
             | "client_version"
             | "protocol_version"
             | "provider"

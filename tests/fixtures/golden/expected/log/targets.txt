@@ -44,7 +44,7 @@
 {"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 1>","message":"Job stage","stage":"export"}}
 {"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::export","queue_dropped_records":0,"fields":{"message":"export resource worker pool"}}
 {"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 1>","message":"Job stage","stage":"verify_export"}}
-{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 1>","message":"Job ended","region":"jp","stage":"verify_export","status":"Completed"}}
+{"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"client_version":"1.0.4","job_id":"<UUID 1>","message":"Job ended","protocol_version":"1.0.4","region":"jp","resource_version":"5.0.0","stage":"verify_export","status":"Completed"}}
 {"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 2>","message":"Job started","region":"hk","stage":"started"}}
 {"timestamp":"<TIME>+00:00","level":"INFO","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"job_id":"<UUID 2>","message":"Job stage","stage":"verify"}}
 {"timestamp":"<TIME>+00:00","level":"WARN","target":"sirius_asset_updater::service","queue_dropped_records":0,"fields":{"error_code":"invalid_snapshot","job_id":"<UUID 2>","message":"Job ended","region":"hk","stage":"verify","status":"Failed"}}

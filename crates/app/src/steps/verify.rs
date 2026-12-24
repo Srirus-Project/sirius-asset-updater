@@ -1,6 +1,6 @@
 //! Offline verification of the job's input and of the export made from it.
 use super::Run;
-use sirius_asset_catalog::verify::{verify, Verification};
+use sirius_asset_catalog::verify::{verify_with_versions, Verification};
 use sirius_asset_core::{cancel::cancelled, Error};
 use sirius_asset_jobs::Progress;
 use sirius_asset_journal::verify::{verify_with_progress, Report, VerificationProgress};
@@ -11,13 +11,14 @@ impl Run<'_> {
     pub(super) async fn verify_input(&self, input: &Path) -> Result<Verification, Error> {
         self.progress.phase("verify").await?;
         let mut stop = self.stop.clone();
-        let verified = tokio::select! {
-            result = verify(input) => result?,
+        let (verified, versions) = tokio::select! {
+            result = verify_with_versions(input) => result?,
             _ = cancelled(&mut stop) => return Err(Error::Cancelled),
         };
         if verified.region != self.profile.region {
             return Err(Error::Snapshot);
         }
+        self.progress.target(versions).await?;
         self.write_report("verification.json", &verified).await?;
         Ok(verified)
     }

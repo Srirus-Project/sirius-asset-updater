@@ -6,6 +6,7 @@ use super::{
     profile, request, Workers,
 };
 use crate::{EngineConfig, Profile};
+use sirius_asset_catalog::Versions;
 use sirius_asset_jobs::{Job, Operation, Status};
 use sirius_asset_testkit::{
     catalog::UNITY_PROVIDER,
@@ -19,8 +20,8 @@ use sirius_asset_testkit::{
 };
 use std::{collections::BTreeMap, path::Path};
 
-/// Runs one job of the only profile and returns its record, whose code and step the log has to repeat.
-async fn failed(config: EngineConfig, operation: Operation) -> Job {
+/// Runs one job of the only profile and returns its record, whose code, step and versions the log has to repeat.
+pub(super) async fn failed(config: EngineConfig, operation: Operation) -> Job {
     let capture = Capture::start();
     let name = config.profiles.keys().next().unwrap().clone();
     let engine = open(config).unwrap();
@@ -38,10 +39,15 @@ async fn failed(config: EngineConfig, operation: Operation) -> Job {
     assert_eq!(event.level, tracing::Level::WARN);
     assert_eq!(event.fields["stage"], job.progress.phase);
     assert_eq!(event.fields["error_code"], *job.failure.as_ref().unwrap());
+    let field = |name| event.fields.get(name).map(String::as_str);
+    let version = |name: fn(&Versions) -> &String| job.target.as_ref().map(|v| name(v).as_str());
+    assert_eq!(field("resource_version"), version(|v| &v.resource_version));
+    assert_eq!(field("client_version"), version(|v| &v.client_version));
+    assert_eq!(field("protocol_version"), version(|v| &v.protocol_version));
     job
 }
 /// Downloads from the Game API at `origin`.
-fn updating(root: &Path, origin: &str, secret: &Variable) -> EngineConfig {
+pub(super) fn updating(root: &Path, origin: &str, secret: &Variable) -> EngineConfig {
     let document = root.join("download.yaml");
     std::fs::write(&document, documents::download(origin, secret.name())).unwrap();
     let profile = Profile {
@@ -50,7 +56,7 @@ fn updating(root: &Path, origin: &str, secret: &Variable) -> EngineConfig {
     };
     config(root, BTreeMap::from([("update".into(), profile)]))
 }
-fn reason(job: &Job) -> (&str, Option<u16>, &str) {
+pub(super) fn reason(job: &Job) -> (&str, Option<u16>, &str) {
     let code = job.failure.as_deref().unwrap();
     (code, job.http_status, &job.progress.phase)
 }
@@ -70,12 +76,14 @@ async fn a_failed_download_names_the_stale_snapshot_or_the_refusal() {
     let settings = updating(root.path(), api.root(), &secret);
     let job = failed(settings, Operation::Update).await;
     assert_eq!(reason(&job), ("invalid_snapshot", None, "download"));
+    assert_eq!(job.target, None);
 
     let api = Server::start(|_| async { Response::new(403, "synthetic refusal") }).await;
     let settings = updating(root.path(), api.origin(), &secret);
     let job = failed(settings, Operation::Update).await;
     let expected = ("upstream_http_status", Some(403), "download");
     assert_eq!(reason(&job), expected);
+    assert_eq!(job.target, None);
 }
 
 #[tokio::test]

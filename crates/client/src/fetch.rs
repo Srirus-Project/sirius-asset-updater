@@ -15,7 +15,7 @@ impl CatalogClient {
     /// stays behind, except for complete files in the cache. A run that is dropped while it removes old
     /// files from the cache has finished: its directory stays.
     pub async fn fetch(&self) -> Result<PathBuf, Error> {
-        self.report_download(0, None, 0);
+        self.report_start();
         if !self.config.check_secrets().ready {
             return Err(Error::Preflight);
         }
@@ -39,6 +39,7 @@ impl CatalogClient {
         cache: Option<&mut Cache>,
     ) -> Result<PathBuf, Error> {
         let target = snapshot.target(&self.config.expected(), Utc::now())?;
+        self.report_versions(snapshot.snapshot.versions());
         if self.config.version_policy != VersionPolicy::Exact {
             // Under the exact policy the configuration names them already.
             tracing::info!(
