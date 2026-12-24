@@ -80,7 +80,7 @@ exit code 0
 {"path":"class/102/every.assets/text_mesh/thing.json","bytes":20,"sha256":"7efa517c4c972716780a4cb15ef88342fa8724c0fbc9c8d7deb0af1e2258e423","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":102,"container":"Assets/AddressableResources/Class/102/Every.asset","name":"Thing"}
 {"path":"class/108/every.assets/light/thing.json","bytes":20,"sha256":"4d6899511a90fb9273630bea5131aa06f5c1901c0c1305b77ec81e7cf3ac762d","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":108,"container":"Assets/AddressableResources/Class/108/Every.asset","name":"Thing"}
 {"path":"class/111/every.assets/animation/thing.json","bytes":20,"sha256":"2999052c82e06673b05dc31cb4d778aa4d7954c5fac9f87f116eb4a75efbc1c0","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":111,"container":"Assets/AddressableResources/Class/111/Every.asset","name":"Thing"}
-{"path":"class/114/every.assets/monobehaviour/thing.json","bytes":20,"sha256":"3f61c2e0701da9a3dfca63769360499ebc7660d23a8cfb637f89326fe22328dc","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Class/114/Every.asset","name":"Thing"}
+{"path":"class/114/every.json","bytes":20,"sha256":"3f61c2e0701da9a3dfca63769360499ebc7660d23a8cfb637f89326fe22328dc","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Class/114/Every.asset","name":"Thing"}
 {"path":"class/115/every.assets/monoscript/thing.json","bytes":20,"sha256":"898ce99a45270e5aa6e67436ae6d91fcab30b3ba4c80b1efa9ad1193ee0f4d33","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":115,"container":"Assets/AddressableResources/Class/115/Every.asset","name":"Thing"}
 {"path":"class/117/every.assets/texture3d/thing.json","bytes":20,"sha256":"7604cd314961adc600a18b86db5b12a14e28e38aee443ff73ec14aa5b254a402","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":117,"container":"Assets/AddressableResources/Class/117/Every.asset","name":"Thing"}
 {"path":"class/120/every.assets/line_renderer/thing.json","bytes":20,"sha256":"92d6d94f96a9bf5a3349282e59db6b85298e7f267dfc2d2aef421a226c03a55d","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":120,"container":"Assets/AddressableResources/Class/120/Every.asset","name":"Thing"}
@@ -179,7 +179,7 @@ exit code 0
 assets/_bundles/adv_bundle/asset_bundle/x.bundle.json 21 b239b9fe4f4f6b785b420f6b80aae7dcc8407b98a61d6444e4348ea5c98fd66d
 assets/_bundles/atlas/class_id12345/classid12345_0.json 20 9199d3236d06769a443cd5fddadbdbae73c201feb41e3da2a41c2547eb4d6e1f
 assets/_bundles/atlas/monobehaviour/monobehaviour_0.json 14 b21e1d5f4d51114ed78f66e4a573136560bb6ae6f9ad049cb6b74842b798ad55
-assets/_sirius/files.jsonl 37603 f842703e4631205b43aba393acaf5d79cecd8f1cebaaccd2a01b723876cb00fc
+assets/_sirius/files.jsonl 37576 116ae07aff349b53d06e09efb316a463201f6e2d924de287ffc8709a14c0e9da
 assets/_sirius/summary.json 876 5c4e3e9498e85cf1ff2c08a2db6f4db72a0974583b5d4612939139aeb0dcbada
 assets/_sirius/version.json
 assets/a/b.assets/gameobject/same.json 3 7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed
@@ -191,7 +191,7 @@ assets/class/1/every.assets/gameobject/thing.json 16 0f7bccf1daf8e63d00a89807e7d
 assets/class/102/every.assets/text_mesh/thing.json 20 7efa517c4c972716780a4cb15ef88342fa8724c0fbc9c8d7deb0af1e2258e423
 assets/class/108/every.assets/light/thing.json 20 4d6899511a90fb9273630bea5131aa06f5c1901c0c1305b77ec81e7cf3ac762d
 assets/class/111/every.assets/animation/thing.json 20 2999052c82e06673b05dc31cb4d778aa4d7954c5fac9f87f116eb4a75efbc1c0
-assets/class/114/every.assets/monobehaviour/thing.json 20 3f61c2e0701da9a3dfca63769360499ebc7660d23a8cfb637f89326fe22328dc
+assets/class/114/every.json 20 3f61c2e0701da9a3dfca63769360499ebc7660d23a8cfb637f89326fe22328dc
 assets/class/115/every.assets/monoscript/thing.json 20 898ce99a45270e5aa6e67436ae6d91fcab30b3ba4c80b1efa9ad1193ee0f4d33
 assets/class/117/every.assets/texture3d/thing.json 20 7604cd314961adc600a18b86db5b12a14e28e38aee443ff73ec14aa5b254a402
 assets/class/120/every.assets/line_renderer/thing.json 20 92d6d94f96a9bf5a3349282e59db6b85298e7f267dfc2d2aef421a226c03a55d
@@ -381,7 +381,7 @@ exit code 0
 {"path":"AddressableResources/Class/102/Every.assets/text_mesh/Thing.json","bytes":20,"sha256":"7efa517c4c972716780a4cb15ef88342fa8724c0fbc9c8d7deb0af1e2258e423","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":102,"container":"Assets/AddressableResources/Class/102/Every.asset","name":"Thing"}
 {"path":"AddressableResources/Class/108/Every.assets/light/Thing.json","bytes":20,"sha256":"4d6899511a90fb9273630bea5131aa06f5c1901c0c1305b77ec81e7cf3ac762d","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":108,"container":"Assets/AddressableResources/Class/108/Every.asset","name":"Thing"}
 {"path":"AddressableResources/Class/111/Every.assets/animation/Thing.json","bytes":20,"sha256":"2999052c82e06673b05dc31cb4d778aa4d7954c5fac9f87f116eb4a75efbc1c0","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":111,"container":"Assets/AddressableResources/Class/111/Every.asset","name":"Thing"}
-{"path":"AddressableResources/Class/114/Every.assets/monobehaviour/Thing.json","bytes":20,"sha256":"3f61c2e0701da9a3dfca63769360499ebc7660d23a8cfb637f89326fe22328dc","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Class/114/Every.asset","name":"Thing"}
+{"path":"AddressableResources/Class/114/Every.json","bytes":20,"sha256":"3f61c2e0701da9a3dfca63769360499ebc7660d23a8cfb637f89326fe22328dc","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Class/114/Every.asset","name":"Thing"}
 {"path":"AddressableResources/Class/115/Every.assets/monoscript/Thing.json","bytes":20,"sha256":"898ce99a45270e5aa6e67436ae6d91fcab30b3ba4c80b1efa9ad1193ee0f4d33","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":115,"container":"Assets/AddressableResources/Class/115/Every.asset","name":"Thing"}
 {"path":"AddressableResources/Class/117/Every.assets/texture3d/Thing.json","bytes":20,"sha256":"7604cd314961adc600a18b86db5b12a14e28e38aee443ff73ec14aa5b254a402","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":117,"container":"Assets/AddressableResources/Class/117/Every.asset","name":"Thing"}
 {"path":"AddressableResources/Class/120/Every.assets/line_renderer/Thing.json","bytes":20,"sha256":"92d6d94f96a9bf5a3349282e59db6b85298e7f267dfc2d2aef421a226c03a55d","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":120,"container":"Assets/AddressableResources/Class/120/Every.asset","name":"Thing"}
@@ -486,7 +486,7 @@ assets/AddressableResources/Class/1/Every.assets/gameobject/Thing.json 16 0f7bcc
 assets/AddressableResources/Class/102/Every.assets/text_mesh/Thing.json 20 7efa517c4c972716780a4cb15ef88342fa8724c0fbc9c8d7deb0af1e2258e423
 assets/AddressableResources/Class/108/Every.assets/light/Thing.json 20 4d6899511a90fb9273630bea5131aa06f5c1901c0c1305b77ec81e7cf3ac762d
 assets/AddressableResources/Class/111/Every.assets/animation/Thing.json 20 2999052c82e06673b05dc31cb4d778aa4d7954c5fac9f87f116eb4a75efbc1c0
-assets/AddressableResources/Class/114/Every.assets/monobehaviour/Thing.json 20 3f61c2e0701da9a3dfca63769360499ebc7660d23a8cfb637f89326fe22328dc
+assets/AddressableResources/Class/114/Every.json 20 3f61c2e0701da9a3dfca63769360499ebc7660d23a8cfb637f89326fe22328dc
 assets/AddressableResources/Class/115/Every.assets/monoscript/Thing.json 20 898ce99a45270e5aa6e67436ae6d91fcab30b3ba4c80b1efa9ad1193ee0f4d33
 assets/AddressableResources/Class/117/Every.assets/texture3d/Thing.json 20 7604cd314961adc600a18b86db5b12a14e28e38aee443ff73ec14aa5b254a402
 assets/AddressableResources/Class/120/Every.assets/line_renderer/Thing.json 20 92d6d94f96a9bf5a3349282e59db6b85298e7f267dfc2d2aef421a226c03a55d
@@ -573,7 +573,7 @@ assets/AddressableResources/X.assets/gameobject/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
 assets/_bundles/adv_bundle/asset_bundle/x.bundle.json 21 b239b9fe4f4f6b785b420f6b80aae7dcc8407b98a61d6444e4348ea5c98fd66d
 assets/_bundles/atlas/class_id12345/ClassID12345_0.json 20 9199d3236d06769a443cd5fddadbdbae73c201feb41e3da2a41c2547eb4d6e1f
 assets/_bundles/atlas/monobehaviour/MonoBehaviour_0.json 14 b21e1d5f4d51114ed78f66e4a573136560bb6ae6f9ad049cb6b74842b798ad55
-assets/_sirius/files.jsonl 39547 1296a9679c0d7dbf6e4fb99a4960c5f0f645a9a9fed07896f276e36a996a6914
+assets/_sirius/files.jsonl 39520 0db08c5f31a5cbdf55ce5d1647b86fcb22abd78131137574469b841157ae910c
 assets/_sirius/summary.json 876 5c4e3e9498e85cf1ff2c08a2db6f4db72a0974583b5d4612939139aeb0dcbada
 assets/_sirius/version.json
 assets/com.x/Pkg.json 16 81d22610d3a6ab1acf4d1fac51c8952016ad4b128f173f1feab0ea8cfcb4000d

@@ -8,9 +8,9 @@
 //! - Unity objects: the container path without the configured prefix, with the output extension
 //!   (`Assets/AddressableResources/Adv/x/back.png` -> `adv/x/back.png`). Other objects of the same
 //!   container go to `<container stem>.assets/<type dir>/<object stem>.<ext>`; a MonoBehaviour
-//!   named like its container and the single Texture2D named like its container stay flat;
-//!   fonts sit next to the container. Objects without a container go to
-//!   `_bundles/<bundle>/<type dir>/`.
+//!   named like its container, the single MonoBehaviour of an `.asset`, the single TextAsset of a
+//!   text file and the single Texture2D named like its container stay flat; fonts sit next to the
+//!   container. Objects without a container go to `_bundles/<bundle>/<type dir>/`.
 //! - CRI resources (`cri_assets_cri/...`, hash suffix removed): ACB tracks are named by cue in a
 //!   directory per ACB, USM outputs sit next to each other as `<stem>.<ext>`.
 //! - Collisions resolve in catalog order: byte-identical content is written once, different
@@ -20,6 +20,7 @@
 //!
 //! Planning is a pure function of the export records and the cue names. This crate does no IO: the
 //! caller reads both from the export directory.
+mod census;
 mod claim;
 mod class_names;
 mod container;

@@ -1,5 +1,13 @@
 //! Keys from the container path of a Unity object.
+use sirius_asset_journal::report::ObjectIdentity;
 
+/// The container path of an object. A blank one counts as none.
+pub(super) fn container_of(object: &ObjectIdentity) -> Option<&str> {
+    object
+        .container
+        .as_deref()
+        .filter(|container| !container.trim().is_empty())
+}
 /// Container without the first matching prefix, normal components only (`paths.rs:455-479`).
 pub(super) fn strip_container(container: &str, prefixes: &[String]) -> Vec<String> {
     let normalized = container.replace('\\', "/");

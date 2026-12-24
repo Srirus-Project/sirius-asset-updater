@@ -29,6 +29,13 @@
   - The single texture of a container whose name differs from the container only in case has the
     container path: `x.assets/texture2d/<name>.png` → `x.png`. No key moves in a sample of 1,568
     bundles of two JP releases with about 100,000 objects.
+  - The only MonoBehaviour of an `.asset` container has the container path, whatever its name says:
+    `x.assets/monobehaviour/<name>.json` → `x.json`, and files of an embedded ACB
+    `x.assets/monobehaviour/<name>/` → `x/`. Such a file is loaded by its path, so nobody notices a
+    wrong name in it.
+  - The only TextAsset of a text file has the name of the file: `x.assets/text_asset/<name>.bytes` →
+    `x.txt`. TextAssets that another asset refers to, such as the parts of an ACB in an `.asset`,
+    keep their keys. No key of the sample moves by either rule.
 
 ## 1.2.9
 

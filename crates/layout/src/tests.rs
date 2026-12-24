@@ -1,6 +1,7 @@
 use super::{class_names::snake_case, *};
 use sirius_asset_journal::report::{ObjectIdentity, OutputRecord, ResourceReport};
 
+mod single_objects;
 mod textures;
 
 fn out(

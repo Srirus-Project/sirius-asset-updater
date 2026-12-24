@@ -1,29 +1,39 @@
 //! Keys of Unity objects.
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use crate::{
+    census::Census,
     class_names::{class_name, semantic_dir},
-    container::{container_key, strip_container},
+    container::{container_key, container_of, strip_container},
     cri_keys::cri_location,
     names::{file_name, fix_file_name, join_ext, loose, split_ext, with_extension},
 };
 use sirius_asset_journal::report::{ObjectIdentity, OutputRecord, ResourceReport};
 
+/// Containers that can refer to a text file: assets that Unity serializes itself. An object that
+/// such an asset refers to has its container.
+const REFERRING_CONTAINERS: [&str; 6] = [
+    "asset",
+    "controller",
+    "playable",
+    "prefab",
+    "signal",
+    "unity",
+];
+
 pub(super) struct ObjectKeys<'a> {
     strip_prefixes: &'a [String],
-    /// (stripped container key) -> number of Texture2D objects and whether the single one
-    /// is named like the container.
-    textures: HashMap<String, (usize, bool)>,
+    census: Census<'a>,
     unnamed: HashMap<(String, i32), usize>,
     /// Stem already chosen for an unnamed object, so all outputs of the object agree.
     stems: HashMap<(String, i64), String>,
 }
 
 impl<'a> ObjectKeys<'a> {
-    pub(super) fn new(resources: &[ResourceReport], strip_prefixes: &'a [String]) -> Self {
+    pub(super) fn new(resources: &'a [ResourceReport], strip_prefixes: &'a [String]) -> Self {
         Self {
             strip_prefixes,
-            textures: count_textures(resources, strip_prefixes),
+            census: Census::new(resources, strip_prefixes),
             unnamed: HashMap::new(),
             stems: HashMap::new(),
         }
@@ -89,8 +99,7 @@ impl<'a> ObjectKeys<'a> {
             .map(str::to_string)
             .unwrap_or_else(|| format!("ClassID{}", object.class_id));
         let ext = split_ext(file_name(&output.path)).1.to_string();
-        let container = object.container.as_deref().filter(|c| !c.trim().is_empty());
-        let Some(container) = container else {
+        let Some(container) = container_of(object) else {
             // No container: keep objects of one bundle together instead of the original's
             // flat `<name>.<ext>` at the export root.
             let (_, bundle) = cri_location(resource.source.trim_end_matches(".bundle"));
@@ -110,6 +119,11 @@ impl<'a> ObjectKeys<'a> {
         let scope = container_key(&parts, &file);
         let (container_stem, container_ext) = split_ext(&file);
         let container_stem = container_stem.to_string();
+        let container_is = |ext: &str| container_ext.eq_ignore_ascii_case(ext);
+        let named_like_container =
+            |name: &str| loose(&fix_file_name(name)) == loose(&container_stem);
+        let name = object.name.as_deref();
+        let is_single = self.census.is_single(resource, &scope, object.class_id);
         let flat = |ext: &str| {
             let mut p = parts.clone();
             p.push(with_extension(&file, ext));
@@ -131,17 +145,17 @@ impl<'a> ObjectKeys<'a> {
             // `x.bytes` -> `x`, other container extensions are kept (`paths` rewrite in
             // `payload/naming.rs:33-59`, without turning `foo.txt` into `foo`).
             // Several TextAssets in one container (e.g. `x.asset` holding `x-002`, `x-003`, ...)
-            // are named like MonoBehaviours instead of all claiming the container path.
-            49 if object
-                .name
-                .as_deref()
-                .is_some_and(|n| loose(&fix_file_name(n)) != loose(&container_stem))
-                && !container_ext.eq_ignore_ascii_case("bytes") =>
+            // and one that another asset refers to are named like MonoBehaviours instead of
+            // claiming the container path. The single one of a text file is that file, whatever
+            // its name says.
+            49 if name.is_some_and(|name| !named_like_container(name))
+                && !container_is("bytes")
+                && (!is_single || REFERRING_CONTAINERS.iter().any(|ext| container_is(ext))) =>
             {
                 nested(self, "text_asset")
             }
             49 => {
-                if container_ext.eq_ignore_ascii_case("bytes") {
+                if container_is("bytes") {
                     let mut p = parts.clone();
                     p.push(container_stem);
                     p
@@ -153,20 +167,19 @@ impl<'a> ObjectKeys<'a> {
                     p
                 }
             }
-            // MonoBehaviour named like its container stays flat (`paths.rs:107-128`).
-            114 if object
-                .name
-                .as_deref()
-                .is_some_and(|n| loose(&fix_file_name(n)) == loose(&container_stem)) =>
+            // MonoBehaviour named like its container stays flat (`paths.rs:107-128`), and so does
+            // the single one of an `.asset`: the file is loaded by its path, so nobody notices a
+            // wrong name in it. With several, the name tells the main object from the others; in a
+            // `.prefab` they are components of game objects.
+            114 if name.is_some_and(named_like_container)
+                || (is_single && container_is("asset")) =>
             {
                 flat(&ext)
             }
             // Texture2D: the single texture named like its container stays flat, every other
             // texture of the container is named (`paths.rs:526-573`).
-            28 => match self.textures.get(&scope) {
-                Some((1, true)) => flat(&ext),
-                _ => nested(self, "texture2d"),
-            },
+            28 if self.census.is_texture_file(&scope) => flat(&ext),
+            28 => nested(self, "texture2d"),
             // Fonts sit next to the container under their own name (`paths.rs:270-281`).
             128 => {
                 let stem = self.object_stem(object, &scope, &class);
@@ -182,41 +195,4 @@ impl<'a> ObjectKeys<'a> {
             },
         }
     }
-}
-
-/// Texture2D objects of the successful resources per container.
-fn count_textures(
-    resources: &[ResourceReport],
-    strip_prefixes: &[String],
-) -> HashMap<String, (usize, bool)> {
-    let mut textures: HashMap<String, (usize, bool)> = HashMap::new();
-    for resource in resources.iter().filter(|r| r.errors.is_empty()) {
-        let mut seen = HashSet::new();
-        for output in &resource.outputs {
-            let Some(object) = &output.object else {
-                continue;
-            };
-            if object.class_id != 28 || !seen.insert((object.source_file.clone(), object.path_id)) {
-                continue;
-            }
-            let Some(container) = object.container.as_deref().filter(|c| !c.trim().is_empty())
-            else {
-                continue;
-            };
-            let mut parts = strip_container(container, strip_prefixes);
-            let Some(file) = parts.pop() else { continue };
-            // Case is ignored as in the original, but `_` and `-` count: `loose` is for classes whose
-            // name is written with other separators than the container.
-            let named_like = object.name.as_deref().is_some_and(|name| {
-                let folded = |stem: &str| fix_file_name(stem).to_lowercase();
-                folded(name) == folded(split_ext(&file).0)
-            });
-            let entry = textures
-                .entry(container_key(&parts, &file))
-                .or_insert((0, false));
-            entry.0 += 1;
-            entry.1 = entry.0 == 1 && named_like;
-        }
-    }
-    textures
 }

@@ -45,8 +45,8 @@ The export itself keeps numbered local directories; game names only become keys.
 | --- | --- |
 | Unity object | container without the first matching `strip_prefixes` entry, output extension: `Assets/AddressableResources/Adv/Chat/back.png` → `adv/chat/back.png` |
 | Other objects of that container | `<container stem>.assets/<type dir>/<object name>.<ext>` (`sprite`, `gameobject`, `transform`, `recttransform`, `monobehaviour`, `mesh_renderer`, …) |
-| Flat exceptions | MonoBehaviour named like its container; the single Texture2D named like its container, ignoring case; fonts next to the container; AudioClip, VideoClip, MovieTexture, SpriteAtlas and classes without a known name |
-| TextAsset | container file name; `x.bytes` → `x`, `x.acb.bytes` → `x.acb`. Several TextAssets in one container that are not named like it go to `<stem>.assets/text_asset/<name>.bytes` |
+| Flat exceptions | MonoBehaviour named like its container; the single MonoBehaviour of an `.asset`, whatever its name; the single Texture2D named like its container, ignoring case; fonts next to the container; AudioClip, VideoClip, MovieTexture, SpriteAtlas and classes without a known name |
+| TextAsset | container file name; `x.bytes` → `x`, `x.acb.bytes` → `x.acb`. TextAssets that are not named like their container go to `<stem>.assets/text_asset/<name>.bytes` if there are several or if the container is an asset that refers to them (`.asset`, `.prefab`, `.playable`, `.controller`, `.signal`, `.unity`) |
 | MonoBehaviours of a `.playable` container | merged into one file at the container path: `timeline/x.playable` → `timeline/x.json`, `{container, object_count, objects: [{name, asset_type, data}]}` sorted by name, then bundle order (the original's `payload/playable.rs`) |
 | Texture2DArray | `<container stem>.assets/texture2d_array/<name>/layer_0000.png`, one image per layer |
 | ACB embedded in a Unity object | `<object key without extension>/<cue>.wav` and `<cue>.cues.json` |
@@ -54,6 +54,9 @@ The export itself keeps numbered local directories; game names only become keys.
 | Object without container | `_bundles/<bundle>/<type dir>/<name>.<ext>` |
 | CRI ACB (`x_assets_x/dir/name_<hash>`) | `x/dir/name/<cue>.wav` and `<cue>.cues.json`, named by the first cue of each track; a track played by several cues is also published under each further cue name (same content, as the original wrote one file per cue); tracks without a cue keep their index (`00001.wav`). Non-HCA tracks (ADX and others) are published as stored (`.adx`/`.bin`) |
 | CRI USM | `x/dir/name/name.mkv`, `name.ivf`/`name.m2v`, `name.wav`, `name.usm.json`, `name.container-mask.json`; the alpha stream of a masked movie is `name.alpha.<ext>` |
+
+"Single" counts objects, not files. MonoBehaviours and TextAssets are counted in one bundle, so a
+partial export gives them the same keys; textures are counted in all exported bundles.
 
 Object names are sanitized like the original (`<>:"/\|?*`, plus `#` and `%`, and control characters
 become `_`; repeated `(Clone)` becomes `__cloneN`; stems over 220 characters are truncated).
