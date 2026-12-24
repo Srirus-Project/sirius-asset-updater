@@ -1,14 +1,12 @@
-target/
-dist/
-.git/
-.github/
-.env
-.env.*
-*-config.yaml
-*-config.*.local.yaml
-downloads/
-exports/
-master-data/
-*.log
-.DS_Store
-.idea/
+# The builder gets only what the Dockerfile copies, never local configuration, downloads or exports.
+**
+!Cargo.toml
+!Cargo.lock
+!crates/
+!crates/**
+!src/
+!src/**
+!LICENSE*
+!NOTICE*
+**/*.log
+**/.DS_Store
