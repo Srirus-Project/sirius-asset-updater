@@ -669,4 +669,9 @@ fn options_that_are_not_used_are_not_part_of_the_scope() {
     assert_eq!(ruled("a", "webp"), sha256(text.as_bytes()));
     assert_ne!(ruled("a", "webp"), ruled("b", "webp"));
     assert_ne!(ruled("a", "webp"), ruled("a", "png"));
+    let text = format!(r#"["{plain}","live2d",{{"motion3":true}}]"#);
+    assert_eq!(
+        scope(&|config| config.live2d.motion3 = true),
+        sha256(text.as_bytes())
+    );
 }

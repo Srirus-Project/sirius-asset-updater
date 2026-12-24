@@ -84,6 +84,9 @@ impl Cache {
         if !config.image_rules.is_empty() {
             scope = fingerprint(&(scope, "image_rules", &config.image_rules))?;
         }
+        if !config.live2d.is_default() {
+            scope = fingerprint(&(scope, "live2d", &config.live2d))?;
+        }
         let cache = Self {
             root,
             scope,

@@ -1,6 +1,6 @@
 //! ACB containers stored in MonoBehaviours: split TextAsset chunks and inline CRI bytes. Both are taken out
 //! of the fields as unity-rs read them.
-use crate::{Object, UnityError};
+use crate::{typetree::field, Object, UnityError};
 use unity_rs_core::{
     serialized::ObjectReference,
     type_tree::{ByteElement, TypeValue},
@@ -120,15 +120,7 @@ fn integer(value: &TypeValue) -> Option<i64> {
         _ => None,
     }
 }
-/// A field of a record; `None` as well for a value that is no record.
-fn field<'a>(record: &'a TypeValue, name: &str) -> Option<&'a TypeValue> {
-    let TypeValue::Object(fields) = record else {
-        return None;
-    };
-    let field = fields.iter().find(|field| field.name == name)?;
-    Some(&field.value)
-}
-/// Takes the field that [`field`] finds out of the record.
+/// Takes the field that [`field()`] finds out of the record.
 fn take_field(record: &mut TypeValue, name: &str) -> Option<TypeValue> {
     let TypeValue::Object(fields) = record else {
         return None;

@@ -9,6 +9,8 @@ use super::{
 pub enum Value<'a> {
     Int(i32),
     Long(i64),
+    Float(f32),
+    Bool(bool),
     Text(&'a str),
     /// An array of bytes.
     Bytes(&'a [u8]),
@@ -164,7 +166,7 @@ impl TypeTree {
         self.nodes.bytes(&1_u16.to_le_bytes()).bytes(&[level, 0]);
         self.nodes.ints(&offsets);
         let size = match type_name {
-            "char" | "UInt8" => 1,
+            "char" | "UInt8" | "bool" => 1,
             _ => 4,
         };
         let flags = if aligned { 0x4000 } else { 0 };
@@ -176,6 +178,8 @@ impl TypeTree {
         match value {
             Value::Int(_) => self.node(level, "int", name, false),
             Value::Long(_) => self.node(level, "SInt64", name, false),
+            Value::Float(_) => self.node(level, "float", name, false),
+            Value::Bool(_) => self.node(level, "bool", name, true),
             Value::Text(_) => {
                 self.node(level, "string", name, false);
                 self.array(level + 1, &|tree, level| {
@@ -238,6 +242,12 @@ pub(super) fn write_value(body: &mut Fields, value: &Value) {
         }
         Value::Long(value) => {
             body.bytes(&value.to_le_bytes());
+        }
+        Value::Float(value) => {
+            body.bytes(&value.to_le_bytes());
+        }
+        Value::Bool(value) => {
+            body.bytes(&[u8::from(*value)]).align();
         }
         Value::Text(text) => {
             body.string(text);

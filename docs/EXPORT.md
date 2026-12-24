@@ -56,7 +56,7 @@ is 2 GiB, configurable up to 16 GiB. Each external media invocation has a bounde
 | TypelessData in JSON | Companion `.object.bin`; JSON Offset/Size refers to object-relative bytes |
 | Mesh | OBJ; structurally proven empty meshes preserve their JSON instead |
 | Shader | Shader text, or explicitly labeled TypeTree JSON when source reconstruction is unsupported |
-| Live2D | Header-validated MOC3 with separately exported textures and related JSON |
+| Live2D | Header-validated MOC3 with separately exported textures and related JSON; on request the motions as [motion files](#live2d-motions) |
 | ACB / inline ACB / SplitAcb | Ordered chunk reconstruction; all physical AWB waveforms to HCA PCM16 WAV with cue mappings; a JSON file for each [cue with blocks](#cues-with-blocks) |
 | USM | Video elementary stream and MKV; independent color/alpha tracks; exact decoded frame count |
 | ADX | Complete block checks, WAV decode and exact sample-count/rate/channel checks |
@@ -168,6 +168,36 @@ and `waves`:
 This is not an error: the waveforms are the same with and without the structure. One warning
 (`cue_sequence_unsupported`) for each such cue is in the log. The size limit, cancellation and failures to
 write these files fail the resource as for any other output.
+
+## Live2D motions
+
+The game has the motions of a model as fade motions of the Cubism SDK for Unity: MonoBehaviours with the
+name `<motion>.fade` that have the keys of all curves. They are always exported as JSON with all of their
+fields. With `live2d: {motion3: true}` each one also gives a `.motion3.json` file (kind
+`cubism_motion3_json`), the format that other Live2D players read.
+
+- **Curves.** Between two keys Unity evaluates a cubic polynomial. A Bezier segment with its control points
+  at one and two thirds of the time is the same polynomial, so the curves are converted and not sampled. A
+  straight line becomes a linear segment. If the tangent on either side is infinite, Unity holds the value
+  until the next key, which is a stepped segment. Numbers have the full precision of 32 bits.
+- **Accuracy.** The segments differ from the fade motion only by the rounding of control points: less than
+  0.0001 for values up to 250, which a test checks with generated curves at 240 times a second. The same
+  calculation was compared with 536 motions of the game, whose values go up to 344; the largest difference
+  was 0.00001. The AnimationClip that the game plays is a second version of the motion. In 532 such clips,
+  sampled at four times their frame rate, no value was farther than 0.0001 from the motion file.
+- **Frame rate and repetition** (`Fps`, `Loop`) are those of the AnimationClip with the same name in the
+  same bundle. A motion without one, like the `misc_*` motions that only play on top of others, has 30 and
+  `true`.
+- **Targets.** A fade motion does not say what a curve controls. `Opacity`, `EyeBlink` and `LipSync` belong
+  to the `Model`. A name that is a part of the model in the same bundle, or that contains `part`, is a
+  `PartOpacity`; a parameter of the model never is, whatever its name. All others are a `Parameter`. The
+  curves are in this order: model, parameters, parts.
+- **Fading times** are written unless the motion has none, which are the negative numbers in its fields.
+- Events are not converted. The only event of these clips, `InstanceId`, is a note of the SDK.
+
+Bundles without fade motions, for example with animations of the interface or of 3D models, give no such
+file. A motion that is broken or whose clip has no valid frame rate fails its bundle, like every object that
+cannot be converted. Files for the model itself, such as `.model3.json`, and expressions are not written.
 
 ## CPU worker sizing
 

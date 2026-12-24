@@ -1,25 +1,15 @@
 use super::{decode, message, object, open, LIMIT};
 use crate::{merge_playable, playable_container, PlayableObject, UnityError};
-use sirius_asset_testkit::unity::described::{
-    asset_bundle, mono_behaviour, synthetic_described_objects, Value,
+use sirius_asset_testkit::unity::{
+    described::{asset_bundle, mono_behaviour, synthetic_described_objects, Value},
+    live2d::{moc, model},
 };
-
-/// The header of a model without parts and parameters.
-fn moc() -> Vec<u8> {
-    let mut bytes = vec![0; 320];
-    bytes[..5].copy_from_slice(b"MOC3\x03");
-    // Counts, canvas, names of the parts and of the parameters.
-    for (position, offset) in [(64, 272_u32), (68, 296), (76, 316), (264, 316)] {
-        bytes[position..position + 4].copy_from_slice(&offset.to_le_bytes());
-    }
-    bytes
-}
 
 #[test]
 fn a_cubism_model_is_exported_as_its_moc3_file() {
-    let model = moc();
+    let bytes = moc(&["PartArm"], &["ParamAngleX"]);
     let bundle = open(&synthetic_described_objects(&[
-        mono_behaviour(1, "model", vec![("_bytes", Value::Bytes(&model))]),
+        model(1, "model", &bytes),
         mono_behaviour(2, "other bytes", vec![("_bytes", Value::Bytes(b"MOC"))]),
         mono_behaviour(3, "other field", vec![("_data", Value::Bytes(b"MOC3"))]),
         mono_behaviour(
@@ -28,10 +18,10 @@ fn a_cubism_model_is_exported_as_its_moc3_file() {
             vec![("_bytes", Value::Bytes(b"MOC3")), ("_end", Value::Int(1))],
         ),
     ]));
-    let size = model.len() as u64;
+    let size = bytes.len() as u64;
     assert_eq!(
         decode(object(&bundle, 1), size).unwrap(),
-        (model, "moc3", "cubism_moc3")
+        (bytes, "moc3", "cubism_moc3")
     );
     assert!(decode(object(&bundle, 1), size - 1).is_err());
     for path_id in 2..=4 {

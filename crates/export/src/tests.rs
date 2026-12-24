@@ -13,6 +13,7 @@ pub(crate) fn config(root: &Path) -> ExportConfig {
         raw_bundles: None,
         image: Default::default(),
         image_rules: Vec::new(),
+        live2d: Default::default(),
         audio: Default::default(),
         video: Default::default(),
         media_backend: Default::default(),

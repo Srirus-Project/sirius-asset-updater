@@ -9,8 +9,8 @@ use sirius_asset_core::Error;
 use sirius_asset_files::lru::Limits;
 use sirius_asset_journal::{
     options::{
-        media_backend::Backend, read_kinds, AudioFormats, CriExport, ImageFormats, ImageRule,
-        ImageRules, Selection, VideoExport,
+        live2d::Live2dExport, media_backend::Backend, read_kinds, AudioFormats, CriExport,
+        ImageFormats, ImageRule, ImageRules, Selection, VideoExport,
     },
     raw_bundles::{self, Filter},
 };
@@ -37,6 +37,8 @@ pub struct ExportConfig {
     pub image: ImageFormats,
     #[serde(default)]
     pub image_rules: Vec<ImageRule>,
+    #[serde(default)]
+    pub live2d: Live2dExport,
     #[serde(default)]
     pub audio: AudioFormats,
     #[serde(default)]
@@ -140,6 +142,7 @@ impl ExportConfig {
         self.stage_limits.validate()?;
         self.selection.validate()?;
         self.read_kinds.validate()?;
+        self.live2d.validate(&self.selection, &self.read_kinds)?;
         self.strategy().validate()?;
         self.media_retry.validate()?;
         self.image.validate()?;

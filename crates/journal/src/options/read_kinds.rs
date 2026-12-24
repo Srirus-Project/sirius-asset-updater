@@ -3,12 +3,13 @@ use serde::{Deserialize, Serialize};
 use sirius_asset_core::Error;
 use std::collections::BTreeMap;
 
-/// Unity class ids that have their own representation.
+/// Unity class ids that the export treats in a way of their own.
 pub mod class_id {
     pub const TEXTURE_2D: i32 = 28;
     pub const MESH: i32 = 43;
     pub const SHADER: i32 = 48;
     pub const TEXT_ASSET: i32 = 49;
+    pub const ANIMATION_CLIP: i32 = 74;
     pub const AUDIO_CLIP: i32 = 83;
     pub const MONO_BEHAVIOUR: i32 = 114;
     pub const FONT: i32 = 128;

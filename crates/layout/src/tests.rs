@@ -2,6 +2,7 @@ use super::{class_names::snake_case, *};
 use sirius_asset_journal::report::{ObjectIdentity, OutputRecord, ResourceReport};
 
 mod carried;
+mod motions;
 mod order;
 mod raw_bundles;
 mod sequence_files;

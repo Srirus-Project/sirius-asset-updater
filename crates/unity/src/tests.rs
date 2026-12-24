@@ -2,6 +2,7 @@
 //! with unity-rs.
 mod bundle;
 mod embedded_audio;
+mod live2d;
 mod mono_behaviour;
 mod objects;
 mod textures;
@@ -110,6 +111,10 @@ fn class_ids_are_those_of_unity_rs() {
     assert_eq!(
         class_id::TEXTURE_2D,
         unity_rs_core::texture::TEXTURE_2D_CLASS_ID
+    );
+    assert_eq!(
+        class_id::ANIMATION_CLIP,
+        unity_rs_core::animation_clip::ANIMATION_CLIP_CLASS_ID
     );
     assert_eq!(class_id::MESH, unity_rs_core::mesh::MESH_CLASS_ID);
     assert_eq!(class_id::SHADER, unity_rs_core::shader::SHADER_CLASS_ID);

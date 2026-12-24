@@ -69,6 +69,24 @@ pub(super) fn split_ext(file: &str) -> (&str, &str) {
 pub(super) fn with_extension(file: &str, ext: &str) -> String {
     join_ext(split_ext(file).0, ext)
 }
+/// Ending of the names of motion files. `split_ext` would take half of it for a part of the name.
+const MOTION3: &str = ".motion3.json";
+
+/// `x.fade.json` -> `x.motion3.json`, the name of the file that a fade motion was imported from.
+pub(super) fn motion_name(fields: &str) -> String {
+    let (stem, _) = split_ext(fields);
+    let name = stem.len().saturating_sub(".fade".len());
+    let stem = match stem.get(name..) {
+        Some(end) if name > 0 && end.eq_ignore_ascii_case(".fade") => &stem[..name],
+        _ => stem,
+    };
+    format!("{stem}{MOTION3}")
+}
+/// `x.motion3.json` -> `x__dup2.motion3.json`
+pub(super) fn motion_duplicate(motion: &str, n: usize) -> String {
+    let stem = motion.strip_suffix(MOTION3).unwrap_or(motion);
+    format!("{stem}__dup{n}{MOTION3}")
+}
 pub(super) fn join_ext(stem: &str, ext: &str) -> String {
     if ext.is_empty() {
         stem.to_string()

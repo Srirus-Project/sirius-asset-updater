@@ -60,6 +60,7 @@ fn summary() -> ExportSummary {
         ),
         image_rules: Vec::new(),
         unused_image_rules: Vec::new(),
+        live2d: Default::default(),
         audio: option("[mp3, wav, flac]"),
         video: option("mkv_and_mp4"),
         media_backend: option("auto"),

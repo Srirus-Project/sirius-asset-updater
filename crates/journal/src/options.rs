@@ -4,6 +4,7 @@ mod audio;
 mod cri;
 mod image;
 mod image_rules;
+pub mod live2d;
 pub mod media_backend;
 pub mod read_kinds;
 mod selection;

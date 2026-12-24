@@ -11,7 +11,7 @@ is retained in [LICENSE](LICENSE); see [sources](docs/SOURCES.md). This is an un
 - Download Addressables catalogs and optional remote assets with bounded concurrency and retries.
 - Decode encrypted Unity bundle prefixes; preserve plain bundles and CRI containers.
 - Reuse verified ciphertext caches and publish complete downloads atomically with SHA-256 receipts.
-- Export Unity objects, sprites, Live2D MOC3, inline/SplitAcb audio and USM color/alpha video offline.
+- Export Unity objects, sprites, Live2D models and motions, inline/SplitAcb audio and USM color/alpha video offline.
 - Validate decoded outputs, exact ADX sample counts and complete video frame counts.
 
 The version of this application is independent of the versions of the game client, its protocol and

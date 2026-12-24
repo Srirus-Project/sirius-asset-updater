@@ -128,6 +128,7 @@ impl ExportConfig {
             cri: self.cri.clone(),
             image: self.image.clone(),
             image_rules: self.image_rules.clone(),
+            live2d: self.live2d,
             audio: self.audio.clone(),
             video: self.video,
             media_backend: self.media_backend,

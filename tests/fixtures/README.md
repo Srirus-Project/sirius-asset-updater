@@ -80,9 +80,12 @@ PNG/WebP renditions of both layers.
 with several objects and derives the type tree of each one from its fields. With it the tests in
 `crates/unity/src/tests` build MonoBehaviours, TextAssets and the container of an AssetBundle: split and
 inline ACBs that consist of the signature and filler bytes, a timeline, fields of 5 MiB, 32 MiB of zeros,
-opaque bytes, a Font whose file is a signature and a marker, and a Cubism model with nothing but an MOC3
-header that counts no parts and parameters. Names, texts and references are invented; the order of the
-fields follows unity-rs-core 0.5.2 readers.
+opaque bytes and a Font whose file is a signature and a marker. Names, texts and references are invented;
+the order of the fields follows unity-rs-core 0.5.2 readers.
+
+`crates/testkit/src/unity/live2d.rs` describes such objects as the Cubism SDK imports them: a model whose
+MOC3 has a header and the names of its parts and parameters, fade motions with any keys, and AnimationClips
+of which only the name, the frame rate, the loop flag and an event exist. All curves are invented.
 
 `crates/testkit/src/unity/references.rs` gives such an object managed references: the registry behind its
 fields and, in the metadata of the file, the types of the entries. The tests put sound banks of the testkit

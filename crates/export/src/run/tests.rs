@@ -1,6 +1,7 @@
 //! Raw bundle export from a verified download.
 #[cfg(unix)]
 mod image_rules;
+mod live2d;
 
 use super::*;
 use sirius_asset_core::{pattern::testing::compilations, region::Region};

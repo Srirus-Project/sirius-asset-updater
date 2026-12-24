@@ -35,6 +35,8 @@ image: {format: png} # optional compression: fast (default), default, best, oxip
 # without its extension, and not the lowercase key of a published file. See docs/EXPORT_OPTIONS.md.
 # image_rules:
 #   - {pattern: '^Assets/AddressableResources/Adv/.*Thumbnail', image: {format: webp, quality: 85}}
+# Also write the motions of Live2D models as .motion3.json files. See docs/EXPORT.md.
+# live2d: {motion3: true}
 # FLAC is validated by an exact PCM roundtrip. USM keeps Matroska video.
 audio: wav # Or a list: [wav, flac, mp3]. MP3 always retains WAV or verified FLAC.
 

@@ -358,6 +358,27 @@ The value takes part in cache identity and is recorded in the summary. With anot
 before, also when the configuration has the object form. Readers that only know the name must be upgraded
 before you use the option; program versions up to 1.2.9 refuse to verify or publish such an export.
 
+## Live2D motion files
+
+```yaml
+live2d: {motion3: true}
+```
+
+This writes a `.motion3.json` file for every Cubism fade motion, in addition to the JSON with its fields. It
+is off by default. [Live2D motions](EXPORT.md#live2d-motions) describes the files. In the
+[stable layout](STABLE_LAYOUT.md) `<motion>.motion3.json` is beside `<motion>.fade.json`.
+
+Fade motions are MonoBehaviours. So the option is an error if `selection` leaves out Unity bundles or class
+114, or if `read_kinds` has another mode than `auto` for this class. AnimationClips (class 74) and models do
+not have to be selected: they are read from the bundle where a motion needs them. With
+`raw_bundles.mode: only` nothing is decoded, so the option is accepted and has no effect, like
+[the other settings of the decoders](HARUKI_CONFIG_AUDIT.md#raw-only-exports).
+
+The summary has the option as `live2d`, and it is a part of the [cache identity](EXPORT_CACHE.md). So
+switching it on decodes every resource again. While it is off, summary, cache entries and files are the same
+as without this option. Program versions up to 1.2.9 ignore the field of the summary and give the motion
+files other keys, so do not publish such an export with them.
+
 ## Receipts and completeness
 
 Export summary schema 4 records selection, image/audio/video formats, selected/skipped Unity

@@ -1,6 +1,7 @@
-//! Bounded type tree JSON and structural checks on it.
+//! Fields that were read with a type tree: bounded JSON, single fields and structural checks.
 use sonic_rs::{JsonContainerTrait, JsonValueTrait};
 use std::io::Write;
+use unity_rs_core::type_tree::TypeValue;
 
 pub(crate) struct JsonBuffer {
     pub(crate) bytes: Vec<u8>,
@@ -21,6 +22,23 @@ impl Write for JsonBuffer {
     fn flush(&mut self) -> std::io::Result<()> {
         Ok(())
     }
+}
+
+/// A field of a record; `None` as well for a value that is no record.
+pub(crate) fn field<'a>(record: &'a TypeValue, name: &str) -> Option<&'a TypeValue> {
+    let TypeValue::Object(fields) = record else {
+        return None;
+    };
+    let field = fields.iter().find(|field| field.name == name)?;
+    Some(&field.value)
+}
+/// The same field to change it.
+pub(crate) fn field_mut<'a>(record: &'a mut TypeValue, name: &str) -> Option<&'a mut TypeValue> {
+    let TypeValue::Object(fields) = record else {
+        return None;
+    };
+    let field = fields.iter_mut().find(|field| field.name == name)?;
+    Some(&mut field.value)
 }
 
 pub(crate) fn empty_mesh(value: &sonic_rs::Value) -> bool {

@@ -1,8 +1,8 @@
 //! `summary.json`: the recorded options and totals of one export.
 use crate::{
     options::{
-        media_backend, read_kinds, AudioFormats, CriExport, ImageFormats, ImageRule, Selection,
-        VideoExport,
+        live2d::Live2dExport, media_backend, read_kinds, AudioFormats, CriExport, ImageFormats,
+        ImageRule, Selection, VideoExport,
     },
     raw_bundles,
 };
@@ -37,6 +37,8 @@ pub struct ExportSummary {
     /// The patterns of those rules that have decided about no picture.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unused_image_rules: Vec<String>,
+    #[serde(default, skip_serializing_if = "Live2dExport::is_default")]
+    pub live2d: Live2dExport,
     #[serde(default)]
     pub audio: AudioFormats,
     #[serde(default)]

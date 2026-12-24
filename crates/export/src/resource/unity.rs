@@ -1,10 +1,13 @@
 //! Unity bundles: dependencies, the object loop and what the objects of one bundle share.
+mod motion;
 mod object;
 
 use crate::{err, Exporter};
 use sirius_asset_core::Error;
 use sirius_asset_journal::report::ResourceReport;
-use sirius_asset_unity::{dependency_files, merge_playable, Bundle, Object, PlayableObject};
+use sirius_asset_unity::{
+    dependency_files, merge_playable, Bundle, Motions, Object, PlayableObject,
+};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
@@ -18,6 +21,7 @@ struct Shared {
     /// Haruki merges every MonoBehaviour of a `.playable` container into one timeline JSON.
     playables: BTreeMap<String, Vec<PlayableObject>>,
     playable_bytes: u64,
+    motions: Motions,
 }
 
 impl Exporter {

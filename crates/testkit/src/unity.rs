@@ -4,6 +4,7 @@
 //! pixels and payloads are synthetic.
 pub mod archive;
 pub mod described;
+pub mod live2d;
 pub mod pictures;
 pub mod references;
 pub mod sprite;

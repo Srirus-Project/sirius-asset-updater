@@ -4,9 +4,10 @@ use std::collections::HashMap;
 use crate::{
     content_type::content_type,
     entry::{Entry, Plan},
-    names::{join_ext, split_ext},
+    names::{join_ext, motion_duplicate, split_ext},
 };
 use sirius_asset_core::Error;
+use sirius_asset_journal::options::live2d::MOTION3_KIND;
 
 /// The plan under construction and the index of the entry holding each lowercased key.
 #[derive(Default)]
@@ -43,7 +44,11 @@ impl Claims {
                 return Ok(());
             }
             n += 1;
-            candidate = with_suffix(&key, n);
+            candidate = if entry.kind == MOTION3_KIND {
+                motion_duplicate(&key, n)
+            } else {
+                with_suffix(&key, n)
+            };
         }
     }
 }

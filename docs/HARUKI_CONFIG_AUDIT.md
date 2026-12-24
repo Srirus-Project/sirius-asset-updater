@@ -134,7 +134,7 @@ certificates. Developer-feature-unified tests alone do not prove production HTTP
 | --- | --- | --- |
 | `asset_studio.read_batch_size` | not restored | See [Unity read batching](#unity-read-batching) |
 | `asset_studio.image_format` | not applicable | Single legal value `raw_rgba` (`Haruki-Sekai-Asset-Updater@3d33ed03:src/core/config/validate.rs:187-196`) |
-| `asset_studio.read_kinds` (type name → kind) | adapted | Export `read_kinds: {default, classes}` keyed by Unity class ID (`read_kinds::Policy` in `journal`); see [Unity object representation](#unity-object-representation-and-animator) |
+| `asset_studio.read_kinds` (type name → kind) | adapted | Export `read_kinds: {default, classes}` keyed by Unity class ID (`read_kinds::Policy` in `journal`); see [Unity object representation](#unity-object-representation-and-animator). The later kind `motion3` is `live2d: {motion3: true}` |
 | `media.backend` (default `ffi`) | reused | Export `media_backend` (`media_backend::Backend` in `journal`), default `cli` |
 | `media.ffmpeg_path` | reused | Export `ffmpeg`, required unless raw-only |
 | `image.backend` | not applicable | Single-valued enum `rust` (`Haruki-Sekai-Asset-Updater@3d33ed03:src/core/config/schema.rs:194-197`) |
@@ -290,8 +290,8 @@ any value passes, including an empty one. The replacement is documented in
 
 With `raw_bundles.mode: only`, the exporter copies matching Unity bundles and returns before any
 decoder runs. The following settings are still parsed and validated but have no effect in that mode:
-`read_kinds`, `cri`, `image`, `image_rules`, `audio`, `video`, `media_backend` (an `ffi` value still
-requires an FFI-capable build), `stage_limits` caps, `media_concurrency`, `media_timeout_seconds`,
+`read_kinds`, `cri`, `image`, `image_rules`, `live2d`, `audio`, `video`, `media_backend` (an `ffi`
+value still requires an FFI-capable build), `stage_limits` caps, `media_concurrency`, `media_timeout_seconds`,
 `media_retry`, `split_acb_xor_env`, `selection.unity_class_ids` and `selection.embedded_audio`.
 `cri_key_env` and `ffmpeg` may be omitted. `selection.providers`, `paths`, `concurrency`, `cpu` and
 byte limits still apply. The inert output-affecting values are recorded in the summary
@@ -316,7 +316,7 @@ a read outside tests. The structures, by crate, are:
 - `client`: `Config`, `CdnAuth`, `Network`, `Retry`, `ProxyConfig`, `AssetConfig`, `DecryptConfig`;
 - `catalog`: `Selection`;
 - `export` and `journal`: `ExportConfig`, `MediaRetry`, `Selection`, `ImageExport`, `ImageRule`, `CriExport`,
-  `read_kinds::Policy`, `raw_bundles::Config`;
+  `Live2dExport`, `read_kinds::Policy`, `raw_bundles::Config`;
 - `admission`: `cpu_policy::Config`, `cpu_throttle::Config`, `stages::Config`;
 - `storage` and `layout`: `Config`, `Provider`, `Layout`, `Backend`, `S3WriteOptions`, `CredentialsFile`, `AssumeRole`, `Options`;
 - `logging`: `Config`, `Output`;

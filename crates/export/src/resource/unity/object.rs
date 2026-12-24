@@ -49,7 +49,10 @@ impl Exporter {
             (_, class_id::TEXTURE_2D | class_id::SPRITE) => {
                 self.texture(object, read_kind, output, report)
             }
-            _ => self.decoded_object(object, read_kind, output, key, shared, report),
+            _ => {
+                self.decoded_object(object, read_kind, output, key, shared, report)?;
+                self.motion3(object, output, shared, report)
+            }
         }
     }
     /// The explicitly requested type tree JSON.

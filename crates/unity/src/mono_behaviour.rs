@@ -17,17 +17,21 @@ pub(crate) fn decode_mono_behaviour(object: Object<'_>, limit: u64) -> Result<De
             audio: None,
         });
     }
-    let limits = mono_behaviour_limits(object.native.byte_size()).unwrap_or_default();
-    let fields = object
-        .file()
-        .read_type_tree_value_with_limits(object.native.object_index(), limits)
-        .map_err(UnityError::decoder)?;
+    let fields = read_fields(object)?;
     Ok(Decoded {
         bytes: write_json(&fields, limit)?,
         extension: "json",
         kind: "typetree_json",
         audio: EmbeddedAudio::take(fields),
     })
+}
+/// All fields of a MonoBehaviour.
+pub(crate) fn read_fields(object: Object<'_>) -> Result<TypeValue, UnityError> {
+    let limits = mono_behaviour_limits(object.native.byte_size()).unwrap_or_default();
+    object
+        .file()
+        .read_type_tree_value_with_limits(object.native.object_index(), limits)
+        .map_err(UnityError::decoder)
 }
 fn write_json(fields: &TypeValue, limit: u64) -> Result<Vec<u8>, UnityError> {
     let mut writer = JsonBuffer {

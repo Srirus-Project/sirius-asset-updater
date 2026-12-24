@@ -6,9 +6,12 @@ use crate::{
     class_names::{class_name, semantic_dir},
     container::{container_key, container_of, strip_container},
     cri_keys::cri_location,
-    names::{file_name, fix_file_name, join_ext, loose, split_ext, with_extension},
+    names::{file_name, fix_file_name, join_ext, loose, motion_name, split_ext, with_extension},
 };
-use sirius_asset_journal::report::{ObjectIdentity, OutputRecord, ResourceReport};
+use sirius_asset_journal::{
+    options::live2d::MOTION3_KIND,
+    report::{ObjectIdentity, OutputRecord, ResourceReport},
+};
 
 /// Containers that can refer to a text file: assets that Unity serializes itself. An object that
 /// such an asset refers to has its container.
@@ -71,6 +74,12 @@ impl<'a> ObjectKeys<'a> {
         object: &ObjectIdentity,
     ) -> Vec<String> {
         let mut parts = self.object_key(resource, output, object);
+        // A motion is beside the fields of its object, which have a key of their own.
+        if output.kind == MOTION3_KIND {
+            if let Some(last) = parts.last_mut() {
+                *last = motion_name(last);
+            }
+        }
         // Texture2DArray layers (`<stem>_layer_NNNN.<ext>`): `<name>/layer_NNNN.<ext>`, as in the
         // original, instead of one key per array that every layer would collide on.
         if object.class_id == 187 {

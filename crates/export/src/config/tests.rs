@@ -162,3 +162,20 @@ fn image_rules_are_checked_with_the_configuration() {
         assert!(matches!(load(invalid), Err(Error::Config)), "{invalid}");
     }
 }
+
+#[test]
+fn motion_files_are_off_and_need_decoded_mono_behaviours() {
+    let load = |options: &str| {
+        let base = "input: in\noutput: out\ncri_key_env: KEY\nffmpeg: ffmpeg\n";
+        let config: ExportConfig = yaml_serde::from_str(&format!("{base}{options}")).unwrap();
+        (config.live2d.motion3, config.validate().is_ok())
+    };
+    assert_eq!(load(""), (false, true));
+    assert_eq!(load("live2d: {motion3: true}"), (true, true));
+    let raw = "read_kinds: {classes: {114: object_raw}}";
+    assert_eq!(load(raw), (false, true));
+    assert_eq!(
+        load(&format!("live2d: {{motion3: true}}\n{raw}")),
+        (true, false)
+    );
+}

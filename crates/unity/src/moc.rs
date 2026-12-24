@@ -1,6 +1,6 @@
 //! Cubism moc detection and extraction.
 use crate::{Object, UnityError};
-use unity_rs_core::cubism_moc::{read_cubism_moc, CubismMocReadLimits};
+use unity_rs_core::cubism_moc::{read_cubism_moc, CubismMoc, CubismMocReadLimits};
 
 pub(crate) fn is_moc_object(object: Object<'_>) -> Result<bool, UnityError> {
     let object_index = object.native.object_index();
@@ -28,15 +28,19 @@ pub(crate) fn is_moc_object(object: Object<'_>) -> Result<bool, UnityError> {
         .map_err(UnityError::decoder)?;
     Ok(prefix == b"MOC3")
 }
-/// The bytes of the `.moc3` file.
-pub(crate) fn read_moc(object: Object<'_>, limit: u64) -> Result<Vec<u8>, UnityError> {
-    let moc = read_cubism_moc(
+/// The names in the model, and where its bytes are.
+pub(crate) fn open_moc(object: Object<'_>) -> Result<CubismMoc, UnityError> {
+    read_cubism_moc(
         object.file(),
         object.native.object_index(),
         CubismMocReadLimits::default(),
     )
-    .map_err(UnityError::decoder)?;
-    moc.model_data
+    .map_err(UnityError::decoder)
+}
+/// The bytes of the `.moc3` file.
+pub(crate) fn read_moc(object: Object<'_>, limit: u64) -> Result<Vec<u8>, UnityError> {
+    open_moc(object)?
+        .model_data
         .read_to_vec(limit)
         .map_err(UnityError::decoder)
 }
