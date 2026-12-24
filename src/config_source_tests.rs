@@ -1,6 +1,7 @@
 use super::*;
 use sirius_asset_testkit::{
     env::Variable,
+    http::{Response, Server},
     s3::{self, Fault, ACCESS_KEY, SECRET_KEY},
 };
 
@@ -19,16 +20,17 @@ struct S3 {
 }
 async fn s3(key: &str) -> S3 {
     let server = s3::S3::start().await;
+    let (vars, env) = s3_vars(server.endpoint(), key);
+    S3 { server, vars, env }
+}
+fn s3_vars(endpoint: &str, key: &str) -> (Vec<(String, String)>, [Variable; 2]) {
     let env = [
         Variable::new("CONFIG_ACCESS", ACCESS_KEY),
         Variable::new("CONFIG_SECRET", SECRET_KEY),
     ];
     let vars = vars(&[
         (URI_ENV, &format!("opendal://s3/{key}")),
-        (
-            "SIRIUS_ASSET_CONFIG_SOURCE__S3__ENDPOINT",
-            server.endpoint(),
-        ),
+        ("SIRIUS_ASSET_CONFIG_SOURCE__S3__ENDPOINT", endpoint),
         ("SIRIUS_ASSET_CONFIG_SOURCE__S3__BUCKET", "config-bucket"),
         ("SIRIUS_ASSET_CONFIG_SOURCE__S3__REGION", "test-region"),
         (
@@ -40,7 +42,7 @@ async fn s3(key: &str) -> S3 {
             env[1].name(),
         ),
     ]);
-    S3 { server, vars, env }
+    (vars, env)
 }
 fn fs_vars(root: &std::path::Path, key: &str) -> Vec<(String, String)> {
     vars(&[
@@ -318,4 +320,122 @@ async fn errors_never_leak_uri_key_endpoint_or_credentials() {
             assert!(!text.contains(needle), "{text:?} leaks {needle:?}");
         }
     }
+}
+
+/// Codes of the errors, which the tests below want one by one.
+const CONFIG: &str = "invalid_config";
+const SECRET: &str = "secret_unavailable";
+const SIZE: &str = "size_limit";
+const SOURCE: &str = "remote_config_unavailable";
+const TRANSPORT: &str = "transport_failed";
+
+async fn code(vars: &[(String, String)]) -> &'static str {
+    read_with(vars).await.unwrap_err().code()
+}
+
+#[tokio::test]
+async fn failures_before_the_first_request_keep_their_codes() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("a.yaml"), EXAMPLE).unwrap();
+    let absent = root.path().join("absent.yaml");
+    let absent = absent.to_str().unwrap();
+    let directory = |root: &str| fs_vars(std::path::Path::new(root), "a.yaml");
+    let (bucket, _env) = s3_vars("https://objects.example", "a.yaml");
+    let bucket_with = |name: &str, value: &str| {
+        let name = format!("SIRIUS_ASSET_CONFIG_SOURCE__S3__{name}");
+        with(bucket.clone(), &[(name.as_str(), value)])
+    };
+    let mut credentials_file = bucket_with("CREDENTIALS_FILE__PATH", absent);
+    credentials_file.retain(|(name, _)| !name.contains("ACCESS_KEY"));
+    let unset = "SIRIUS_TEST_CONFIG_UNSET";
+    for (case, vars, expected) in [
+        ("no local file", vars(&[(PATH_ENV, absent)]), CONFIG),
+        ("unsafe key", fs_vars(root.path(), "../a.yaml"), CONFIG),
+        ("relative root", directory("relative"), CONFIG),
+        ("empty root", directory(""), CONFIG),
+        ("wrong type", bucket_with("PATH_STYLE", "maybe"), CONFIG),
+        ("no HTTPS", s3_vars("http://a.example", "a").0, CONFIG),
+        ("bad name", bucket_with("SESSION_TOKEN_ENV", "a b"), CONFIG),
+        ("not set", bucket_with("SESSION_TOKEN_ENV", unset), SECRET),
+        ("no credentials file", credentials_file, SECRET),
+    ] {
+        assert_eq!(code(&vars).await, expected, "{case}");
+    }
+}
+
+#[tokio::test]
+async fn failures_of_a_directory_keep_their_codes() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir(root.path().join("directory")).unwrap();
+    for (name, body) in [
+        ("empty.yaml", vec![]),
+        ("latin-1.yaml", vec![0xe9]),
+        ("too-long.yaml", vec![b'#'; MAX_BYTES as usize + 1]),
+    ] {
+        std::fs::write(root.path().join(name), body).unwrap();
+    }
+    for (key, expected) in [
+        ("absent.yaml", SOURCE),
+        ("directory", SOURCE),
+        ("empty.yaml", CONFIG),
+        ("latin-1.yaml", CONFIG),
+        ("too-long.yaml", SIZE),
+    ] {
+        assert_eq!(code(&fs_vars(root.path(), key)).await, expected, "{key}");
+    }
+}
+
+#[tokio::test]
+async fn failures_of_a_bucket_keep_their_codes() {
+    let status = |status: u16| Response::new(status, "");
+    let found = |bytes: u64| status(200).header("content-length", bytes.to_string());
+    let part =
+        |body: &[u8]| Response::new(206, body.to_vec()).header("content-range", "bytes 0-4/5");
+    // The answer to `HEAD`, and the one to `GET` if there has to be such a request.
+    for (case, head, get, expected) in [
+        ("absent", status(404), None, SOURCE),
+        ("denied", status(403), None, SOURCE),
+        ("moved", status(301), None, SOURCE),
+        ("busy", status(503), None, TRANSPORT),
+        ("empty", found(0), None, CONFIG),
+        ("too long", found(MAX_BYTES + 1), None, SIZE),
+        ("body absent", found(5), Some(status(404)), SOURCE),
+        ("body denied", found(5), Some(status(403)), SOURCE),
+        ("body busy", found(5), Some(status(503)), TRANSPORT),
+        ("body short", found(5), Some(part(b"abc")), SOURCE),
+        ("body long", found(5), Some(part(b"abcdefg")), SOURCE),
+        (
+            "body stalls",
+            found(5),
+            Some(part(b"a").stalled()),
+            TRANSPORT,
+        ),
+        ("not UTF-8", found(5), Some(part(&[0xe9; 5])), CONFIG),
+    ] {
+        let requests = 1 + usize::from(get.is_some());
+        let get = get.unwrap_or_else(|| status(500));
+        let server = Server::start(move |request| {
+            let answer = if request.method == "HEAD" {
+                &head
+            } else {
+                &get
+            };
+            std::future::ready(answer.clone())
+        })
+        .await;
+        let (mut vars, _env) = s3_vars(server.origin(), "a.yaml");
+        if case == "body stalls" {
+            let limit = "SIRIUS_ASSET_CONFIG_SOURCE__TIMEOUT_SECONDS";
+            vars = with(vars, &[(limit, "1")]);
+        }
+        assert_eq!(code(&vars).await, expected, "{case}");
+        assert_eq!(server.requests().len(), requests, "{case}");
+    }
+    // Nothing listens on this port any more.
+    let closed = {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        format!("http://{}", listener.local_addr().unwrap())
+    };
+    let (vars, _env) = s3_vars(&closed, "a.yaml");
+    assert_eq!(code(&vars).await, TRANSPORT);
 }
