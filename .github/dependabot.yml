@@ -1,0 +1,58 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "10:00"
+      timezone: Asia/Shanghai
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "[Chore] "
+    cooldown:
+      default-days: 3
+    # A dependency joins the first group that matches it.
+    groups:
+      # Pinned with `=` in Cargo.toml, because a new version can change exported files or the requests to a bucket.
+      # Compare the output before such an update is merged. scripts/test_workflows.py keeps this list complete.
+      exact-pins:
+        patterns:
+          - cridecoder
+          - opendal
+          - opendal-http-transport-reqwest
+          - reqsign-aws-v4
+          - reqsign-core
+          - rsmpeg
+          - unity-rs-core
+      cargo-minor-patch:
+        update-types: ["minor", "patch"]
+  # No group: the Alpine release decides the FFmpeg version of the image, the Rust image checks the oldest supported
+  # compiler. Each of them is a decision of its own.
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "10:00"
+      timezone: Asia/Shanghai
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "[Chore] "
+    cooldown:
+      default-days: 3
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "10:00"
+      timezone: Asia/Shanghai
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "[Chore] "
+    cooldown:
+      default-days: 3
+    groups:
+      github-actions:
+        patterns: ["*"]
