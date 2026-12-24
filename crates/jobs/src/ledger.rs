@@ -1,5 +1,5 @@
 //! The contents of `jobs.json`: its schema, the checks on load and what a restart changes.
-use super::{
+use crate::{
     model::{sha256_hex, valid_request, Job, JobError, Status},
     outbox::{check_deliveries, CompletionDelivery},
 };
@@ -8,17 +8,17 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 /// The schema written. Schema 1, which has no completions, is still read.
-pub(super) const SCHEMA_VERSION: u8 = 2;
+pub(crate) const SCHEMA_VERSION: u8 = 2;
 
 #[derive(Clone, Deserialize, Serialize)]
-pub(super) struct Ledger {
-    pub(super) schema_version: u8,
-    pub(super) jobs: Vec<Job>,
+pub(crate) struct Ledger {
+    pub(crate) schema_version: u8,
+    pub(crate) jobs: Vec<Job>,
     #[serde(default)]
-    pub(super) completions: Vec<CompletionDelivery>,
+    pub(crate) completions: Vec<CompletionDelivery>,
 }
 impl Ledger {
-    pub(super) fn empty() -> Self {
+    pub(crate) fn empty() -> Self {
         Self {
             schema_version: SCHEMA_VERSION,
             jobs: vec![],
@@ -26,7 +26,7 @@ impl Ledger {
         }
     }
     /// One record that the service could not have written refuses the whole ledger.
-    pub(super) fn parse(bytes: &[u8]) -> Result<Self, JobError> {
+    pub(crate) fn parse(bytes: &[u8]) -> Result<Self, JobError> {
         let ledger: Self = sonic_rs::from_slice(bytes).map_err(|_| JobError::Storage)?;
         if !matches!(ledger.schema_version, 1 | SCHEMA_VERSION) {
             return Err(JobError::Storage);
@@ -36,7 +36,7 @@ impl Ledger {
         Ok(ledger)
     }
     /// Jobs that occupied a slot lost their worker with the previous process.
-    pub(super) fn fail_interrupted(&mut self) {
+    pub(crate) fn fail_interrupted(&mut self) {
         for job in &mut self.jobs {
             if job.status.occupies_slot() {
                 job.status = Status::Failed;

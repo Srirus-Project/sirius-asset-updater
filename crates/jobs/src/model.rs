@@ -1,8 +1,8 @@
 //! What a job is: request, state, progress and result, as clients and `jobs.json` see them.
-use crate::region::Region;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sirius_asset_catalog::verify::Verification;
+use sirius_asset_core::region::Region;
 
 #[derive(Debug, thiserror::Error)]
 pub enum JobError {
@@ -33,7 +33,7 @@ impl Status {
     pub fn terminal(self) -> bool {
         matches!(self, Self::Completed | Self::Failed | Self::Cancelled)
     }
-    pub(super) fn occupies_slot(self) -> bool {
+    pub(crate) fn occupies_slot(self) -> bool {
         matches!(self, Self::Running | Self::Cancelling)
     }
 }
@@ -97,7 +97,7 @@ pub struct Job {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub idempotency_sha256: Option<String>,
 }
-pub(super) fn valid_request(request: &Request) -> bool {
+pub(crate) fn valid_request(request: &Request) -> bool {
     request.region != Region::Cn
         && !request.profile.is_empty()
         && request.profile.len() <= 64
@@ -107,7 +107,7 @@ pub(super) fn valid_request(request: &Request) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
 }
 /// Lowercase hexadecimal SHA-256, the only form in which caller keys and recipients are stored.
-pub(super) fn sha256_hex(value: &str) -> bool {
+pub(crate) fn sha256_hex(value: &str) -> bool {
     value.len() == 64
         && value
             .bytes()

@@ -1,6 +1,6 @@
 //! Completion notices as the store persists them.
 use super::*;
-use crate::jobs::{outbox::MAX_COMPLETION_EVENTS, Completion};
+use crate::{outbox::MAX_COMPLETION_EVENTS, Completion};
 
 fn completion_targets() -> Vec<CompletionTarget> {
     vec![

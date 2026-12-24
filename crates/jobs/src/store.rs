@@ -1,12 +1,12 @@
 //! The one owner of a state directory: every change is persisted before it becomes visible.
-use super::{
+use crate::{
     ledger::{Ledger, SCHEMA_VERSION},
     limits::Limits,
     model::{valid_request, Job, JobError, Outcome, Progress, Request, Status},
     outbox::{self, CompletionDelivery, CompletionTarget},
 };
 use chrono::Utc;
-use sha2::{Digest, Sha256};
+use sirius_asset_files::digest::sha256;
 use std::{
     fs::{self, File, OpenOptions},
     io::Write,
@@ -95,7 +95,7 @@ impl JobStore {
         {
             return Err(JobError::Invalid);
         }
-        let digest = hex::encode(Sha256::digest(key.as_bytes()));
+        let digest = sha256(key.as_bytes());
         if let Some(job) = self
             .ledger
             .jobs
@@ -213,9 +213,6 @@ impl JobStore {
         })
     }
     /// Called only after the worker (including media subprocesses) has stopped.
-    pub fn finish(&mut self, id: &str, failure_code: Option<&str>) -> Result<Job, JobError> {
-        self.finish_with_outcome(id, failure_code, None)
-    }
     pub fn finish_with_outcome(
         &mut self,
         id: &str,

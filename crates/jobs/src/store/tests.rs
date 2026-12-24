@@ -3,7 +3,8 @@ use sirius_asset_catalog::verify::Verification;
 mod outbox;
 
 use super::*;
-use crate::{jobs::Operation, region::Region};
+use crate::Operation;
+use sirius_asset_core::region::Region;
 
 fn limits() -> Limits {
     Limits {
@@ -17,6 +18,12 @@ fn request(region: Region) -> Request {
         region,
         profile: "full".into(),
         operation: Operation::Update,
+    }
+}
+impl JobStore {
+    /// The end of a job that has no result.
+    fn finish(&mut self, id: &str, failure_code: Option<&str>) -> Result<Job, JobError> {
+        self.finish_with_outcome(id, failure_code, None)
     }
 }
 fn completion_outcome() -> Outcome {

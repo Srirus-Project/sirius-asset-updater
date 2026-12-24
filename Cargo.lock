@@ -2803,13 +2803,10 @@ name = "sirius-asset-jobs"
 version = "0.0.0"
 dependencies = [
  "chrono",
- "hex",
  "serde",
- "sha2",
  "sirius-asset-catalog",
  "sirius-asset-core",
  "sirius-asset-files",
- "sirius-asset-testkit",
  "sonic-rs",
  "tempfile",
  "thiserror",

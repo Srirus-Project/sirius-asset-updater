@@ -1,8 +1,8 @@
 //! Completion notices of successful jobs, kept in the ledger until every recipient accepted them.
-use super::model::{sha256_hex, valid_request, Job, JobError, Outcome, Request, Status};
-use crate::region::Region;
+use crate::model::{sha256_hex, valid_request, Job, JobError, Outcome, Request, Status};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use sirius_asset_core::region::Region;
 use std::collections::HashSet;
 
 /// Completion notices contain the persisted result, never source paths or credentials.
@@ -25,13 +25,13 @@ pub struct CompletionTarget {
     /// Stable hash of recipient identity; endpoint/credential material is not persisted here.
     pub identity: String,
 }
-pub(super) const MAX_COMPLETION_EVENTS: usize = 4096;
+pub(crate) const MAX_COMPLETION_EVENTS: usize = 4096;
 const MAX_COMPLETION_TARGETS: usize = 16;
 
 fn bounded_completion(event: &Completion) -> bool {
     sonic_rs::to_vec(event).is_ok_and(|bytes| bytes.len() <= 65536)
 }
-pub(super) fn check_deliveries(deliveries: &[CompletionDelivery]) -> Result<(), JobError> {
+pub(crate) fn check_deliveries(deliveries: &[CompletionDelivery]) -> Result<(), JobError> {
     if deliveries.len() > MAX_COMPLETION_EVENTS {
         return Err(JobError::Storage);
     }
@@ -64,7 +64,7 @@ fn reserved(jobs: &[Job], targets: &[CompletionTarget]) -> usize {
         .count()
 }
 /// Adds a notice for every job completed in `jobs` but not yet in `previous`.
-pub(super) fn append_completed(
+pub(crate) fn append_completed(
     deliveries: &mut Vec<CompletionDelivery>,
     previous: &[Job],
     jobs: &[Job],
@@ -108,7 +108,7 @@ pub(super) fn append_completed(
     Ok(())
 }
 /// Recipients must differ, and every unfinished job of theirs still needs room for its notice.
-pub(super) fn check_targets(
+pub(crate) fn check_targets(
     targets: &[CompletionTarget],
     deliveries: &[CompletionDelivery],
     jobs: &[Job],
@@ -127,7 +127,7 @@ pub(super) fn check_targets(
     Ok(())
 }
 /// Whether a new job of `region` could still have its notice recorded.
-pub(super) fn has_room(
+pub(crate) fn has_room(
     region: Region,
     targets: &[CompletionTarget],
     deliveries: &[CompletionDelivery],
@@ -137,7 +137,7 @@ pub(super) fn has_room(
         || deliveries.len() + reserved(jobs, targets) < MAX_COMPLETION_EVENTS
 }
 /// Drops `target` from the notice of `job_id`, and the notice once nobody is left to tell.
-pub(super) fn acknowledge(
+pub(crate) fn acknowledge(
     deliveries: &mut Vec<CompletionDelivery>,
     job_id: &str,
     target: &str,
