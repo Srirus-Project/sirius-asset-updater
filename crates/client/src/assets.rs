@@ -1,6 +1,5 @@
 //! The resources of a catalog: batches within the byte budget, the download cache, retries and decryption.
-use super::{cdn::CdnCredentials, CatalogClient};
-use crate::{cache, crypt::BundleKey, download_config::AssetConfig};
+use crate::{cache, cdn::CdnCredentials, config::AssetConfig, crypt::BundleKey, CatalogClient};
 use sirius_asset_catalog::{
     Asset, AssetReceipt, Catalog, CatalogTarget, Plan, SnapshotResponse, UpdateReceipt,
 };
@@ -23,7 +22,7 @@ struct Run<'a> {
     key: Option<BundleKey>,
 }
 impl CatalogClient {
-    pub(super) async fn download_assets(
+    pub(crate) async fn download_assets(
         &self,
         snapshot: &SnapshotResponse,
         target: &CatalogTarget,

@@ -2946,12 +2946,10 @@ dependencies = [
 name = "sirius-asset-updater"
 version = "1.2.9"
 dependencies = [
- "aes",
  "axum",
  "axum-server",
  "bytes",
  "chrono",
- "ctr",
  "futures-util",
  "hex",
  "ipnet",

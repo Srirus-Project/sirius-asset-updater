@@ -8,6 +8,7 @@ use crate::Error;
 use eviction::Budget;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
+use sirius_asset_files::lock::Guard;
 use sirius_asset_journal::report::ResourceReport;
 use std::{
     path::{Path, PathBuf},
@@ -25,7 +26,7 @@ pub(super) struct Cache {
     max_entries: Option<usize>,
     budget: Mutex<Budget>,
     cancel: Arc<AtomicBool>,
-    _guard: crate::cache::Guard,
+    _guard: Guard,
 }
 impl Cache {
     pub(super) fn process(

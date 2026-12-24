@@ -1,5 +1,5 @@
 //! Offline check of the download configuration and of the secrets it refers to.
-use crate::{crypt::BundleKey, download_config::Config};
+use crate::{config::Config, crypt::BundleKey};
 use serde::Serialize;
 use sirius_asset_catalog::CdnAuthorization;
 use sirius_asset_core::{secret::present, Error};

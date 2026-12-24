@@ -29,7 +29,7 @@ and the placeholder host `dummy.net` are those of the format.
 `crates/testkit/src/publication.rs` writes the directory of a finished download, in the JP and in the
 Global layout, from the identity in `crates/testkit/src/snapshot.rs`. Encrypted bundles are encrypted
 with the test key above. The tests in `crates/catalog/src` compare catalogs and receipts with those
-the product writes, and `src/tests/download/testkit.rs` compares whole directories.
+the product writes, and `crates/client/src/tests/testkit.rs` compares whole directories.
 
 `crates/testkit/src/game_api.rs`, `crates/testkit/src/cdn.rs`, `crates/testkit/src/s3.rs` and
 `crates/testkit/src/sts.rs` are servers on loopback ports. Their tokens, access keys and role are

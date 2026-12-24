@@ -1,5 +1,7 @@
-use crate::Error;
+//! Deadlines, retries, proxies and the HTTP version of the client.
+use crate::proxy::ProxyConfig;
 use serde::Deserialize;
+use sirius_asset_core::Error;
 use std::time::Duration;
 
 #[derive(Clone, Deserialize)]
@@ -25,11 +27,11 @@ impl Retry {
             && (1..=30_000).contains(&self.max_delay_ms)
             && self.delay_ms <= self.max_delay_ms
     }
-    pub fn retry(&self, error: &Error, attempt: usize) -> bool {
+    pub(crate) fn retry(&self, error: &Error, attempt: usize) -> bool {
         attempt.saturating_add(1) < self.attempts
             && matches!(error, Error::Transport | Error::Status(429 | 500..=599))
     }
-    pub fn delay(&self, attempt: usize) -> Duration {
+    pub(crate) fn delay(&self, attempt: usize) -> Duration {
         Duration::from_millis(
             self.delay_ms
                 .saturating_mul(1u64.checked_shl(attempt as u32).unwrap_or(u64::MAX))
@@ -50,8 +52,8 @@ pub enum AssetHttpVersion {
 #[serde(default, deny_unknown_fields)]
 pub struct Network {
     pub asset_http_version: AssetHttpVersion,
-    pub api_proxy: Option<crate::proxy::ProxyConfig>,
-    pub cdn_proxy: Option<crate::proxy::ProxyConfig>,
+    pub api_proxy: Option<ProxyConfig>,
+    pub cdn_proxy: Option<ProxyConfig>,
     pub connect_timeout_ms: u64,
     pub download_timeout_ms: u64,
     pub snapshot_timeout_ms: u64,
@@ -82,7 +84,7 @@ impl Default for Network {
     }
 }
 impl Network {
-    pub fn validate(&self) -> Result<(), Error> {
+    pub(crate) fn validate(&self) -> Result<(), Error> {
         for proxy in self.api_proxy.iter().chain(self.cdn_proxy.iter()) {
             proxy.validate()?;
         }

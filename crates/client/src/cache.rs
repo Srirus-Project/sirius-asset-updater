@@ -2,8 +2,7 @@
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sirius_asset_core::{provider::Provider, Error};
-pub(crate) use sirius_asset_files::lock::Guard;
-use sirius_asset_files::{copy, digest::Digested, staged, FileError};
+use sirius_asset_files::{copy, digest::Digested, lock::Guard, staged, FileError};
 use std::path::{Path, PathBuf};
 use tokio::io::AsyncReadExt;
 

@@ -13,7 +13,7 @@ use std::{collections::BTreeMap, fs, time::SystemTime};
 
 fn fixture(root: &Path) -> (Cache, PathBuf, ResourceReport) {
     let directory = root.join("cache");
-    let guard = crate::cache::Guard::acquire(&directory).unwrap();
+    let guard = Guard::acquire(&directory).unwrap();
     let cache = Cache {
         root: directory,
         scope: "fixture".into(),

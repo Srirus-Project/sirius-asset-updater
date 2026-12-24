@@ -1,4 +1,5 @@
 //! Explicit per-client forward-proxy configuration; never origin default headers.
+use crate::network::{AssetHttpVersion, Network};
 use serde::Deserialize;
 use sirius_asset_core::{
     identity::AppIdentity,
@@ -14,7 +15,7 @@ pub struct ProxyConfig {
     pub authorization_env: Option<String>,
 }
 impl ProxyConfig {
-    pub fn validate(&self) -> Result<(), Error> {
+    pub(crate) fn validate(&self) -> Result<(), Error> {
         let mut names = std::iter::once(&self.url_env).chain(self.authorization_env.iter());
         if names.all(|name| is_env_name(name)) {
             Ok(())
@@ -55,7 +56,7 @@ impl ProxyConfig {
 }
 
 pub(crate) fn builder(
-    network: &crate::network::Network,
+    network: &Network,
     proxy: Option<&ProxyConfig>,
     identity: AppIdentity,
 ) -> Result<reqwest::ClientBuilder, Error> {
@@ -75,12 +76,12 @@ pub(crate) fn builder(
 
 /// Only resource/catalog requests use the CDN protocol override.
 pub(crate) fn cdn_builder(
-    network: &crate::network::Network,
+    network: &Network,
     identity: AppIdentity,
 ) -> Result<reqwest::ClientBuilder, Error> {
     let builder = builder(network, network.cdn_proxy.as_ref(), identity)?;
     Ok(match network.asset_http_version {
-        crate::network::AssetHttpVersion::Auto => builder,
-        crate::network::AssetHttpVersion::Http1 => builder.http1_only(),
+        AssetHttpVersion::Auto => builder,
+        AssetHttpVersion::Http1 => builder.http1_only(),
     })
 }

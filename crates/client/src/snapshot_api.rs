@@ -1,5 +1,8 @@
 //! The Game API: refreshing the published version and reading its snapshot. Neither token reaches a CDN.
-use super::{bounded_body, status, CatalogClient};
+use crate::{
+    response::{bounded_body, status},
+    CatalogClient,
+};
 use serde::Deserialize;
 use sirius_asset_catalog::SnapshotResponse;
 use sirius_asset_core::{log, secret, Error};
@@ -49,7 +52,7 @@ impl CatalogClient {
         sonic_rs::from_slice(&bytes).map_err(|_| Error::Snapshot)
     }
     /// Refresh and read are separate scoped requests: neither token reaches a CDN.
-    pub(super) async fn observed_snapshot(&self) -> Result<SnapshotResponse, Error> {
+    pub(crate) async fn observed_snapshot(&self) -> Result<SnapshotResponse, Error> {
         let policy = &self.config.network.snapshot_retry;
         let mut attempt = 0;
         loop {
@@ -77,7 +80,7 @@ impl CatalogClient {
             }
         }
     }
-    pub(super) async fn revalidate(&self, pinned: &SnapshotResponse) -> Result<(), Error> {
+    pub(crate) async fn revalidate(&self, pinned: &SnapshotResponse) -> Result<(), Error> {
         let current = self.observed_snapshot().await?;
         let old = &pinned.snapshot;
         let new = &current.snapshot;

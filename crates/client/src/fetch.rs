@@ -1,8 +1,9 @@
 //! One complete run: preflight, snapshot, catalog, resources, receipt and publication.
-use super::{cdn::CdnCredentials, CatalogClient};
 use crate::{
     cache,
+    cdn::CdnCredentials,
     publication::{check_output, Publication},
+    CatalogClient,
 };
 use chrono::Utc;
 use sirius_asset_catalog::{Catalog, CatalogTarget, Receipt, SnapshotResponse};
@@ -10,6 +11,8 @@ use sirius_asset_core::{log, Error};
 use std::path::{Path, PathBuf};
 
 impl CatalogClient {
+    /// Returns the new directory with the finished download. Nothing of a run that fails or is dropped
+    /// stays behind, except for complete files in the cache.
     pub async fn fetch(&self) -> Result<PathBuf, Error> {
         self.report_download(0, None, 0);
         if !self.config.check_secrets().ready {

@@ -1,5 +1,5 @@
 //! One request to the CDN: credentials, the service-wide gate, the deadline and the size limit.
-use super::{status, CatalogClient};
+use crate::{response::status, CatalogClient};
 use sirius_asset_catalog::CdnAuthorization;
 use sirius_asset_core::{secret, Error};
 use sirius_asset_files::{
@@ -14,7 +14,7 @@ pub(crate) type CdnCredentials = Option<(String, String)>;
 
 impl CatalogClient {
     /// Basic credentials for `root`, or `None` for an anonymous (`none`) root.
-    pub(super) fn cdn_credentials(&self, root: &str) -> Result<CdnCredentials, Error> {
+    pub(crate) fn cdn_credentials(&self, root: &str) -> Result<CdnCredentials, Error> {
         let auth = self.config.cdn_roots.get(root).ok_or(Error::Snapshot)?;
         Ok(match auth.authorization {
             CdnAuthorization::Basic => Some((
@@ -25,7 +25,7 @@ impl CatalogClient {
         })
     }
     /// Runs one attempt within the download deadline, which includes the wait for the service-wide gate.
-    pub(super) async fn cdn_attempt<T>(
+    pub(crate) async fn cdn_attempt<T>(
         &self,
         operation: impl Future<Output = Result<T, Error>>,
     ) -> Result<T, Error> {
@@ -48,7 +48,7 @@ impl CatalogClient {
         .map_err(|_| Error::Transport)?
     }
     /// Sends a GET request. A response that announces more than `limit` bytes is refused.
-    pub(super) async fn cdn_get(
+    pub(crate) async fn cdn_get(
         &self,
         url: &str,
         credentials: &CdnCredentials,
@@ -70,7 +70,7 @@ impl CatalogClient {
     ///
     /// The entire run lives in a private directory. Retried requests truncate this unpublished
     /// file; no Range continuation or mixed-generation append.
-    pub(super) async fn cdn_save(
+    pub(crate) async fn cdn_save(
         &self,
         url: &str,
         credentials: &CdnCredentials,

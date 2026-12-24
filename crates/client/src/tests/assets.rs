@@ -1,5 +1,8 @@
 //! Resource downloads: decryption, limits, retries, concurrency, cancellation and progress.
-use super::{config, upstream::assets, upstream::Upstream};
+use super::{
+    config,
+    upstream::{assets, Upstream},
+};
 use crate::{crypt::BundleKey, Progress};
 use sirius_asset_catalog::{verify, Receipt};
 use sirius_asset_core::{region::Region, Error};

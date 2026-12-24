@@ -6,12 +6,12 @@ use sirius_asset_files::path::is_bundle_path;
 use std::path::Path;
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
-pub struct BundleKey {
+pub(crate) struct BundleKey {
     key: [u8; 16],
     seed: [u8; 8],
 }
 impl BundleKey {
-    pub fn from_hex(key: &str, seed: &str) -> Result<Self, Error> {
+    pub(crate) fn from_hex(key: &str, seed: &str) -> Result<Self, Error> {
         let mut result = Self {
             key: [0; 16],
             seed: [0; 8],
@@ -20,7 +20,11 @@ impl BundleKey {
         hex::decode_to_slice(seed, &mut result.seed).map_err(|_| Error::Secret)?;
         Ok(result)
     }
-    pub fn decrypt_prefix(&self, bytes: &mut [u8], original_basename: &str) -> Result<(), Error> {
+    pub(crate) fn decrypt_prefix(
+        &self,
+        bytes: &mut [u8],
+        original_basename: &str,
+    ) -> Result<(), Error> {
         if !is_bundle_path(original_basename) || original_basename.contains('/') {
             return Err(Error::AssetPath);
         }

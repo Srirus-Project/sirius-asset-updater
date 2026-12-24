@@ -1,11 +1,11 @@
 //! The catalog file and, for Global, the hash that pins its generation.
-use super::{bounded_body, cdn::CdnCredentials, CatalogClient};
+use crate::{cdn::CdnCredentials, response::bounded_body, CatalogClient};
 use sirius_asset_core::{log, Error};
 use sirius_asset_files::digest::Digested;
 use std::path::Path;
 
 impl CatalogClient {
-    pub(super) async fn download_catalog(
+    pub(crate) async fn download_catalog(
         &self,
         url: &str,
         credentials: &CdnCredentials,
@@ -52,7 +52,7 @@ impl CatalogClient {
     }
     /// Global catalog `.hash` (the client's catalog version token): bounded, retried like the
     /// catalog, 32 hex digits after trimming.
-    pub(super) async fn catalog_hash(
+    pub(crate) async fn catalog_hash(
         &self,
         url: &str,
         credentials: &CdnCredentials,

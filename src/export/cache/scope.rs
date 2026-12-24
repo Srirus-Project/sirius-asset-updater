@@ -6,6 +6,7 @@ use crate::{
 };
 use sha2::{Digest, Sha256};
 use sirius_asset_catalog::{AssetReceipt, Snapshot};
+use sirius_asset_files::lock::Guard;
 use std::{
     collections::BTreeMap,
     fs,
@@ -39,7 +40,7 @@ impl Cache {
         {
             return Err(Error::Config);
         }
-        let guard = crate::cache::Guard::acquire(&root)?;
+        let guard = Guard::acquire(&root)?;
         let binary = fs::canonicalize(std::env::current_exe().map_err(err)?).map_err(err)?;
         let ffmpeg = if config.raw_only() {
             None
