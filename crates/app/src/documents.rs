@@ -31,7 +31,7 @@ impl Documents {
                 download(profile, path)
             }),
             export: export_config.map(|path| export(profile, path)),
-            storage: storage_config.map(storage),
+            storage: storage_config.map(|path| storage(profile, path)),
         }
     }
     /// The settings of a job, or the first error in the order of its steps.
@@ -82,8 +82,10 @@ pub(crate) fn export(profile: &Profile, path: &Path) -> Result<ExportConfig, Err
     config.validate()?;
     Ok(config)
 }
-pub(crate) fn storage(path: &Path) -> Result<StorageConfig, Error> {
+/// Two stable trees of one document may not overlap. Those of other profiles are not looked at.
+pub(crate) fn storage(profile: &Profile, path: &Path) -> Result<StorageConfig, Error> {
     let config: StorageConfig = sirius_asset_config::load(path, Document::Storage)?;
     config.validate()?;
+    config.stable_targets(profile.region)?;
     Ok(config)
 }

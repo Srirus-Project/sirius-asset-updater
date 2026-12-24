@@ -21,7 +21,9 @@ profiles:
     region: jp
     download_config: ./sirius-asset-config.yaml
     export_config: ./export-config.yaml
-    # storage_config: ./storage-config.yaml # requires retained exports
+    # Requires retained exports. The service does not start when stable layouts of profiles of different
+    # regions publish to the same or nested places; see docs/STORAGE.md#one-tree-for-one-region.
+    # storage_config: ./storage-config.yaml
     # Optional verified publication for standalone export/verify operations:
     # input: ./downloads/catalogs/PUBLISHED_DIRECTORY
 

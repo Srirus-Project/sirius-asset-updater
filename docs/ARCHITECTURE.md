@@ -149,9 +149,10 @@ into a [stable readable layout](STABLE_LAYOUT.md). Receipts are written last. Se
 ### Service start
 
 A service opens in a fixed order: logging, TLS and User-Agent checks, resource limits, the documents
-of all profiles, the service token, completion receivers, access log, output directory, job ledger,
-completion outbox. The order decides which error an operator sees first and which files a refused
-start leaves behind, so changing it changes behavior.
+of all profiles, the [stable trees](STORAGE.md#one-tree-for-one-region) of different regions, the
+service token, completion receivers, access log, output directory, job ledger, completion outbox.
+The order decides which error an operator sees first and which files a refused start leaves behind,
+so changing it changes behavior.
 
 ## State on disk
 

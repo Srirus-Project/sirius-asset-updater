@@ -52,15 +52,15 @@ original Haruki `dry_run` request field; `false` or omitted keeps normal submiss
 {"region":"jp","profile":"jp-full","operation":"update","dry_run":true}
 ```
 
-Authentication, the optional User-Agent filter, shutdown admission (503), strict body parsing
-and profile/region/operation validation (400) are identical to a real submission. The service
-then re-reads the profile's documents on the blocking pool, applying `SIRIUS_ASSET__*`,
+Authentication, the optional User-Agent filter, shutdown admission (503), strict body parsing and
+profile/region/operation validation (400) are identical to a real submission. The service then
+re-reads the profile's documents on the blocking pool, applying `SIRIUS_ASSET__*`,
 `SIRIUS_ASSET_EXPORT__*` and `SIRIUS_ASSET_STORAGE__*` overrides, with the same rules as a job that
 starts now, so edits made after startup are reflected and a document that is refused here fails the
-job too. `update` loads the download document
-(region/logging checks, offline `check` validation and secret presence); `update`/`export` with
-`export_config` validate the export document and CRI key presence; `storage_config` resolves the
-`plan-storage` provider preview. `verify` reads no documents.
+job too. `update` loads the download document (region/logging checks, offline `check` validation and
+secret presence); `update`/`export` with `export_config` validate the export document and CRI key
+presence; `storage_config` resolves the `plan-storage` provider preview and may not have
+[overlapping stable trees](STORAGE.md#one-tree-for-one-region). `verify` reads no documents.
 
 A dry run never creates or persists a job, never consumes a queue slot or completion reservation,
 never creates output/cache/storage directories and never contacts the Game API, CDN, STS or
@@ -243,6 +243,8 @@ versions of the [`target`](#target-versions).
 | `verification_failed` | Files are missing or do not match their receipt, or more resources failed to export than the profile allows |
 | `storage_failed` | The storage refused an object or returned another one than was written |
 | `invalid_pending_list` | An interrupted publication to a [stable layout](STABLE_LAYOUT.md#interrupted-publications) left a list that cannot be read. Every publication there fails until the list is repaired |
+| `storage_target_overlap` | The storage document of the profile has two [stable trees](STORAGE.md#one-tree-for-one-region) in one place or one inside the other. The service does not start with it, so the document was edited later |
+| `storage_region_mismatch` | A stable destination was published for another region, or its `_sirius/version.json` cannot be read. Nothing was changed; see [the repair](STORAGE.md#one-tree-for-one-region) |
 | `io_failed` | A local file operation failed, for example on a full disk or in a storage directory |
 | `job_timeout` | The job took longer than `timeout_seconds` |
 | `cancelled` | The service was stopped while the job ran. A job that a client cancels has the status `cancelled` and no `failure` |

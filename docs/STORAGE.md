@@ -60,6 +60,45 @@ By default every publication gets a new `PREFIX/REGION/publications/UUID/` tree.
 [STABLE_LAYOUT.md](STABLE_LAYOUT.md) has its configuration, the key rules and the `_sirius/` files.
 Backends, credentials, limits, content types and S3 policies on this page apply to both layouts.
 
+### One tree for one region
+
+A stable tree has one manifest and changes in place. Two trees in one place, or one inside the
+other, can overwrite each other's files, and `prune` can delete them. This happens easily when a
+storage document is copied for another region and its fixed `prefix` is forgotten. Three checks
+prevent it:
+
+- The service does not start when stable trees of profiles of different regions are the same or
+  nested. The error names both:
+
+  ```text
+  stable storage targets overlap: provider "garage" (prefix "assets/hk") of profile "hk-full" (hk) lies inside provider "garage" (prefix "assets") of profile "en-full" (en)
+  ```
+
+- One storage document may not have two such trees for its region either. The service refuses it at
+  its start, a job and a dry run when they read it, and the `publish` command before it does
+  anything.
+- A publication reads `_sirius/version.json` in every stable destination before it changes any of
+  them. If a file names another region, or cannot be read as a version file, the publication fails
+  with `storage_region_mismatch`. A tree without the file has no completed publication and accepts
+  any region. This check also covers the `publish` command, other services and documents that were
+  edited later.
+
+Give every region a place of its own, for example with `prefix: "{region}"`. The words in a prefix
+mean nothing to these checks: a tree below `jp` can belong to a profile of `hk` that downloads the
+Japanese catalog. Several profiles of one region may share a tree, because a service runs one job
+per region at a time; do not let two services publish to it at the same time. Nested trees of one
+region in two profiles are not refused, but they can still replace each other's files.
+
+S3 trees are compared by endpoint, bucket and prefix, local ones by their directory with all links
+resolved and the prefix. One bucket behind two endpoint names is not noticed at the start, and trees
+of different profiles are compared only then: restart the service after a change of a storage
+document. The versioned layout needs no check, because every publication has a name of its own.
+`plan-storage` shows the trees and compares nothing.
+
+To give a tree to another region on purpose, delete the old one including its `_sirius/` files, or
+use a new prefix. Do the same if `version.json` is damaged and nobody knows whose tree it is; if you
+know that it is right for this region, deleting that one file is enough.
+
 ### Partial publication
 
 Only a stable layout can publish an export with failed resources, up to `max_failed_resources`. See

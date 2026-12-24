@@ -12,11 +12,13 @@ use tokio::sync::{watch, Semaphore};
 mod credentials;
 mod fake_s3;
 mod locations;
+mod overlap;
 mod publication;
 mod remote_object;
 mod s3_options;
 mod stable;
 mod stable_export;
+mod stable_owner;
 mod stable_state;
 mod upload;
 

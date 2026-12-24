@@ -28,6 +28,12 @@ exit code 0
   "local_removed": false
 }
 === requests
+HEAD /assets/game/jp/_sirius/version.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
 HEAD /assets/game/jp/_sirius/files.jsonl
     accept: */*
     authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
@@ -265,6 +271,18 @@ exit code 0
   "local_removed": false
 }
 === requests
+HEAD /assets/game/jp/_sirius/version.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /assets/game/jp/_sirius/version.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
 HEAD /assets/game/jp/_sirius/files.jsonl
     accept: */*
     authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>

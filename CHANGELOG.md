@@ -115,6 +115,21 @@
   the source in the MP4; libx264 chooses the frame types, as with the FFmpeg program. The bytes of these
   MP4 files change once. The original streams, the MKV and the CLI backend are unchanged, and the release
   archives and the image do not contain this feature.
+- **Check your storage configurations before the update:** the service no longer starts when two
+  stable layouts of one storage document, or of profiles of different regions, publish to the same
+  place or one inside the other. Such trees can overwrite each other's files, and `prune` can delete
+  them. The error names both providers, prefixes and profiles.
+  - Compare endpoint, bucket and prefix, or the directory, of all providers with the stable layout,
+    and give every region a place of its own, for example with `prefix: "{region}"`. Profiles of one
+    region may still share a tree. The words in a prefix do not matter: the Japanese catalog of `hk`
+    may stay below `jp`.
+  - The `publish` command refuses such a document too (`storage_target_overlap`), and a dry run
+    reports it as `storage_config_invalid`. `plan-storage` works as before.
+- A stable publication refuses a tree whose `_sirius/version.json` names another region or is
+  unreadable, before it changes anything, with the new code `storage_region_mismatch`. `tw` counts
+  as `hk`, and a tree without the file is published as before. The credentials must be able to read
+  the file, as they already read `_sirius/files.jsonl`. See
+  `docs/STORAGE.md#one-tree-for-one-region`.
 - A job record shows what the job works on as soon as that is known, and keeps it when the job fails
   or is cancelled: `target: {resource_version, client_version, protocol_version}`. The log event
   `Job ended` has the same fields. Older records load as they are, and an older program can read the

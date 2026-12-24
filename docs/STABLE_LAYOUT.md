@@ -35,8 +35,10 @@ providers:
 - `max_failed_resources`: see [partial publication](#partial-publication).
 
 The region is not added to the keys. Give every region its own prefix, for example with the template
-`{region}`, because two exports under one prefix would replace each other's manifest. The provider's
-`public_url` is its base URL followed by the prefix.
+`{region}`, because two exports under one prefix would replace each other's manifest. The service
+refuses [overlapping prefixes](STORAGE.md#one-tree-for-one-region) of different regions, and a
+publication refuses a prefix that was published for another region. The provider's `public_url` is
+its base URL followed by the prefix.
 
 ## Keys
 
@@ -92,8 +94,9 @@ them, and a new version of one bundle does not change which file has the name wi
 
 ## What a publication writes
 
-Each publication reads the previous `_sirius/files.jsonl` and what an interrupted one left in
-`_sirius/pending.jsonl`. Then it works in this order:
+Each publication makes sure that `_sirius/version.json`, if there is one, names its region. It reads
+the previous `_sirius/files.jsonl` and what an interrupted one left in `_sirius/pending.jsonl`. Then
+it works in this order:
 
 1. Write `_sirius/pending.jsonl`, the keys that this publication uploads or deletes, one
    `{"path": KEY}` per line. A publication that changes no file needs no list.

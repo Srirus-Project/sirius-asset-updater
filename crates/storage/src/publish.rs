@@ -39,6 +39,7 @@ impl Config {
         }
         let resolved = self.resolved(region)?;
         resolved.validate_resolved()?;
+        self.stable_targets(region)?;
         let verified = tokio::select! {
             result = verify::prepare_partial(input, region, resolved.max_failed_resources()) => result?,
             _ = cancelled(&mut stop) => return Err(Error::Cancelled),
@@ -63,6 +64,14 @@ impl Config {
             config: self,
             runtime,
         };
+        // Before the first write to any of them, so that a refusal leaves all as they were.
+        for (destination, plan) in destinations.iter().zip(&plans) {
+            if plan.is_some() {
+                publisher
+                    .check_owner(destination, region, &mut stop)
+                    .await?;
+            }
+        }
         let (mut files, mut bytes) = (0, 0);
         let providers = destinations.len();
         for (index, (destination, plan)) in destinations.iter_mut().zip(&plans).enumerate() {

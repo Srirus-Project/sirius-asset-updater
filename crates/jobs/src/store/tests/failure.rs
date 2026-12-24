@@ -31,10 +31,12 @@ fn errors() -> Vec<Error> {
         Error::Catalog => Some(Error::Io),
         Error::Io => Some(Error::RemoteConfig),
         Error::RemoteConfig => Some(Error::PendingList),
-        Error::PendingList => None,
+        Error::PendingList => Some(Error::TargetOverlap("storage text".into())),
+        Error::TargetOverlap(_) => Some(Error::TargetRegion),
+        Error::TargetRegion => None,
     };
     let errors: Vec<_> = std::iter::successors(Some(Error::Storage), next).collect();
-    assert_eq!(errors.len(), 23);
+    assert_eq!(errors.len(), 25);
     errors
 }
 /// A new job that fails for this reason.
@@ -61,7 +63,7 @@ fn every_error_is_recorded_with_its_code_and_upstream_status() {
     drop(store);
     let text = fs::read_to_string(directory.path().join("jobs.json")).unwrap();
     // Only the code is kept of an error with text, and only one error has a status.
-    assert!(!text.contains("decoder text"));
+    assert!(!text.contains("decoder text") && !text.contains("storage text"));
     let refused = r#""failure":"upstream_http_status","http_status":404,"retry_of":null"#;
     assert!(text.contains(refused), "{text}");
     assert_eq!(text.matches("http_status\":").count(), 1);

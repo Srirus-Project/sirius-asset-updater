@@ -48,6 +48,11 @@ pub enum Error {
     RemoteConfig,
     #[error("the list of pending keys, _sirius/pending.jsonl, is unreadable; docs/STABLE_LAYOUT.md describes the repair")]
     PendingList,
+    /// Names the two targets.
+    #[error("stable storage targets overlap: {0}")]
+    TargetOverlap(String),
+    #[error("the stable storage target belongs to another region, or its _sirius/version.json is unreadable; docs/STORAGE.md describes the repair")]
+    TargetRegion,
 }
 impl Error {
     pub fn code(&self) -> &'static str {
@@ -75,6 +80,8 @@ impl Error {
             Self::Io => "io_failed",
             Self::RemoteConfig => "remote_config_unavailable",
             Self::PendingList => "invalid_pending_list",
+            Self::TargetOverlap(_) => "storage_target_overlap",
+            Self::TargetRegion => "storage_region_mismatch",
         }
     }
     pub fn http_status(&self) -> Option<u16> {
@@ -116,6 +123,8 @@ mod tests {
             Error::Io => 20,
             Error::RemoteConfig => 21,
             Error::PendingList => 22,
+            Error::TargetOverlap(_) => 23,
+            Error::TargetRegion => 24,
         }
     }
 
@@ -221,8 +230,18 @@ mod tests {
                 "invalid_pending_list",
                 "the list of pending keys, _sirius/pending.jsonl, is unreadable; docs/STABLE_LAYOUT.md describes the repair",
             ),
+            (
+                Error::TargetOverlap("a and b".into()),
+                "storage_target_overlap",
+                "stable storage targets overlap: a and b",
+            ),
+            (
+                Error::TargetRegion,
+                "storage_region_mismatch",
+                "the stable storage target belongs to another region, or its _sirius/version.json is unreadable; docs/STORAGE.md describes the repair",
+            ),
         ];
-        assert_eq!(table.len(), 23);
+        assert_eq!(table.len(), 25);
         for (index, (error, code, message)) in table.iter().enumerate() {
             assert_eq!(position(error), index);
             assert_eq!(error.code(), *code);

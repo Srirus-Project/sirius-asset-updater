@@ -8,6 +8,7 @@ mod config;
 mod destination;
 mod inventory;
 mod journal_reader;
+mod overlap;
 mod progress;
 mod publish;
 mod remote_check;
@@ -21,6 +22,7 @@ mod versioned;
 
 pub use backend::{AssumeRole, Backend, CredentialsFile, S3WriteOptions};
 pub use config::{Config, Layout, Provider};
+pub use overlap::StableTarget;
 pub use progress::UploadProgress;
 pub use runtime::{PublishRuntime, ReleaseInfo};
 pub use target::{Plan, Publication, StableCounts, Target};
