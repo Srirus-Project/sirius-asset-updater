@@ -102,7 +102,7 @@ rsmpeg = { version = "=0.18.0", default-features = false, features = ["ffmpeg7_1
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.11"
-sonic-rs = "0.5"
+sonic-rs = "0.5.12"
 tempfile = "3.27"
 thiserror = "2"
 tokio = "1"

@@ -16,6 +16,9 @@
   unmaintained crates without a fixed version stay: chrono and paste.
   - PNG files keep their bytes. The new deflate library was compared with the old one at all three
     `compression` settings.
+- JSON that nests more than 254 levels is an error; before, it could overflow the stack and end the
+  process (sonic-rs 0.5.12). A status of the Game API of less than 64 KiB was enough for that. Fields
+  that the updater does not know are still accepted, at any depth, and all exported JSON is unchanged.
 - The release archives contain the binary of a build that comes after the tests, so features that
   only the tests need are no longer compiled into it.
 - The repository is now a Cargo workspace: the download, the export, the storage, the job service and

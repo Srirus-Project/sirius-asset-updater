@@ -1,5 +1,5 @@
 use super::{object, open, LIMIT};
-use crate::{decode_object, merge_playable, playable_container, PlayableObject};
+use crate::{decode_object, merge_playable, playable_container, PlayableObject, UnityError};
 use sirius_asset_journal::options::read_kinds::Kind;
 use sirius_asset_testkit::unity::described::{
     asset_bundle, mono_behaviour, synthetic_described_objects, Value,
@@ -108,4 +108,23 @@ fn the_objects_of_a_playable_container_become_one_timeline() {
         })
         .collect();
     assert_eq!(merged, [("MonoBehaviour_#2", 2), ("clip", 3), ("track", 1)]);
+}
+
+/// An error of the resource, where a parser without a limit would end the process.
+#[test]
+fn fields_that_nest_too_deep_are_no_timeline() {
+    let merge = || {
+        let bundle = open(&synthetic_described_objects(&[mono_behaviour(
+            1,
+            "a",
+            vec![],
+        )]));
+        let json = ["[".repeat(10_000), "]".repeat(10_000)].concat();
+        let playable = PlayableObject::new(object(&bundle, 1), json.into()).unwrap();
+        let error = merge_playable("a.playable".into(), vec![playable]);
+        assert!(matches!(error, Err(UnityError::Json(_))));
+    };
+    // Without optimizations 254 levels need more than the stack of a test.
+    let thread = std::thread::Builder::new().stack_size(64 * 1024 * 1024);
+    thread.spawn(merge).unwrap().join().unwrap();
 }
