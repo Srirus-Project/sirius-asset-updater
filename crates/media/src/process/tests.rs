@@ -4,8 +4,10 @@ use sirius_asset_testkit::child;
 use std::{fs, sync::atomic::Ordering};
 #[cfg(unix)]
 use {
-    crate::tests::program, sirius_asset_admission::gate::Gate, sirius_asset_core::Error,
-    sirius_asset_testkit::env::Variable,
+    crate::tests::program,
+    sirius_asset_admission::gate::Gate,
+    sirius_asset_core::Error,
+    sirius_asset_testkit::env::{self, Variable},
 };
 
 /// Runs on every platform, so the child is this test instead of a script.
@@ -39,7 +41,7 @@ fn child_is_gone_when_cancellation_or_the_deadline_stops_it() {
         let cfg = Setup::new("unused");
         cfg.limits.cancel.store(cancelled, Ordering::Relaxed);
         let left = Duration::from_millis(if cancelled { 60_000 } else { 50 });
-        let result = cfg.media().wait(&mut child, Instant::now() + left);
+        let result = wait(&mut child, &cfg.limits.cancel, Instant::now() + left);
         assert!(matches!(result, Err(FfmpegError::Stopped)), "{result:?}");
         // Only a child that was waited for has a status at once.
         let status = child.try_wait().unwrap().expect("the child is gone");
@@ -55,8 +57,36 @@ fn command_reports_only_errors_and_leaves_out_the_key() {
     assert_eq!(command.get_program(), "ffmpeg");
     let args: Vec<_> = command.get_args().collect();
     assert_eq!(args, ["-v", "error", "-nostdin", "-i", "in"]);
-    let removed: Vec<_> = command.get_envs().collect();
-    assert_eq!(removed, [("UNUSED_TEST_KEY".as_ref(), None)]);
+    assert!(command.get_envs().any(|(name, _)| name == "PATH"));
+    for (name, value) in command.get_envs() {
+        assert!(value.is_none() || is_inherited(name), "{name:?}");
+    }
+}
+
+#[test]
+fn only_harmless_variables_are_inherited() {
+    for name in [
+        "PATH",
+        "Path",
+        "SystemRoot",
+        "TMPDIR",
+        "LC_ALL",
+        "LD_LIBRARY_PATH",
+        "MIMALLOC_ALLOW_THP",
+    ] {
+        assert!(is_inherited(name.as_ref()), "{name}");
+    }
+    for name in [
+        "SIRIUS_CRI_KEY",
+        "PATHS",
+        "MY_PATH",
+        "LC",
+        "TOKEN",
+        "schl\u{fc}ssel",
+        "AWS_SECRET_ACCESS_KEY",
+    ] {
+        assert!(!is_inherited(name.as_ref()), "{name}");
+    }
 }
 
 /// An FFmpeg that is being replaced or a system that is short of something can recover; a missing or
@@ -77,7 +107,8 @@ fn only_passing_reasons_not_to_start_are_worth_another_attempt() {
     }
 }
 
-/// Every attempt starts without the key. All else in the environment reaches FFmpeg.
+/// Neither an attempt nor the check of the program finds the key or another secret in its environment. A key
+/// stays out even if its variable has a name that FFmpeg would get.
 #[cfg(unix)]
 #[test]
 fn no_attempt_sees_the_decryption_key() {
@@ -92,18 +123,54 @@ fn no_attempt_sees_the_decryption_key() {
     ));
     cfg.retry.attempts = 2;
     cfg.retry.delay_ms = 0;
-    let key = Variable::new("KEY", "305419896");
-    let other = Variable::new("OTHER", "kept");
+    let other = Variable::new("OTHER", "storage-secret");
+    let mut environment = env::lock();
+    environment.set("LC_SIRIUS_TEST_KEY", "305419896");
+    environment.set("LC_SIRIUS_TEST", "kept");
     let media = Media {
-        key_env: key.name(),
+        program: Program {
+            key_env: "LC_SIRIUS_TEST_KEY",
+            ..cfg.media().program
+        },
         ..cfg.media()
     };
     media.run(&[]).unwrap_err();
+    let check = media.program.check(cfg.timeout, &cfg.limits.cancel);
+    assert!(matches!(check, Err(FfmpegError::Other(Error::Config))));
     let seen = fs::read_to_string(log).unwrap();
     let lines = |line: &str| seen.lines().filter(|seen| *seen == line).count();
-    assert_eq!(lines("attempt"), 2);
-    assert_eq!(lines(&format!("{}=kept", other.name())), 2);
-    assert!(!seen.contains(key.name()) && !seen.contains("305419896"));
+    assert_eq!(lines("attempt"), 3);
+    assert_eq!(lines("LC_SIRIUS_TEST=kept"), 3);
+    assert!(!seen.contains("LC_SIRIUS_TEST_KEY") && !seen.contains("305419896"));
+    assert!(!seen.contains(other.name()) && !seen.contains("storage-secret"));
+}
+
+/// Before the first resource of an export nothing else would notice that the program hangs.
+#[cfg(unix)]
+#[test]
+fn check_of_the_program_ends_with_cancellation_and_in_time() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut cfg = Setup::new(program(directory.path(), "exec sleep 60"));
+    let check = |cfg: &Setup, timeout| cfg.media().program.check(timeout, &cfg.limits.cancel);
+    let started = Instant::now();
+    let result = check(&cfg, Duration::from_millis(50));
+    assert!(matches!(result, Err(FfmpegError::Stopped)), "{result:?}");
+    std::thread::scope(|scope| {
+        let checked = scope.spawn(|| check(&cfg, Duration::from_secs(50)));
+        std::thread::sleep(Duration::from_millis(50));
+        cfg.limits.cancel.store(true, Ordering::Relaxed);
+        let result = checked.join().unwrap();
+        assert!(matches!(result, Err(FfmpegError::Stopped)), "{result:?}");
+    });
+    assert!(started.elapsed() < Duration::from_secs(20));
+    cfg.limits.cancel.store(false, Ordering::Relaxed);
+    cfg.ffmpeg = program(directory.path(), "[ \"$*\" = -version ]");
+    check(&cfg, cfg.timeout).unwrap();
+    cfg.ffmpeg = directory.path().join("missing");
+    assert!(matches!(
+        check(&cfg, cfg.timeout),
+        Err(FfmpegError::File(_))
+    ));
 }
 
 #[cfg(unix)]

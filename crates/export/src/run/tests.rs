@@ -189,6 +189,39 @@ async fn an_export_of_a_partial_download_names_the_missing_dependency() {
     );
 }
 
+/// The check of the program comes before the output directory, and a program that hangs does not hold up a
+/// cancellation.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_hanging_ffmpeg_does_not_delay_a_cancellation() {
+    use std::time::{Duration, Instant};
+    let root = tempfile::tempdir().unwrap();
+    let bundle = ("a.bundle", UNITY_PROVIDER, b"UnityFS\0" as &[u8]);
+    let input = publication::complete(&root.path().join("downloads"), &[bundle]);
+    let started = root.path().join("started");
+    let ffmpeg = root.path().join("ffmpeg");
+    let hang = format!("echo > '{}'\nexec sleep 60", started.display());
+    sirius_asset_testkit::script::write(&ffmpeg, &hang);
+    let key = sirius_asset_testkit::env::Variable::new("CRI_KEY", "1");
+    let output = root.path().join("export");
+    let yaml = format!(
+        "input: {input:?}\noutput: {output:?}\ncri_key_env: {}\nffmpeg: {ffmpeg:?}\n",
+        key.name()
+    );
+    let export: ExportConfig = yaml_serde::from_str(&yaml).unwrap();
+    let (stop, receiver) = tokio::sync::watch::channel(false);
+    let run = tokio::spawn(export.run(ExportRuntime::default(), receiver));
+    let began = Instant::now();
+    while !started.exists() {
+        assert!(!run.is_finished() && began.elapsed() < Duration::from_secs(20));
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    stop.send(true).unwrap();
+    assert!(matches!(run.await.unwrap(), Err(Error::Cancelled)));
+    assert!(began.elapsed() < Duration::from_secs(30));
+    assert!(!output.exists());
+}
+
 /// Decodes the bundles of a download, without the check that FFmpeg works.
 fn export_cached(
     root: &Path,

@@ -14,8 +14,8 @@ use sirius_asset_journal::{
     },
     raw_bundles::{self, Filter},
 };
-use sirius_asset_media::Strategy;
-use std::path::PathBuf;
+use sirius_asset_media::{Program, Strategy};
+use std::{path::PathBuf, time::Duration};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -171,6 +171,16 @@ impl ExportConfig {
             return Err(Error::Config);
         }
         Ok(compiled)
+    }
+    pub(crate) fn ffmpeg(&self) -> Program<'_> {
+        Program {
+            path: &self.ffmpeg,
+            key_env: &self.cri_key_env,
+        }
+    }
+    /// For one FFmpeg command with its retries, or for one conversion with its fallback.
+    pub(crate) fn media_timeout(&self) -> Duration {
+        Duration::from_secs(self.media_timeout_seconds)
     }
     pub(crate) fn strategy(&self) -> Strategy {
         match self.media_backend {

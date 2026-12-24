@@ -122,6 +122,8 @@ Content that changes without a new option, in every layout:
 - An ACB with a direct cue whose waveform is streamed or missing no longer fails. The cue is left out with one
   warning (`cue_without_waveform`), and the rest is exported as before. The same holds for an ACB with an
   empty `TrackTable` or `TrackEventTable`.
+- The check of FFmpeg at the start of an export ends with a cancellation of the job and after
+  `media_timeout_seconds`. Before, a program that did not answer blocked the job and its region.
 - A bundle is opened without a search for other files in its directory. An export of 12,000 small bundles in
   one directory takes 5 seconds instead of 78.
 - A MonoBehaviour with more than 32 MiB of embedded bytes is exported, where it failed the resource before. One
@@ -211,6 +213,10 @@ Content that changes without a new option, in every layout:
 
 ### Security
 
+- FFmpeg processes no longer inherit the environment of the updater, which holds its secrets. Before, only the
+  CRI key was taken out, and not for the check of the program at the start of an export. They get `PATH`, the
+  home and temporary directories, the locale, and the settings of the library loader and the allocator; see
+  `docs/EXPORT.md`. A wrapper script around FFmpeg that reads another variable has to set it itself.
 - The locked rustls-webpki (0.103.17), rustls (0.23.49), h2 (0.4.21) and ctutils (0.4.8) are updated. The
   certificate check no longer accepts chains through distrusted intermediates whose private keys are
   public (RUSTSEC-2026-0382); on Linux all outgoing HTTPS connections rely on it. h2 now limits empty DATA

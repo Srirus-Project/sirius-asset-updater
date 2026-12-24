@@ -11,12 +11,7 @@ use crate::{
 use sirius_asset_catalog::{Catalog, Receipt};
 use sirius_asset_core::{cancel::cancelled, Error};
 use sirius_asset_journal::{report::ResourceReport, summary::ExportSummary};
-use std::{
-    fs,
-    path::PathBuf,
-    process::{Command, Stdio},
-    sync::atomic::Ordering,
-};
+use std::{fs, path::PathBuf, sync::atomic::Ordering};
 
 impl ExportConfig {
     /// Runs within the `runtime` limits of the process until it is done or `stop` is raised.
@@ -55,25 +50,20 @@ impl ExportConfig {
         let receipt: Receipt =
             sonic_rs::from_slice(&fs::read(input.join("receipt.json")).map_err(err)?)
                 .map_err(err)?;
-        if !self.raw_only()
-            && !Command::new(&self.ffmpeg)
-                .arg("-version")
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status()
-                .map_err(err)?
-                .success()
-        {
-            return Err(Error::Config);
-        }
-        fs::create_dir(&self.output).map_err(err)?;
-        let root = fs::canonicalize(&self.output).map_err(err)?;
-        if root.starts_with(&input) {
-            return Err(Error::Config);
-        }
         let exporter = Exporter::new(self, runtime);
         let cancel = exporter.cancel.clone();
         let mut job = tokio::task::spawn_blocking(move || {
+            let config = &exporter.config;
+            if !config.raw_only() {
+                config
+                    .ffmpeg()
+                    .check(config.media_timeout(), &exporter.cancel)?;
+            }
+            fs::create_dir(&config.output).map_err(err)?;
+            let root = fs::canonicalize(&config.output).map_err(err)?;
+            if root.starts_with(&input) {
+                return Err(Error::Config);
+            }
             exporter.execute(input, root, receipt, key, compiled)
         });
         tokio::select! {

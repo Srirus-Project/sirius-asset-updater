@@ -5,10 +5,7 @@ use sirius_asset_admission::{
 };
 use sirius_asset_journal::options::ImageRules;
 use sirius_asset_media::{Counters, Media};
-use std::{
-    sync::{atomic::AtomicBool, Arc},
-    time::Duration,
-};
+use std::sync::{atomic::AtomicBool, Arc};
 
 /// Limits that all exports of a process keep together, on top of those in their configurations. A gate
 /// comes with the number of permits it gives. The default is a process with a single export.
@@ -73,9 +70,8 @@ impl Exporter {
     }
     pub(crate) fn media(&self) -> Media<'_> {
         Media {
-            ffmpeg: &self.config.ffmpeg,
-            key_env: &self.config.cri_key_env,
-            timeout: Duration::from_secs(self.config.media_timeout_seconds),
+            program: self.config.ffmpeg(),
+            timeout: self.config.media_timeout(),
             retry: self.config.media_retry.clone().into(),
             strategy: self.config.strategy(),
             admission: self.admission(),

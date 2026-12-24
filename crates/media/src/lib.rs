@@ -17,18 +17,17 @@ mod wav;
 
 pub use backend::Strategy;
 pub use error::FfmpegError;
+pub use process::Program;
 pub use retry::Retry;
 pub use wav::pcm_identity;
 
 use sirius_asset_admission::context::Admission;
-use std::{path::Path, sync::atomic::AtomicUsize, time::Duration};
+use std::{sync::atomic::AtomicUsize, time::Duration};
 
 /// FFmpeg as one export may use it.
 #[derive(Clone, Copy)]
 pub struct Media<'a> {
-    pub ffmpeg: &'a Path,
-    /// Environment variable with the decryption key, which no child process may inherit.
-    pub key_env: &'a str,
+    pub program: Program<'a>,
     /// For one command with its retries, or for one conversion with its fallback.
     pub timeout: Duration,
     pub retry: Retry,

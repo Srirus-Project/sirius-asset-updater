@@ -1,5 +1,5 @@
 //! What a `Media` borrows, owned by a test, and the permits, errors and log lines of its commands.
-use crate::{Counters, Media, Retry, Strategy};
+use crate::{Counters, Media, Program, Retry, Strategy};
 use sirius_asset_admission::testing::Limits;
 use std::{path::PathBuf, time::Duration};
 #[cfg(unix)]
@@ -43,8 +43,10 @@ impl Setup {
     }
     pub(crate) fn media(&self) -> Media<'_> {
         Media {
-            ffmpeg: &self.ffmpeg,
-            key_env: "UNUSED_TEST_KEY",
+            program: Program {
+                path: &self.ffmpeg,
+                key_env: "UNUSED_TEST_KEY",
+            },
             timeout: self.timeout,
             retry: self.retry,
             strategy: self.strategy,

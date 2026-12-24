@@ -33,6 +33,12 @@ terminates and reaps FFmpeg children, cleans active temporary directories and ex
 See [incremental export](EXPORT_CACHE.md) for optional verified decoded-resource reuse
 and recovery across retries/restarts.
 
+FFmpeg processes get only a few variables of the environment: `PATH`, `HOME`, `TMPDIR`, `TMP`, `TEMP`, `LANG`,
+`LANGUAGE`, `TZ`, what Windows needs to start a process, and all that begin with `LC_`, `LD_`, `DYLD_`, `MALLOC_`
+or `MIMALLOC_`. The CRI key and the other secrets of the updater do not reach them. A wrapper script around
+FFmpeg has to set other variables itself. Before the first resource, `ffmpeg -version` has to succeed within
+`media_timeout_seconds`.
+
 ## Outputs
 
 - `summary.json`: success/failure counts, object/output counts, byte totals, kinds and catalog hash.
