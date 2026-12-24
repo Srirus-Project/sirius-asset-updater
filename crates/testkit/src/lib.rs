@@ -18,6 +18,7 @@ pub mod export_tree;
 pub mod fixtures;
 pub mod game_api;
 pub mod http;
+pub mod log;
 pub mod publication;
 pub mod s3;
 pub mod snapshot;

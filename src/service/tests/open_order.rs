@@ -2,7 +2,8 @@
 //! behind. Both follow from the order of its checks, so the order is pinned here.
 use super::*;
 use crate::jobs::{Completion, CompletionDelivery, Outcome};
-use log_target::{Capture, TARGET};
+use log_target::TARGET;
+use sirius_asset_testkit::log::Capture;
 use sonic_rs::JsonValueTrait;
 use std::collections::BTreeSet;
 

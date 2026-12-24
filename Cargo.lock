@@ -2923,6 +2923,8 @@ dependencies = [
  "sonic-rs",
  "tempfile",
  "tokio",
+ "tracing",
+ "tracing-subscriber",
  "uuid",
 ]
 
@@ -2990,7 +2992,6 @@ dependencies = [
  "tokio",
  "tower",
  "tracing",
- "tracing-subscriber",
  "unity-rs-core",
  "uuid",
  "yaml_serde",
