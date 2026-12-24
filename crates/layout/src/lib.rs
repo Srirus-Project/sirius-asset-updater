@@ -13,6 +13,7 @@
 //!   container. Objects without a container go to `_bundles/<bundle>/<type dir>/`.
 //! - CRI resources (`cri_assets_cri/...`, hash suffix removed): ACB tracks are named by cue in a
 //!   directory per ACB, USM outputs sit next to each other as `<stem>.<ext>`.
+//! - Raw bundles keep their path in the export, `<output_prefix>/<bundle path>`.
 //! - Collisions resolve in the order of the bundle paths without their content hash: byte-identical
 //!   content is written once, different content gets `__dup2`, `__dup3`, ... (the original resolved
 //!   in processing order).

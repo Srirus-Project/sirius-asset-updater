@@ -136,7 +136,7 @@ exit code 0
 {"path":"x.assets/gameobject/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn__truncated.json","bytes":311,"sha256":"175de10f0429239dd7eb04de1c4f23581737733dbcbc46cbdd52ce080e50091d","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/X.prefab","name":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"}
 {"path":"ui/日本語/panel.assets/gameobject/100__1 名前.json","bytes":24,"sha256":"24d04e82db196a4a36db2c8e2faa2a3799a43b9522d0f4512ffb352fc9381ed6","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/Ui/日本語/Panel.prefab","name":"100%#1 名前"}
 {"path":"ui/home panel 2.json","bytes":25,"sha256":"faa2097d673ef51fbd44829910c85a821f2d7bbcb4df99db8e964c7f9b2fde0f","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/home panel 2.prefab","name":"Home_Panel-2"}
-{"path":"raw/opaque_0123456789abcdef0123456789abcdef.bundle/opaque_0123456789abcdef0123456789abcdef.bundle.opaque_0123456789abcdef0123456789abcdef.bundle","bytes":6,"sha256":"6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d","content_type":"application/octet-stream","source":"raw/opaque_0123456789abcdef0123456789abcdef.bundle","kind":"raw_bundle"}
+{"path":"raw/raw/opaque_0123456789abcdef0123456789abcdef.bundle","bytes":6,"sha256":"6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d","content_type":"application/octet-stream","source":"raw/opaque_0123456789abcdef0123456789abcdef.bundle","kind":"raw_bundle"}
 {"path":"ui/atlas.assets/texture2d/btn_a.png","bytes":16,"sha256":"4349d67ab63809c46bac166cf16cc7999b5336c034de8e05cba5674e47602ece","content_type":"image/png","source":"ui/atlas.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Atlas.prefab","name":"btn_a"}
 {"path":"ui/atlas.assets/texture2d/btn_b.png","bytes":16,"sha256":"953313942879949fa244b3893dca71ccc258276875831f44ad98f789f880c015","content_type":"image/png","source":"ui/atlas.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Atlas.prefab","name":"btn_b"}
 {"path":"story/story.txt","bytes":18,"sha256":"c4ce03937e9fc4fcf4d506aea0ca36de2ee4e109ea123df1387eda03df33246e","content_type":"text/plain; charset=utf-8","source":"ui/atlas.bundle","kind":"text_bytes","class_id":49,"container":"Assets/AddressableResources/Story/story.txt","name":"story"}
@@ -179,7 +179,7 @@ exit code 0
 assets/_bundles/adv_bundle/asset_bundle/x.bundle.json 21 b239b9fe4f4f6b785b420f6b80aae7dcc8407b98a61d6444e4348ea5c98fd66d
 assets/_bundles/atlas/class_id12345/classid12345_0.json 20 9199d3236d06769a443cd5fddadbdbae73c201feb41e3da2a41c2547eb4d6e1f
 assets/_bundles/atlas/monobehaviour/monobehaviour_0.json 14 b21e1d5f4d51114ed78f66e4a573136560bb6ae6f9ad049cb6b74842b798ad55
-assets/_sirius/files.jsonl 37576 e502cdf023983bede9e44ff9bab9f2084504e85f5ec0995a7f6a7b7c1601f543
+assets/_sirius/files.jsonl 37486 4635726e9e157e83f50b2acce87395257eb49f4197cb2e959017c6672799f8fa
 assets/_sirius/summary.json 876 5c4e3e9498e85cf1ff2c08a2db6f4db72a0974583b5d4612939139aeb0dcbada
 assets/_sirius/version.json
 assets/a/b.assets/gameobject/same.json 3 7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed
@@ -283,7 +283,7 @@ assets/fx/clouds.assets/texture2d_array/clouds/layer_0001.png 5 dac1d7cfa9502176
 assets/fx/glow.assets/shader/custom_glow.shader 25 ac36d71cbb814b86ac7be3b6f0f8faf03ac858d9393cfef02ae1751fe2a4ac0b
 assets/model/body.assets/mesh/body.obj 15 d9fd4728d1b6476a7a099e73e829c5d6c6045299a6754af5280399372c420184
 assets/packages/com.x/pkg.json 16 81d22610d3a6ab1acf4d1fac51c8952016ad4b128f173f1feab0ea8cfcb4000d
-assets/raw/opaque_0123456789abcdef0123456789abcdef.bundle/opaque_0123456789abcdef0123456789abcdef.bundle.opaque_0123456789abcdef0123456789abcdef.bundle 6 6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d
+assets/raw/raw/opaque_0123456789abcdef0123456789abcdef.bundle 6 6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d
 assets/sound/x.acb 14 0b07bee72ad22dcdb13cf28116dad0f28de67099472dd1f49faff1ca937f6912
 assets/story/story.txt 18 c4ce03937e9fc4fcf4d506aea0ca36de2ee4e109ea123df1387eda03df33246e
 assets/timeline/opening.json 31 0c86411a2ad113ff986d59a4d01c4a3120f14331e9c1454da6ac1b08cf98ecc3
@@ -437,7 +437,7 @@ exit code 0
 {"path":"AddressableResources/X.assets/gameobject/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn__truncated.json","bytes":311,"sha256":"175de10f0429239dd7eb04de1c4f23581737733dbcbc46cbdd52ce080e50091d","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/X.prefab","name":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"}
 {"path":"AddressableResources/Ui/日本語/Panel.assets/gameobject/100__1 名前.json","bytes":24,"sha256":"24d04e82db196a4a36db2c8e2faa2a3799a43b9522d0f4512ffb352fc9381ed6","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/Ui/日本語/Panel.prefab","name":"100%#1 名前"}
 {"path":"AddressableResources/Ui/home panel 2.json","bytes":25,"sha256":"faa2097d673ef51fbd44829910c85a821f2d7bbcb4df99db8e964c7f9b2fde0f","content_type":"application/json","source":"names.bundle","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/home panel 2.prefab","name":"Home_Panel-2"}
-{"path":"raw/opaque_0123456789abcdef0123456789abcdef.bundle/opaque_0123456789abcdef0123456789abcdef.bundle.opaque_0123456789abcdef0123456789abcdef.bundle","bytes":6,"sha256":"6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d","content_type":"application/octet-stream","source":"raw/opaque_0123456789abcdef0123456789abcdef.bundle","kind":"raw_bundle"}
+{"path":"raw/raw/opaque_0123456789abcdef0123456789abcdef.bundle","bytes":6,"sha256":"6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d","content_type":"application/octet-stream","source":"raw/opaque_0123456789abcdef0123456789abcdef.bundle","kind":"raw_bundle"}
 {"path":"AddressableResources/Ui/Atlas.assets/texture2d/btn_a.png","bytes":16,"sha256":"4349d67ab63809c46bac166cf16cc7999b5336c034de8e05cba5674e47602ece","content_type":"image/png","source":"ui/atlas.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Atlas.prefab","name":"btn_a"}
 {"path":"AddressableResources/Ui/Atlas.assets/texture2d/btn_b.png","bytes":16,"sha256":"953313942879949fa244b3893dca71ccc258276875831f44ad98f789f880c015","content_type":"image/png","source":"ui/atlas.bundle","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Ui/Atlas.prefab","name":"btn_b"}
 {"path":"AddressableResources/Story/story.txt","bytes":18,"sha256":"c4ce03937e9fc4fcf4d506aea0ca36de2ee4e109ea123df1387eda03df33246e","content_type":"text/plain; charset=utf-8","source":"ui/atlas.bundle","kind":"text_bytes","class_id":49,"container":"Assets/AddressableResources/Story/story.txt","name":"story"}
@@ -573,7 +573,7 @@ assets/AddressableResources/X.assets/gameobject/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
 assets/_bundles/adv_bundle/asset_bundle/x.bundle.json 21 b239b9fe4f4f6b785b420f6b80aae7dcc8407b98a61d6444e4348ea5c98fd66d
 assets/_bundles/atlas/class_id12345/ClassID12345_0.json 20 9199d3236d06769a443cd5fddadbdbae73c201feb41e3da2a41c2547eb4d6e1f
 assets/_bundles/atlas/monobehaviour/MonoBehaviour_0.json 14 b21e1d5f4d51114ed78f66e4a573136560bb6ae6f9ad049cb6b74842b798ad55
-assets/_sirius/files.jsonl 39520 3f93ca067a63ff772a4bf34b4fc9d3ad48dc28e3ae899c7c38abb039d7d0ef1f
+assets/_sirius/files.jsonl 39430 05f70a4d191c527b4518f1a61701030752c6608e822390861e1fd1d0e6ffb158
 assets/_sirius/summary.json 876 5c4e3e9498e85cf1ff2c08a2db6f4db72a0974583b5d4612939139aeb0dcbada
 assets/_sirius/version.json
 assets/com.x/Pkg.json 16 81d22610d3a6ab1acf4d1fac51c8952016ad4b128f173f1feab0ea8cfcb4000d
@@ -599,4 +599,4 @@ assets/cri/video/alpha/alpha.alpha.usm.json 14 09f566b1d811c38c24393e7d19edb3130
 assets/cri/video/alpha/alpha.m2v 15 af26e743baecff4dc13ff5429111cbab3d3b6dbed4be6e9bc1b5a98621405ab7
 assets/cri/video/alpha/alpha.mkv 15 478d0e047d9ec5e9388cb583b21775498e8ae18de5fd669c48c08c155b7ec4c9
 assets/cri/video/alpha/alpha.usm.json 14 864117ad168ac9085f899327a5b0db676f5a1a3e99792e1b54436cd9c5992913
-assets/raw/opaque_0123456789abcdef0123456789abcdef.bundle/opaque_0123456789abcdef0123456789abcdef.bundle.opaque_0123456789abcdef0123456789abcdef.bundle 6 6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d
+assets/raw/raw/opaque_0123456789abcdef0123456789abcdef.bundle 6 6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d

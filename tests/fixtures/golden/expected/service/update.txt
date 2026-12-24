@@ -55,8 +55,8 @@ exit code 0
 }
 (no newline at the end)
 === published/game/jp/_sirius/files.jsonl
-{"path":"bundles/array.bundle/array.bundle.array.bundle","bytes":272,"sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","content_type":"application/octet-stream","source":"bundles/array.bundle","kind":"raw_bundle"}
-{"path":"bundles/clip.bundle/clip.bundle.clip.bundle","bytes":255,"sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c","content_type":"application/octet-stream","source":"bundles/clip.bundle","kind":"raw_bundle"}
-{"path":"bundles/texture.bundle/texture.bundle.texture.bundle","bytes":2312,"sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","content_type":"application/octet-stream","source":"bundles/texture.bundle","kind":"raw_bundle"}
-{"path":"bundles/typed.bundle/typed.bundle.typed.bundle","bytes":244,"sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","content_type":"application/octet-stream","source":"bundles/typed.bundle","kind":"raw_bundle"}
-{"path":"plain/opaque.bundle/opaque.bundle.opaque.bundle","bytes":47,"sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901","content_type":"application/octet-stream","source":"plain/opaque.bundle","kind":"raw_bundle"}
+{"path":"raw/bundles/array.bundle","bytes":272,"sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","content_type":"application/octet-stream","source":"bundles/array.bundle","kind":"raw_bundle"}
+{"path":"raw/bundles/clip.bundle","bytes":255,"sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c","content_type":"application/octet-stream","source":"bundles/clip.bundle","kind":"raw_bundle"}
+{"path":"raw/bundles/texture.bundle","bytes":2312,"sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","content_type":"application/octet-stream","source":"bundles/texture.bundle","kind":"raw_bundle"}
+{"path":"raw/bundles/typed.bundle","bytes":244,"sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","content_type":"application/octet-stream","source":"bundles/typed.bundle","kind":"raw_bundle"}
+{"path":"raw/plain/opaque.bundle","bytes":47,"sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901","content_type":"application/octet-stream","source":"plain/opaque.bundle","kind":"raw_bundle"}

@@ -2,6 +2,7 @@ use super::{class_names::snake_case, *};
 use sirius_asset_journal::report::{ObjectIdentity, OutputRecord, ResourceReport};
 
 mod order;
+mod raw_bundles;
 mod single_objects;
 mod textures;
 

@@ -342,20 +342,20 @@ assets/jp/publications/<UUID 5>/00004/raw/plain/opaque.bundle 47 f192dfd3b3a773e
 assets/jp/publications/<UUID 5>/complete.json 307 f970c6baa582b29c85944f1db9ce08bb419928ab94eef613a5529cdc965bcd36
 assets/jp/publications/<UUID 5>/resources.jsonl 1915 e77e7be41db73875d1a82f81d855afbafb4d0e5d87a7ff5cf7f54a08cf37ed1f
 assets/jp/publications/<UUID 5>/summary.json 1001 716855ea6ba97edf5cede3bc6bdea3e4310919313137ca1757d557f36669f8b3
-game/hk/_sirius/files.jsonl 1204 9046aeca1cc22f02cc4420dd6fe30926d0311fec4489acfe369955af86a03066
+game/hk/_sirius/files.jsonl 1090 a9e13e279561fa82597820dca9d7241395555d19da6b22aab14a9ed4d9591d2c
 game/hk/_sirius/summary.json 1005 43e6e98b0402353bc4e082bc0fdc983af5d4cdd890a7b17a05c8e5f910ac5553
 game/hk/_sirius/version.json
-game/hk/bundles/array.bundle/array.bundle.array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
-game/hk/bundles/clip.bundle/clip.bundle.clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
-game/hk/bundles/texture.bundle/texture.bundle.texture.bundle 2312 ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1
-game/hk/bundles/typed.bundle/typed.bundle.typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
-game/hk/plain/opaque.bundle/opaque.bundle.opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
+game/hk/raw/bundles/array.bundle 272 4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd
+game/hk/raw/bundles/clip.bundle 255 430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c
+game/hk/raw/bundles/texture.bundle 2312 ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1
+game/hk/raw/bundles/typed.bundle 244 68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343
+game/hk/raw/plain/opaque.bundle 47 f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901
 === published/game/hk/_sirius/files.jsonl
-{"path":"bundles/array.bundle/array.bundle.array.bundle","bytes":272,"sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","content_type":"application/octet-stream","source":"bundles/array.bundle","kind":"raw_bundle"}
-{"path":"bundles/clip.bundle/clip.bundle.clip.bundle","bytes":255,"sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c","content_type":"application/octet-stream","source":"bundles/clip.bundle","kind":"raw_bundle"}
-{"path":"bundles/typed.bundle/typed.bundle.typed.bundle","bytes":244,"sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","content_type":"application/octet-stream","source":"bundles/typed.bundle","kind":"raw_bundle"}
-{"path":"plain/opaque.bundle/opaque.bundle.opaque.bundle","bytes":47,"sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901","content_type":"application/octet-stream","source":"plain/opaque.bundle","kind":"raw_bundle"}
-{"path":"bundles/texture.bundle/texture.bundle.texture.bundle","bytes":2312,"sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","content_type":"application/octet-stream","source":"bundles/texture.bundle","kind":"raw_bundle"}
+{"path":"raw/bundles/array.bundle","bytes":272,"sha256":"4e80e25684b6cbc4ca74f1fb34fe339b7595ae7740619d6c0bf100f598f6c2bd","content_type":"application/octet-stream","source":"bundles/array.bundle","kind":"raw_bundle"}
+{"path":"raw/bundles/clip.bundle","bytes":255,"sha256":"430549d56c4101794dbba1c5bad17c1c5d7d767234d1b7c53197ca12ff19c55c","content_type":"application/octet-stream","source":"bundles/clip.bundle","kind":"raw_bundle"}
+{"path":"raw/bundles/typed.bundle","bytes":244,"sha256":"68cabfe671caf3dee56e6eb2abf25a3f411f56a41c728dd3ab30137c97906343","content_type":"application/octet-stream","source":"bundles/typed.bundle","kind":"raw_bundle"}
+{"path":"raw/plain/opaque.bundle","bytes":47,"sha256":"f192dfd3b3a773ef25b07b328ab6b6bd8ca4f6a91b0358ccd1b2964326a58901","content_type":"application/octet-stream","source":"plain/opaque.bundle","kind":"raw_bundle"}
+{"path":"raw/bundles/texture.bundle","bytes":2312,"sha256":"ac9d8c9fa0427e9829e3e7ff6bd1249dafe24f7f7b8cc72d7a7d6c814de7c7b1","content_type":"application/octet-stream","source":"bundles/texture.bundle","kind":"raw_bundle"}
 === published/game/hk/_sirius/version.json
 {
   "schema_version": 1,

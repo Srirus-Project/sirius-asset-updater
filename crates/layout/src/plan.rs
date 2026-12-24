@@ -9,7 +9,10 @@ use crate::{
     order::claim_order,
 };
 use sirius_asset_core::Error;
-use sirius_asset_journal::report::{ObjectIdentity, OutputRecord, ResourceReport};
+use sirius_asset_journal::{
+    raw_bundles,
+    report::{ObjectIdentity, OutputRecord, ResourceReport},
+};
 
 /// Plan stable keys for the records of a verified export. The order of the records has no influence.
 /// Nothing is read from disk here: `cue_names` supplies the content of the cue files.
@@ -46,13 +49,17 @@ pub fn plan_resources(
 }
 
 /// One primary key per output; ACB tracks referenced by several cues get one alias key
-/// per additional cue, as the original wrote one file per cue.
+/// per additional cue, as the original wrote one file per cue. A raw bundle has its path in the
+/// export, `<output_prefix>/<source>`, so that a reader finds it from a line of the catalog.
 fn output_keys(
     objects: &mut ObjectKeys<'_>,
     resource: &ResourceReport,
     output: &OutputRecord,
     cue_names: &CueNames<'_>,
 ) -> Vec<Vec<String>> {
+    if output.kind == raw_bundles::KIND {
+        return vec![output.path.split('/').map(str::to_string).collect()];
+    }
     match &output.object {
         Some(object) if output.path.contains('/') => {
             embedded_keys(objects, resource, output, object, cue_names)

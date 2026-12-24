@@ -41,6 +41,9 @@
     without a name (`transform_0.json`, …) and sorts `_sirius/files.jsonl`. Keys with `__dupN` and
     such numbers can move once, if two bundles contain objects of one container; no bundles of one
     release do in the sample.
+  - Raw bundles have their path in the export as key: `raw/dir/x.bundle` instead of
+    `dir/x.bundle/x.bundle.x.bundle`. One bundle with a name of 128 characters or more was enough
+    to make the publication fail; 127 names of the sample are that long.
 
 ## 1.2.9
 

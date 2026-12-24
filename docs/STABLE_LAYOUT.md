@@ -54,6 +54,7 @@ The export itself keeps numbered local directories; game names only become keys.
 | Object without container | `_bundles/<bundle>/<type dir>/<name>.<ext>` |
 | CRI ACB (`x_assets_x/dir/name_<hash>`) | `x/dir/name/<cue>.wav` and `<cue>.cues.json`, named by the first cue of each track; a track played by several cues is also published under each further cue name (same content, as the original wrote one file per cue); tracks without a cue keep their index (`00001.wav`). Non-HCA tracks (ADX and others) are published as stored (`.adx`/`.bin`) |
 | CRI USM | `x/dir/name/name.mkv`, `name.ivf`/`name.m2v`, `name.wav`, `name.usm.json`, `name.container-mask.json`; the alpha stream of a masked movie is `name.alpha.<ext>` |
+| Raw bundle | its path in the export, `<output_prefix>/<bundle path>`: `raw/dir/name_<hash>.bundle`. The hash belongs to the name, so a new version of a bundle has a new key |
 
 "Single" counts objects, not files. MonoBehaviours and TextAssets are counted in one bundle, so a
 partial export gives them the same keys; textures are counted in all exported bundles.
