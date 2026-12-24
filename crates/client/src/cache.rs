@@ -6,7 +6,7 @@ pub(crate) use identity::Scope;
 
 use crate::config::AssetConfig;
 use serde::{Deserialize, Serialize};
-use sirius_asset_core::Error;
+use sirius_asset_core::{log, Error};
 use sirius_asset_files::{
     copy,
     digest::Digested,
@@ -52,12 +52,21 @@ impl Cache {
     pub(crate) fn protect(&mut self, plan: impl Iterator<Item = String>) {
         self.plan = plan.collect();
     }
-    /// Records a hit for the order in which the limits remove entries. Without limits nothing reads it.
-    pub(crate) fn mark_used(&self, id: &str) -> Result<(), Error> {
-        if self.limits.any() {
-            lru::mark_used(&self.root.join(id).join(METADATA), SystemTime::now())?;
+    /// Records a hit for the order in which the limits remove entries. Without limits nothing reads it. The
+    /// file itself is of use without the record.
+    pub(crate) fn mark_used(&self, id: &str) {
+        if !self.limits.any() {
+            return;
         }
-        Ok(())
+        let marker = self.root.join(id).join(METADATA);
+        if let Err(error) = lru::mark_used(&marker, SystemTime::now()) {
+            tracing::warn!(
+                target: log::UPDATE,
+                stage = "cache_use_not_recorded",
+                error_code = Error::from(error).code(),
+                "Last use of a cached file was not recorded; the limits may remove it too early"
+            );
+        }
     }
 }
 

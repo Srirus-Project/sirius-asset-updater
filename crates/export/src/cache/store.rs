@@ -2,7 +2,7 @@
 use super::{fingerprint, Cache};
 use crate::{err, file_err};
 use serde::{Deserialize, Serialize};
-use sirius_asset_core::{cancel, Error};
+use sirius_asset_core::{cancel, log, Error};
 use sirius_asset_files::{
     copy::exact_blocking, digest::is_sha256, lru, path::is_cached_output_path, FileError,
 };
@@ -67,7 +67,7 @@ impl Cache {
         report.cache_hit = true;
         fs::rename(work.path(), output.join(&report.output_directory)).map_err(err)?;
         let accessed = SystemTime::now();
-        lru::mark_used(&source.join("entry.json"), accessed).map_err(file_err)?;
+        record_use(&source.join("entry.json"), accessed);
         budget.used(id, accessed);
         Ok(Some(report))
     }
@@ -172,6 +172,17 @@ impl Cache {
             out.sync_all().map_err(err)?;
         }
         Ok(true)
+    }
+}
+/// For the order in which the limits remove entries. The outputs are complete without the record.
+pub(super) fn record_use(marker: &Path, time: SystemTime) {
+    if let Err(error) = lru::mark_used(marker, time) {
+        tracing::warn!(
+            target: log::EXPORT,
+            stage = "cache_use_not_recorded",
+            error_code = Error::from(error).code(),
+            "Last use of a cached resource was not recorded; the limits may remove it too early"
+        );
     }
 }
 fn regular(path: &Path, directory: bool) -> bool {

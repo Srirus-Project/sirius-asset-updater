@@ -1,4 +1,7 @@
-use super::{store::Entry, *};
+use super::{
+    store::{record_use, Entry},
+    *,
+};
 use crate::{
     plan::{Dependencies, RawBundles},
     tests::config,
@@ -12,7 +15,7 @@ use sirius_asset_journal::{
     options::{media_backend::Backend, AudioExport, ContainerMode, ImageExport},
     raw_bundles::Mode,
 };
-use sirius_asset_testkit::acb::synthetic_acb;
+use sirius_asset_testkit::{acb::synthetic_acb, log::Capture};
 use std::{collections::BTreeMap, fs, sync::atomic::Ordering, time::SystemTime};
 
 fn fixture(root: &Path) -> (Cache, PathBuf, ResourceReport) {
@@ -134,6 +137,22 @@ fn cache_budget_evicts_lru_preserves_outputs_and_recovers_inventory() {
         "oversized output stays exported but bypasses cache"
     );
     assert_eq!(fs::read(output.join("00000/item.bin")).unwrap(), b"fixture");
+}
+#[test]
+fn a_hit_that_cannot_be_recorded_is_only_a_warning() {
+    let root = tempfile::tempdir().unwrap();
+    let marker = root.path().join("entry.json");
+    let capture = Capture::start();
+    record_use(&marker, SystemTime::UNIX_EPOCH);
+    let events = capture.events();
+    let [event] = &events[..] else { panic!() };
+    assert_eq!(event.level, tracing::Level::WARN);
+    assert_eq!(event.fields["stage"], "cache_use_not_recorded");
+    fs::write(&marker, b"{}").unwrap();
+    record_use(&marker, SystemTime::UNIX_EPOCH);
+    assert_eq!(capture.events().len(), 1);
+    let modified = fs::metadata(&marker).unwrap().modified().unwrap();
+    assert_eq!(modified, SystemTime::UNIX_EPOCH);
 }
 #[test]
 fn concurrent_cache_inserts_obey_one_shared_budget() {

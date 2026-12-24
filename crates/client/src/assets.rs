@@ -126,7 +126,7 @@ impl Run<'_> {
             }
             receipt => {
                 let receipt = receipt?;
-                cache.mark_used(entry)?;
+                cache.mark_used(entry);
                 tracing::debug!(
                     target: log::UPDATE,
                     stage = "cache_hit",

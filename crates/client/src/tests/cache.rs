@@ -1,12 +1,19 @@
 //! The download cache: identity, reuse, repair and its writer lock.
-use super::{files, upstream::Upstream};
-use crate::cache::{self, Scope};
+use super::{
+    files,
+    upstream::{self, Upstream},
+};
+use crate::{
+    cache::{self, Cache, Scope},
+    AssetConfig,
+};
 use sirius_asset_catalog::{Asset, Content, Receipt};
 use sirius_asset_core::{provider::Provider, region::Region, Error};
 use sirius_asset_files::{digest, lock::Guard};
 use sirius_asset_testkit::{
     catalog::{catalog_fixture, CRI_PROVIDER, CRYPT_PROVIDER},
     fixtures,
+    log::Capture,
     snapshot::JP_BUNDLES,
 };
 
@@ -164,6 +171,25 @@ async fn entries_of_earlier_versions_are_used_and_new_ones_have_the_same_files()
     let expected = [("data", "first"), ("metadata.json", METADATA)];
     let expected = expected.map(|(name, text)| (name.into(), text.into()));
     assert_eq!(files(&entry), expected.into());
+}
+
+#[test]
+fn a_hit_that_cannot_be_recorded_is_only_a_warning() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut config = upstream::assets(None);
+    config.cache_directory = Some(directory.path().into());
+    let capture = Capture::start();
+    // Without a limit nothing is recorded.
+    let open = |config: &AssetConfig| Cache::open(config).unwrap().unwrap();
+    open(&config).mark_used("absent");
+    assert_eq!(capture.events(), []);
+    config.cache_max_entries = Some(1);
+    open(&config).mark_used("absent");
+    let events = capture.events();
+    let [event] = &events[..] else { panic!() };
+    assert_eq!(event.level, tracing::Level::WARN);
+    assert_eq!(event.fields["stage"], "cache_use_not_recorded");
+    assert_eq!(event.fields["error_code"], "io_failed");
 }
 
 const HASH: [u8; 16] = [

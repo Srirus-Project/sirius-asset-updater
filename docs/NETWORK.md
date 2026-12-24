@@ -96,7 +96,8 @@ at most 1,000,000, and they need a `cache_directory`. Without them nothing is ev
 - **Size.** The limit counts the length of the files in the entries, not the space they take on the disk.
   Only names of 64 hexadecimal digits count as entries, and only they are removed. The entries of the
   [decoded cache](EXPORT_CACHE.md) have such names too, so give that cache another directory.
-- **Problems.** When an old entry cannot be removed, the updater logs `cache_trim_failed`. The download is
+- **Problems.** When a hit cannot be recorded, the updater logs `cache_use_not_recorded`, and the entry may be
+  removed earlier than others. When an old entry cannot be removed, the updater logs `cache_trim_failed`. The download is
   complete nevertheless, and the next run tries again. A run that is cancelled at this point has
   published its download already, so the directory stays although the run ends as cancelled.
 
