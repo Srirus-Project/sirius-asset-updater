@@ -1,0 +1,357 @@
+=== release-1
+=== sirius-asset-updater publish publish.yaml
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "id": "<UUID 1>",
+  "region": "jp",
+  "files": 5,
+  "bytes": 35,
+  "providers": [
+    {
+      "name": "s3",
+      "prefix": "game/jp",
+      "layout": "stable",
+      "stable": {
+        "files": 5,
+        "uploaded": 5,
+        "unchanged": 0,
+        "pruned": 0,
+        "deduplicated": 0,
+        "renamed": 0,
+        "failed_resources": 0,
+        "carried_forward": 0
+      }
+    }
+  ],
+  "local_removed": false
+}
+=== requests
+HEAD /assets/game/jp/_sirius/files.jsonl
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+PUT /assets/game/jp/ui/panel.png
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    content-length: 5
+    content-type: image/png
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+HEAD /assets/game/jp/ui/panel.png
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /assets/game/jp/ui/panel.png
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-4
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+PUT /assets/game/jp/ui/theme.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    content-length: 7
+    content-type: application/json
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+HEAD /assets/game/jp/ui/theme.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /assets/game/jp/ui/theme.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-6
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+PUT /assets/game/jp/cri/sound/voice/hello.wav
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    content-length: 5
+    content-type: audio/wav
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+HEAD /assets/game/jp/cri/sound/voice/hello.wav
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /assets/game/jp/cri/sound/voice/hello.wav
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-4
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+PUT /assets/game/jp/cri/sound/voice/hello.cues.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    content-length: 15
+    content-type: application/json
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+HEAD /assets/game/jp/cri/sound/voice/hello.cues.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /assets/game/jp/cri/sound/voice/hello.cues.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-14
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+PUT /assets/game/jp/ui/old.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    content-length: 3
+    content-type: application/json
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+HEAD /assets/game/jp/ui/old.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /assets/game/jp/ui/old.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-2
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+PUT /assets/game/jp/_sirius/files.jsonl
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    content-length: 1316
+    content-type: application/x-ndjson
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+HEAD /assets/game/jp/_sirius/files.jsonl
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /assets/game/jp/_sirius/files.jsonl
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-1315
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+PUT /assets/game/jp/_sirius/summary.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    content-length: 576
+    content-type: application/json
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+HEAD /assets/game/jp/_sirius/summary.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /assets/game/jp/_sirius/summary.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-575
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+PUT /assets/game/jp/_sirius/version.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    content-length: 627
+    content-type: application/json
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+HEAD /assets/game/jp/_sirius/version.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /assets/game/jp/_sirius/version.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-677
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+=== release-2
+=== sirius-asset-updater publish publish.yaml
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "id": "<UUID 2>",
+  "region": "jp",
+  "files": 3,
+  "bytes": 15,
+  "providers": [
+    {
+      "name": "s3",
+      "prefix": "game/jp",
+      "layout": "stable",
+      "stable": {
+        "files": 3,
+        "uploaded": 2,
+        "unchanged": 1,
+        "pruned": 1,
+        "deduplicated": 0,
+        "renamed": 0,
+        "failed_resources": 1,
+        "carried_forward": 2
+      }
+    }
+  ],
+  "local_removed": false
+}
+=== requests
+HEAD /assets/game/jp/_sirius/files.jsonl
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /assets/game/jp/_sirius/files.jsonl
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+PUT /assets/game/jp/ui/theme.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    content-length: 7
+    content-type: application/json
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+HEAD /assets/game/jp/ui/theme.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /assets/game/jp/ui/theme.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-6
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+PUT /assets/game/jp/ui/new.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    content-length: 3
+    content-type: application/json
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+HEAD /assets/game/jp/ui/new.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /assets/game/jp/ui/new.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-2
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+DELETE /assets/game/jp/ui/old.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+PUT /assets/game/jp/_sirius/files.jsonl
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    content-length: 1314
+    content-type: application/x-ndjson
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+HEAD /assets/game/jp/_sirius/files.jsonl
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /assets/game/jp/_sirius/files.jsonl
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-1313
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+PUT /assets/game/jp/_sirius/summary.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    content-length: 536
+    content-type: application/json
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+HEAD /assets/game/jp/_sirius/summary.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /assets/game/jp/_sirius/summary.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-535
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+PUT /assets/game/jp/_sirius/version.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    content-length: 777
+    content-type: application/json
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+HEAD /assets/game/jp/_sirius/version.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /assets/game/jp/_sirius/version.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-827
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>

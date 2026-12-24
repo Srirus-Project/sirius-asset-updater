@@ -46,14 +46,20 @@ impl Transcript {
     pub fn requests(&mut self, title: &str, requests: &[Request]) {
         let mut text = String::new();
         for request in requests {
-            let mut head = format!("{} {}\n", request.method, request.path);
-            for (name, value) in &request.headers {
-                head.push_str(&format!("    {name}: {value}\n"));
-            }
-            text.push_str(&self.mask.message(&head, &request.body));
+            text.push_str(&self.mask.message(&head(request), &request.body));
             if !request.body.is_empty() {
                 text.push('\n');
             }
+        }
+        self.append(title, &text);
+    }
+
+    /// The same without the bodies, for a server that keeps them as objects.
+    pub fn request_heads(&mut self, title: &str, requests: &[Request]) {
+        let mut text = String::new();
+        for request in requests {
+            let message = self.mask.message(&(head(request) + "\n"), &request.body);
+            text.push_str(&message[..message.find("\n\n").unwrap() + 1]);
         }
         self.append(title, &text);
     }
@@ -145,6 +151,15 @@ impl Transcript {
             kept.display()
         );
     }
+}
+
+/// Request line and headers of a request.
+fn head(request: &Request) -> String {
+    let mut head = format!("{} {}\n", request.method, request.path);
+    for (name, value) in &request.headers {
+        head.push_str(&format!("    {name}: {value}\n"));
+    }
+    head
 }
 
 /// Relative paths of all files below `root`, sorted, with `/` separators.

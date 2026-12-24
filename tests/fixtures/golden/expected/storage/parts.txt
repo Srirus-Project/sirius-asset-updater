@@ -1,0 +1,278 @@
+=== two parts
+=== sirius-asset-updater publish publish.yaml
+exit code 0
+=== stdout
+{
+  "schema_version": 1,
+  "id": "<UUID 1>",
+  "region": "jp",
+  "files": 3,
+  "bytes": 8389507,
+  "providers": [
+    {
+      "name": "s3",
+      "prefix": "assets/jp/publications/<UUID 1>",
+      "layout": "publication"
+    }
+  ],
+  "local_removed": false
+}
+=== requests
+POST /assets/assets/jp/publications/<UUID 1>/00000/raw/raw/opaque.bundle?uploads
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    content-type: application/octet-stream
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+PUT /assets/assets/jp/publications/<UUID 1>/00000/raw/raw/opaque.bundle?partNumber=1&uploadId=synthetic-upload
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;host;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    content-length: 8388608
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+PUT /assets/assets/jp/publications/<UUID 1>/00000/raw/raw/opaque.bundle?partNumber=2&uploadId=synthetic-upload
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;host;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    content-length: 1
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+POST /assets/assets/jp/publications/<UUID 1>/00000/raw/raw/opaque.bundle?uploadId=synthetic-upload
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    content-length: 187
+    content-type: application/xml
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+HEAD /assets/assets/jp/publications/<UUID 1>/00000/raw/raw/opaque.bundle
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+GET /assets/assets/jp/publications/<UUID 1>/00000/raw/raw/opaque.bundle
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-1048575
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+GET /assets/assets/jp/publications/<UUID 1>/00000/raw/raw/opaque.bundle
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=1048576-2097151
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+GET /assets/assets/jp/publications/<UUID 1>/00000/raw/raw/opaque.bundle
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=2097152-3145727
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+GET /assets/assets/jp/publications/<UUID 1>/00000/raw/raw/opaque.bundle
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=3145728-4194303
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+GET /assets/assets/jp/publications/<UUID 1>/00000/raw/raw/opaque.bundle
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=4194304-5242879
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+GET /assets/assets/jp/publications/<UUID 1>/00000/raw/raw/opaque.bundle
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=5242880-6291455
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+GET /assets/assets/jp/publications/<UUID 1>/00000/raw/raw/opaque.bundle
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=6291456-7340031
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+GET /assets/assets/jp/publications/<UUID 1>/00000/raw/raw/opaque.bundle
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=7340032-8388607
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+GET /assets/assets/jp/publications/<UUID 1>/00000/raw/raw/opaque.bundle
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=8388608-8388608
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+PUT /assets/assets/jp/publications/<UUID 1>/summary.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    content-length: 517
+    content-type: application/json
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+HEAD /assets/assets/jp/publications/<UUID 1>/summary.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+GET /assets/assets/jp/publications/<UUID 1>/summary.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-516
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+PUT /assets/assets/jp/publications/<UUID 1>/resources.jsonl
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    content-length: 381
+    content-type: application/x-ndjson
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+HEAD /assets/assets/jp/publications/<UUID 1>/resources.jsonl
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+GET /assets/assets/jp/publications/<UUID 1>/resources.jsonl
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-380
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+PUT /assets/assets/jp/publications/<UUID 1>/complete.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;content-type;host;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    content-length: 308
+    content-type: application/json
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+HEAD /assets/assets/jp/publications/<UUID 1>/complete.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+GET /assets/assets/jp/publications/<UUID 1>/complete.json
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date;x-amz-server-side-encryption-customer-algorithm;x-amz-server-side-encryption-customer-key;x-amz-server-side-encryption-customer-key-md5, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-307
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+    x-amz-server-side-encryption-customer-algorithm: AES256
+    x-amz-server-side-encryption-customer-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    x-amz-server-side-encryption-customer-key-md5: cLyPS3KoaSFGi/joRB3OUQ==
+=== part denied
+=== sirius-asset-updater publish publish.yaml
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"storage_failed","message":"Sirius asset command failed"}
+=== stderr
+storage publication failed
+=== requests
+POST /assets/assets/jp/publications/<UUID 2>/00000/raw/raw/opaque.bundle?uploads
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    content-type: application/octet-stream
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+PUT /assets/assets/jp/publications/<UUID 2>/00000/raw/raw/opaque.bundle?partNumber=1&uploadId=synthetic-upload
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=content-length;host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    content-length: 8388608
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+DELETE /assets/assets/jp/publications/<UUID 2>/00000/raw/raw/opaque.bundle?uploadId=synthetic-upload
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>

@@ -1,0 +1,133 @@
+=== valid configuration
+=== sirius-asset-updater check
+exit code 0
+=== stdout
+{
+  "ready": true,
+  "missing_env": [],
+  "invalid_fields": [],
+  "refresh_enabled": true,
+  "assets_enabled": true,
+  "decryption_enabled": false
+}
+=== requests
+HEAD /config/jp/sirius.yaml
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /config/jp/sirius.yaml
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-473
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+=== absent
+=== sirius-asset-updater check
+exit code 1
+=== stderr
+remote configuration source is unavailable
+=== requests
+HEAD /config/absent.yaml
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+=== empty
+=== sirius-asset-updater check
+exit code 1
+=== stderr
+invalid configuration
+=== requests
+HEAD /config/empty.yaml
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+=== not UTF-8
+=== sirius-asset-updater check
+exit code 1
+=== stderr
+invalid configuration
+=== requests
+HEAD /config/latin-1.yaml
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /config/latin-1.yaml
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-0
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+=== as long as allowed
+=== sirius-asset-updater check
+exit code 1
+=== log
+<TIME>+00:00 ERROR sirius_asset_updater dropped=0 {"error_code":"invalid_config","message":"Sirius asset command failed"}
+=== stderr
+invalid configuration
+=== requests
+HEAD /config/limit.yaml
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /config/limit.yaml
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-1048575
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+=== too long
+=== sirius-asset-updater check
+exit code 1
+=== stderr
+response exceeds configured size limit
+=== requests
+HEAD /config/too-long.yaml
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+=== denied
+=== sirius-asset-updater check
+exit code 1
+=== stderr
+remote configuration source is unavailable
+=== requests
+HEAD /config/jp/sirius.yaml
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+GET /config/jp/sirius.yaml
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    range: bytes=0-473
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>
+=== no answer
+=== sirius-asset-updater check
+exit code 1
+=== stderr
+request failed
+=== requests
+HEAD /config/jp/sirius.yaml
+    accept: */*
+    authorization: AWS4-HMAC-SHA256 Credential=synthetic-access/<DAY>/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=<SIGNATURE>
+    host: 127.0.0.1:<PORT>
+    x-amz-content-sha256: UNSIGNED-PAYLOAD
+    x-amz-date: <TIME>

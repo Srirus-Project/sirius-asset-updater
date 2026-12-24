@@ -1,6 +1,6 @@
-//! The one place that decides what a golden may leave out: times, UUIDs, ports and temporary
-//! paths. Everything else has to match exactly. The program version is checked here instead of in
-//! the recorded texts, so that a release does not change them.
+//! The one place that decides what a golden may leave out: times, UUIDs, ports, temporary paths and
+//! the request signatures that depend on them. Everything else has to match exactly. The program
+//! version is checked here instead of in the recorded texts, so that a release does not change them.
 //!
 //! Fixture data stays visible: its times lie before 2026, its UUIDs start with `00000000-` and
 //! its only port has fewer than four digits.
@@ -17,6 +17,9 @@ pub struct Mask {
     http_date: Regex,
     duration: Regex,
     port: Regex,
+    signing_time: Regex,
+    signing_day: Regex,
+    signature: Regex,
 }
 
 impl Mask {
@@ -37,6 +40,9 @@ impl Mask {
             http_date: rule(r"[A-Z][a-z]{2}, \d\d [A-Z][a-z]{2} \d{4} \d\d:\d\d:\d\d GMT"),
             duration: rule(r#"(duration_ms"?[=:])\d+"#),
             port: rule(r"127\.0\.0\.1:\d{4,5}\b"),
+            signing_time: rule(r"(x-amz-date: )\d{8}T\d{6}Z"),
+            signing_day: rule(r"(Credential=[^/\s]+/)\d{8}/"),
+            signature: rule(r"(Signature=)[0-9a-f]{64}\b"),
         }
     }
 
@@ -72,6 +78,9 @@ impl Mask {
         });
         let text = self.http_date.replace_all(&text, "<HTTP DATE>");
         let text = self.duration.replace_all(&text, "$1<TIME>");
+        let text = self.signing_time.replace_all(&text, "$1<TIME>");
+        let text = self.signing_day.replace_all(&text, "$1<DAY>/");
+        let text = self.signature.replace_all(&text, "$1<SIGNATURE>");
         self.port
             .replace_all(&text, "127.0.0.1:<PORT>")
             .into_owned()

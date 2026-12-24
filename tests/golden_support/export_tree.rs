@@ -79,13 +79,34 @@ struct Summary {
 /// Write the export described by the fixture `description` to `directory` of the sandbox.
 pub fn write(sandbox: &Sandbox, description: &str, directory: &str) {
     let text = fs::read(fixture(description)).unwrap();
-    let resources: Vec<Resource> = sonic_rs::from_slice(&text).unwrap();
+    let resources = sonic_rs::from_slice(&text).unwrap();
+    write_resources(sandbox, description, resources, directory);
+}
+
+/// Write an export with one opaque file of `size` equal bytes.
+pub fn write_large(sandbox: &Sandbox, size: usize, directory: &str) {
+    let output = Output {
+        path: "raw/raw/opaque.bundle".into(),
+        kind: "raw_bundle".into(),
+        content: "Z".repeat(size),
+        object: None,
+    };
+    let resource = Resource {
+        source: "raw/opaque.bundle".into(),
+        outputs: vec![output],
+        errors: vec![],
+    };
+    write_resources(sandbox, "one large file", vec![resource], directory);
+}
+
+/// The digest of `name` stands for the digest of the catalog.
+fn write_resources(sandbox: &Sandbox, name: &str, resources: Vec<Resource>, directory: &str) {
     let digest = |text: &str| hex::encode(Sha256::digest(text));
     let (total, mut failed, mut objects, mut files, mut bytes) = (resources.len(), 0, 0, 0, 0);
     let mut kinds = BTreeMap::<String, usize>::new();
     let mut journal = String::new();
     for (index, resource) in resources.into_iter().enumerate() {
-        let name = format!("{index:05}");
+        let number = format!("{index:05}");
         // A raw bundle is the source file itself.
         let raw = resource.outputs.iter().find(|o| o.kind == "raw_bundle");
         let source_sha256 = digest(raw.map_or(&resource.source, |output| &output.content));
@@ -93,7 +114,7 @@ pub fn write(sandbox: &Sandbox, description: &str, directory: &str) {
         let mut records = vec![];
         for output in resource.outputs {
             sandbox.write(
-                &format!("{directory}/{name}/{}", output.path),
+                &format!("{directory}/{number}/{}", output.path),
                 &output.content,
             );
             seen.extend(output.object.as_ref().map(|o| o.path_id));
@@ -113,7 +134,7 @@ pub fn write(sandbox: &Sandbox, description: &str, directory: &str) {
         let report = Report {
             cache_hit: false,
             source: resource.source,
-            output_directory: name,
+            output_directory: number,
             source_sha256,
             objects: seen.len(),
             selected_objects: seen.len(),
@@ -136,7 +157,7 @@ pub fn write(sandbox: &Sandbox, description: &str, directory: &str) {
         catalog_files: total,
         unity_objects: objects,
         selected_unity_objects: objects,
-        catalog_sha256: digest(description),
+        catalog_sha256: digest(name),
         succeeded: total - failed,
         failed,
         output_files: files,

@@ -17,7 +17,8 @@ synthetic CDN certificate through `SSL_CERT_FILE`: the downloads, the update job
 - `SIRIUS_GOLDEN_RECORD=1` writes `expected/` instead of comparing. Use it only for an intended
   change of behaviour, on Linux with FFmpeg and `--include-ignored`, and review the difference.
 
-Times, UUIDs, ports and temporary paths are masked; `tests/golden_support/mask.rs` has the rules.
+Times, UUIDs, ports, temporary paths and the values of request signatures are masked;
+`tests/golden_support/mask.rs` has the rules.
 Fixture times lie before 2026 and fixture UUIDs start with `00000000-`, so they stay visible.
 
 ## Inputs
@@ -41,6 +42,9 @@ Fixture times lie before 2026 and fixture UUIDs start with `00000000-`, so they 
   class names, containers, CRI cues, movies, layers, embedded audio and name collisions;
   `release-1.json` and `release-2.json` are two consecutive releases, the second with a failed
   resource. `tests/golden_support/export_tree.rs` turns them into exports.
+- The storage goldens publish these exports, and one opaque file that is larger than a part, to the S3
+  server of `crates/testkit/src/s3.rs`. Its access key and the customer key of zero bytes are
+  invented. The goldens list method, key and headers of every request in the order of arrival.
 
 Both catalogs are Addressables binary v2 files with plain and split strings, ASCII and UTF-16
 text, dependencies and a key table.
