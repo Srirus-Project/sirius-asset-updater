@@ -20,7 +20,8 @@ rename the heading `## Unreleased` when the version is set, and make sure that t
   was affected;
 - contains no host names, private addresses, server paths, accounts or bucket names.
 
-`python3 scripts/release-notes.py` prints the text for the version in `Cargo.toml`. A release stops when
+`python3 scripts/release-notes.py` prints the text for the version in `Cargo.toml`. It joins the wrapped lines
+of a paragraph or list item, because GitHub shows every line break of a release text. A release stops when
 the section is missing, empty or there twice.
 
 ## Local gates

@@ -20,10 +20,27 @@ CHANGELOG = """# Changelog
 
 - First line,
   continued.
+  - Nested item, also
+    continued
+    twice.
+- Next item.
 
 ### Details
+Paragraph after a heading,
+continued.
 
 - `cafe\u0301`
+
+  ```yaml
+  key: value
+  other: value
+  ```
+  After the block,
+  continued.
+
+| Key | Value |
+| --- | --- |
+| a | b |
 
 ## 1.2.0-rc.1
 
@@ -69,9 +86,12 @@ class ReleaseNotes(unittest.TestCase):
         self.assertTrue(result.stdout.startswith("- First line,"), result.stderr)
         self.assertNotEqual(self.notes(changelog="# Changelog\n").returncode, 0)
 
-    def test_section_ends_at_the_next_heading_and_links_to_the_version_before(self):
+    def test_wrapped_lines_are_joined_up_to_the_next_heading_and_the_link_names_the_version_before(self):
         self.assertEqual(self.notes("1.2.0", changelog=CHANGELOG).stdout,
-                         "- First line,\n  continued.\n\n### Details\n\n- `cafe\u0301`\n"
+                         "- First line, continued.\n  - Nested item, also continued twice.\n- Next item.\n"
+                         "\n### Details\nParagraph after a heading, continued.\n\n- `cafe\u0301`\n"
+                         "\n  ```yaml\n  key: value\n  other: value\n  ```\n  After the block, continued.\n"
+                         "\n| Key | Value |\n| --- | --- |\n| a | b |\n"
                          f"\n{COMPARE}v1.2.0-rc.1...v1.2.0\n")
         self.assertEqual(self.notes("1.2.0-rc.1", changelog=CHANGELOG).stdout,
                          f"- Candidate.\n\n{COMPARE}v1.1.0...v1.2.0-rc.1\n")
