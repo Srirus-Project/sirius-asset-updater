@@ -46,7 +46,7 @@ impl Config {
         let budget = self.budget_for_cpus(cpus)?;
         Ok(configured.max(budget).min(cpus.saturating_mul(2)).min(64))
     }
-    pub fn budget_for_cpus(&self, cpus: usize) -> Result<usize, Error> {
+    pub(crate) fn budget_for_cpus(&self, cpus: usize) -> Result<usize, Error> {
         self.validate()?;
         let cpus = cpus.max(1);
         let budget = if self.budget_auto {

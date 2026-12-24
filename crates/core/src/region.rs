@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Canonical region identifiers. Serialization always emits one of these names.
-pub const NAMES: &[&str] = &["jp", "hk", "en", "kr", "cn"];
+const NAMES: &[&str] = &["jp", "hk", "en", "kr", "cn"];
 /// Pre-1.2.1 name of [`Region::Hk`]. Accepted only as a deprecated input alias.
 const LEGACY_HK: &str = "tw";
 static LEGACY_HK_WARNED: AtomicBool = AtomicBool::new(false);
