@@ -1,5 +1,11 @@
 //! The resources of a catalog: batches within the byte budget, the download cache, retries and decryption.
-use crate::{cache, cdn::CdnCredentials, config::AssetConfig, crypt::BundleKey, CatalogClient};
+use crate::{
+    cache::{self, Cache},
+    cdn::CdnCredentials,
+    config::AssetConfig,
+    crypt::BundleKey,
+    CatalogClient,
+};
 use sirius_asset_catalog::{
     Asset, AssetReceipt, Catalog, CatalogTarget, Plan, SnapshotResponse, UpdateReceipt,
 };
@@ -17,6 +23,7 @@ struct Run<'a> {
     stage: &'a Path,
     /// The bundle directory comes from the layout, not the URL text.
     remote_dir: &'a str,
+    cache: Option<&'a Cache>,
     cache_scope: cache::Scope,
     key: Option<BundleKey>,
 }
@@ -26,13 +33,13 @@ impl Run<'_> {
     /// say which key the file was encrypted with.
     async fn reuse(
         &self,
-        root: &Path,
+        cache: &Cache,
         entry: &str,
         asset: &Asset,
         path: &Path,
         limit: u64,
     ) -> Result<Option<AssetReceipt>, Error> {
-        let Some(cached) = cache::restore(root, entry, path, limit).await? else {
+        let Some(cached) = cache::restore(cache.root(), entry, path, limit).await? else {
             return Ok(None);
         };
         let receipt = match check(asset, &cached) {
@@ -51,6 +58,7 @@ impl Run<'_> {
             }
             receipt => {
                 let receipt = receipt?;
+                cache.mark_used(entry)?;
                 tracing::debug!(
                     target: log::UPDATE,
                     stage = "cache_hit",
@@ -121,6 +129,7 @@ impl CatalogClient {
         credentials: &CdnCredentials,
         stage: &Path,
         config: &AssetConfig,
+        mut cache: Option<&mut Cache>,
     ) -> Result<UpdateReceipt, Error> {
         let catalog_bytes = tokio::fs::read(stage.join("catalog_main.bin"))
             .await
@@ -136,19 +145,24 @@ impl CatalogClient {
         )?;
         config.selection.prioritize(&mut plan)?;
         self.report_download(0, Some(plan.assets.len()), 0);
+        let cache_scope = cache::Scope {
+            region: self.config.region.name(),
+            environment: self.config.environment.clone(),
+            platform: self.config.platform().name(),
+            cdn_root: snapshot.snapshot.effective_cdn_root.clone(),
+            catalog_url: target.catalog_url.clone(),
+            catalog_sha256: digest::sha256(&catalog_bytes),
+        };
+        if let Some(cache) = &mut cache {
+            cache.protect(plan.assets.iter().map(|asset| cache_scope.entry(asset)));
+        }
         let run = Run {
             config,
             credentials,
             stage,
             remote_dir: &target.bundle_base_url,
-            cache_scope: cache::Scope {
-                region: self.config.region.name(),
-                environment: self.config.environment.clone(),
-                platform: self.config.platform().name(),
-                cdn_root: snapshot.snapshot.effective_cdn_root.clone(),
-                catalog_url: target.catalog_url.clone(),
-                catalog_sha256: digest::sha256(&catalog_bytes),
-            },
+            cache: cache.as_deref(),
+            cache_scope,
             key: config
                 .decrypt
                 .as_ref()
@@ -242,16 +256,16 @@ impl CatalogClient {
     ) -> Result<(AssetReceipt, bool), Error> {
         let path = run.stage.join("assets").join(&asset.relative_path);
         staged::create_dir(path.parent().ok_or(Error::AssetPath)?)?;
-        let Some(root) = run.config.cache_directory.as_deref() else {
+        let Some(cache) = run.cache else {
             let downloaded = self.download_asset(run, asset, &path, limit).await?;
             return Ok((run.finish(asset, &path, downloaded).await?, false));
         };
         let entry = run.cache_scope.entry(asset);
-        if let Some(receipt) = run.reuse(root, &entry, asset, &path, limit).await? {
+        if let Some(receipt) = run.reuse(cache, &entry, asset, &path, limit).await? {
             return Ok((receipt, true));
         }
         let downloaded = self.download_asset(run, asset, &path, limit).await?;
-        let pending = cache::Pending::prepare(root, &entry, &path, &downloaded).await?;
+        let pending = cache::Pending::prepare(cache.root(), &entry, &path, &downloaded).await?;
         let receipt = run.finish(asset, &path, downloaded).await?;
         pending.commit().await?;
         Ok((receipt, false))

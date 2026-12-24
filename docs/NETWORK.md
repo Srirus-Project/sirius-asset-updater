@@ -61,12 +61,44 @@ identity of an entry as well, so none of them ever shares a file with another.
   the file once more and replaces the entry.
 - **Work that remains.** The cache saves requests. Every run still copies, hashes and verifies all
   files of its selection.
-- **Space.** Entries are never removed automatically. The entries of updater 1.2.9 and earlier are not
-  used for files with a known content: the first run after the update downloads them again, about 8 GB
-  for a full catalog. To free the space of the old entries, delete the cache directory before that run,
-  unless something else is stored in it.
+- **Space.** Entries stay until a [limit](#cache-limits) removes them, and there is none by default. The
+  entries of updater 1.2.9 and earlier are not used for files with a known content: the first run after
+  the update downloads them again, about 8 GB for a full catalog. To free the space of the old entries,
+  set a limit or delete the cache directory before that run, unless something else is stored in it.
 
 One updater at a time can use a cache directory; another one ends with `cache_busy`.
+
+### Cache limits
+
+```yaml
+assets:
+  cache_directory: ./downloads/cache
+  cache_max_bytes: 21474836480 # 20 GiB
+  cache_max_entries: 100000
+```
+
+Both limits are optional and independent of each other. They must be positive, `cache_max_entries` is
+at most 1,000,000, and they need a `cache_directory`. Without them nothing is ever removed.
+
+- **When.** A run that has published its download removes the least recently used entries until the
+  limits hold. A run that fails or is cancelled removes nothing. While a run works, the directory also
+  holds what it downloads, so leave free space for that beyond the limit.
+- **What stays.** The files of the run itself are never removed, not even when they alone exceed a
+  limit. The updater then logs `cache_over_limit`, and nothing else is left in the cache.
+- **How much.** Allow for at least one full catalog, about 8 GB, and for the changed files of the versions
+  you want to keep. The limits are those of the directory: when profiles or languages share it, give all
+  of them the same limits, with room for all their files together. A limit below one full catalog does not
+  hold after a full download, and it empties the cache for everybody else: another selection, language or
+  older version then always misses.
+- **Last use.** The modification time of `metadata.json` in an entry records it. A hit renews this time
+  only while a limit is set, so the first run with a limit orders the other entries by their download.
+  Entries with the same time go in the order of their names.
+- **Size.** The limit counts the length of the files in the entries, not the space they take on the disk.
+  Only names of 64 hexadecimal digits count as entries, and only they are removed. The entries of the
+  [decoded cache](EXPORT_CACHE.md) have such names too, so give that cache another directory.
+- **Problems.** When an old entry cannot be removed, the updater logs `cache_trim_failed`. The download is
+  complete nevertheless, and the next run tries again. A run that is cancelled at this point has
+  published its download already, so the directory stays although the run ends as cancelled.
 
 ## Explicit API and CDN forward proxies
 

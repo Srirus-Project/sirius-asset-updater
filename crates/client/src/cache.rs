@@ -1,13 +1,65 @@
 //! The cache of downloaded files, before their decryption. Cache entries are never publications.
+mod eviction;
 mod identity;
 
 pub(crate) use identity::Scope;
 
+use crate::config::AssetConfig;
 use serde::{Deserialize, Serialize};
 use sirius_asset_core::Error;
-use sirius_asset_files::{copy, digest::Digested, lock::Guard, staged, FileError};
-use std::path::{Path, PathBuf};
+use sirius_asset_files::{
+    copy,
+    digest::Digested,
+    lock::Guard,
+    lru::{self, Limits},
+    staged, FileError,
+};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+    time::SystemTime,
+};
 use tokio::io::AsyncReadExt;
+
+/// Describes the data of an entry. Its modification time is the last use of the entry.
+const METADATA: &str = "metadata.json";
+
+/// The cache directory of one run, which nobody else uses until this value is dropped.
+pub(crate) struct Cache {
+    root: PathBuf,
+    limits: Limits,
+    /// The entries of the current plan. The limits never remove them.
+    plan: BTreeSet<String>,
+    _guard: Guard,
+}
+impl Cache {
+    /// None if the configuration has no cache.
+    pub(crate) fn open(config: &AssetConfig) -> Result<Option<Self>, Error> {
+        let Some(root) = &config.cache_directory else {
+            return Ok(None);
+        };
+        Ok(Some(Self {
+            _guard: lock(root)?,
+            root: root.clone(),
+            limits: config.cache_limits(),
+            plan: BTreeSet::new(),
+        }))
+    }
+    pub(crate) fn root(&self) -> &Path {
+        &self.root
+    }
+    /// Names the entries of all files that the run is about to obtain.
+    pub(crate) fn protect(&mut self, plan: impl Iterator<Item = String>) {
+        self.plan = plan.collect();
+    }
+    /// Records a hit for the order in which the limits remove entries. Without limits nothing reads it.
+    pub(crate) fn mark_used(&self, id: &str) -> Result<(), Error> {
+        if self.limits.any() {
+            lru::mark_used(&self.root.join(id).join(METADATA), SystemTime::now())?;
+        }
+        Ok(())
+    }
+}
 
 #[derive(Serialize, Deserialize)]
 struct Metadata {
@@ -24,7 +76,7 @@ pub(crate) async fn restore(
     if !regular_directory(&entry).await {
         return Ok(None);
     }
-    let meta_path = entry.join("metadata.json");
+    let meta_path = entry.join(METADATA);
     if !regular_file(&meta_path).await {
         return Ok(None);
     }
@@ -107,7 +159,7 @@ impl Pending {
             sha256: downloaded.sha256.clone(),
         })
         .map_err(|_| Error::Io)?;
-        staged::write(&directory.path().join("metadata.json"), &metadata).await?;
+        staged::write(&directory.path().join(METADATA), &metadata).await?;
         sync_directory(directory.path()).await?;
         Ok(Self {
             directory,
@@ -149,7 +201,7 @@ async fn sync_directory(path: &Path) -> Result<(), Error> {
 }
 
 /// Takes ownership of the cache and reaps its generated temporary names, which a killed process left behind.
-pub(crate) fn lock(root: &Path) -> Result<Guard, Error> {
+fn lock(root: &Path) -> Result<Guard, Error> {
     let guard = Guard::acquire(root)?;
     for entry in std::fs::read_dir(root).map_err(|_| Error::Io)? {
         let entry = entry.map_err(|_| Error::Io)?;

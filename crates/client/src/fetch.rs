@@ -1,6 +1,6 @@
 //! One complete run: preflight, snapshot, catalog, resources, receipt and publication.
 use crate::{
-    cache,
+    cache::Cache,
     cdn::CdnCredentials,
     publication::{check_output, Publication},
     CatalogClient,
@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 
 impl CatalogClient {
     /// Returns the new directory with the finished download. Nothing of a run that fails or is dropped
-    /// stays behind, except for complete files in the cache.
+    /// stays behind, except for complete files in the cache. A run that is dropped while it removes old
+    /// files from the cache has finished: its directory stays.
     pub async fn fetch(&self) -> Result<PathBuf, Error> {
         self.report_download(0, None, 0);
         if !self.config.check_secrets().ready {
@@ -20,17 +21,23 @@ impl CatalogClient {
         }
         self.log_stage("output_preflight");
         check_output(&self.config.output).await?;
-        let _cache_guard = self
-            .config
-            .assets
-            .as_ref()
-            .and_then(|c| c.cache_directory.as_ref())
-            .map(|root| cache::lock(root))
-            .transpose()?;
+        let mut cache = match &self.config.assets {
+            Some(assets) => Cache::open(assets)?,
+            None => None,
+        };
         self.log_stage("snapshot");
-        self.download(self.observed_snapshot().await?).await
+        let snapshot = self.observed_snapshot().await?;
+        let directory = self.download(snapshot, cache.as_mut()).await?;
+        if let Some(cache) = cache {
+            cache.trim().await;
+        }
+        Ok(directory)
     }
-    async fn download(&self, snapshot: SnapshotResponse) -> Result<PathBuf, Error> {
+    async fn download(
+        &self,
+        snapshot: SnapshotResponse,
+        cache: Option<&mut Cache>,
+    ) -> Result<PathBuf, Error> {
         let target = snapshot.target(&self.config.expected(), Utc::now())?;
         if self.config.version_policy != VersionPolicy::Exact {
             // Under the exact policy the configuration names them already.
@@ -53,8 +60,15 @@ impl CatalogClient {
             .await?;
         let update = match &self.config.assets {
             Some(config) => Some(
-                self.download_assets(&snapshot, &target, &credentials, publication.path(), config)
-                    .await?,
+                self.download_assets(
+                    &snapshot,
+                    &target,
+                    &credentials,
+                    publication.path(),
+                    config,
+                    cache,
+                )
+                .await?,
             ),
             None => {
                 self.check_catalog_only(&snapshot, &catalog_path).await?;

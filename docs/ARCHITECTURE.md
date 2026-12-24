@@ -116,7 +116,8 @@ CRC and size) together with region, environment, platform, CDN root, relative pa
 without a reliable description belongs to the catalog URL and SHA-256 instead. Every hit is checked for
 size and hash and copied into the new staging directory. A hit that cannot be decrypted is downloaded
 once and replaced; decryption never changes cached bytes. An entry is committed only after the provider
-validation, and a writer lock serializes the users of one cache.
+validation, and a writer lock serializes the users of one cache. After the publication, optional limits
+remove the least recently used entries, but never those of the current plan.
 
 ### Export
 

@@ -42,11 +42,15 @@
   Region, environment, platform and CDN root still separate all entries. See
   `docs/NETWORK.md#download-cache`.
   - Each profile with a cache downloads its files once more after the update, about 8 GB for a full
-    catalog. Old entries stay on disk until they are deleted by hand.
+    catalog. Old entries stay on disk until they are deleted by hand or by one of the new limits.
   - A cached file that the configured key does not decrypt is downloaded once more and replaced.
     Before, it failed every run until it was deleted.
   - A file whose length is not the one its catalog names is requested again within
     `network.asset_retry` and fails with `transport_failed`. Before, it was accepted.
+- New download options `assets.cache_max_bytes` and `assets.cache_max_entries` limit the download cache.
+  After a successful run the least recently used files are removed until the limits hold. The files of
+  that run always stay, so allow for at least one full catalog, about 8 GB. Without the options nothing
+  is removed, as before. See `docs/NETWORK.md#cache-limits`.
 - The default `protocol_version` for HK, EN and KR is 1.0.3 (was 1.0.1), as in the API proxy, and the
   example configurations name it too. JP keeps 1.0.4.
   - A Global profile that relied on the default now refuses snapshots from an older API that still

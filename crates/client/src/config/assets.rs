@@ -2,6 +2,7 @@
 use serde::Deserialize;
 use sirius_asset_catalog::Selection;
 use sirius_asset_core::Error;
+use sirius_asset_files::lru::Limits;
 use std::path::PathBuf;
 
 #[derive(Clone, Deserialize)]
@@ -13,6 +14,13 @@ pub struct AssetConfig {
     pub concurrency: usize,
     #[serde(default)]
     pub cache_directory: Option<PathBuf>,
+    /// A run that succeeded removes the least recently used files until the cache directory has at most
+    /// this size. The files of the run itself always stay. Omitted, nothing is ever removed.
+    #[serde(default)]
+    pub cache_max_bytes: Option<u64>,
+    /// The same limit for the number of files.
+    #[serde(default)]
+    pub cache_max_entries: Option<usize>,
     #[serde(default = "default_max_file")]
     pub max_file_bytes: u64,
     #[serde(default = "default_max_total")]
@@ -36,12 +44,20 @@ pub struct DecryptConfig {
     pub nonce_seed_hex_env: String,
 }
 impl AssetConfig {
+    pub(crate) fn cache_limits(&self) -> Limits {
+        Limits {
+            bytes: self.cache_max_bytes,
+            entries: self.cache_max_entries,
+        }
+    }
     pub(crate) fn validate(&self) -> Result<(), Error> {
         self.selection.validate()?;
         if self
             .cache_directory
             .as_ref()
             .is_some_and(|path| path.as_os_str().is_empty())
+            || !self.cache_limits().is_valid()
+            || (self.cache_directory.is_none() && self.cache_limits().any())
         {
             return Err(Error::Config);
         }

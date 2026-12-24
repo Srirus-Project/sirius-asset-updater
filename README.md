@@ -68,7 +68,7 @@ provided as hexadecimal environment variables. No real game keys are distributed
 Concurrency defaults to 4 (range 1–16); per-file and total byte limits bound downloads.
 See [request policy](docs/NETWORK.md) for configurable deadlines and retries.
 With `assets.cache_directory` a new resource version downloads only [changed files](docs/NETWORK.md#download-cache).
-Cache and published resources occupy separate space, and old cache entries are not removed automatically.
+Cache and published resources occupy separate space. Old cache entries stay unless you set [limits](docs/NETWORK.md#cache-limits).
 
 Each published directory contains `catalog_main.bin`, `receipt.json`, a resource plan and,
 when enabled, an `assets/` tree. `verify` checks files, stored hashes, provider identities and

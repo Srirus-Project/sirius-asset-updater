@@ -76,7 +76,7 @@ version that does not agree with the configuration, fails before any CDN request
 Publication names contain region and platform; receipts and export summaries retain identity.
 Cache keys additionally include region, environment, platform and CDN root, even where files are equal.
 The [download cache](NETWORK.md#download-cache) keeps unchanged files from one resource version to the
-next. Entries of older updaters are not deleted, but most of them are downloaded again.
+next. Most entries of older updaters are not used any more, and their files are downloaded again.
 
 The updater refuses to manufacture hashes or substitute an iOS/JP snapshot. Keep separate
 output, cache and export directories for each region. Real credentials and keys are never

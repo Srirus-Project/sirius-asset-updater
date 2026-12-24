@@ -10,6 +10,7 @@ use std::{
 
 mod assets;
 mod cache;
+mod capacity;
 mod config;
 mod documents;
 mod flow;

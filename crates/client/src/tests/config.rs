@@ -160,6 +160,29 @@ fn offline_check_reports_missing_and_invalid_fields_without_secret_values() {
 }
 
 #[test]
+fn cache_limits_are_optional_positive_and_need_a_cache() {
+    for (yaml, valid) in [
+        ("{}", true),
+        ("{cache_directory: cache}", true),
+        ("{cache_directory: cache, cache_max_bytes: 1}", true),
+        ("{cache_directory: cache, cache_max_entries: 1000000}", true),
+        ("{cache_directory: cache, cache_max_bytes: 0}", false),
+        ("{cache_directory: cache, cache_max_entries: 0}", false),
+        (
+            "{cache_directory: cache, cache_max_entries: 1000001}",
+            false,
+        ),
+        ("{cache_max_bytes: 1}", false),
+        ("{cache_max_entries: 1}", false),
+        ("{cache_directory: '', cache_max_bytes: 1}", false),
+    ] {
+        let mut cfg = config();
+        cfg.assets = Some(yaml_serde::from_str(yaml).unwrap());
+        assert_eq!(cfg.validate().is_ok(), valid, "{yaml}");
+    }
+}
+
+#[test]
 fn download_network_policy_defaults_caps_backoff_and_rejects_invalid_values() {
     let defaults = network::Network::default();
     defaults.validate().unwrap();

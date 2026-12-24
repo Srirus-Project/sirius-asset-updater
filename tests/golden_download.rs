@@ -93,6 +93,43 @@ mod with_cdn {
         );
     }
 
+    /// A limit from the environment removes an old entry, but no file of the run.
+    #[test]
+    fn a_limit_of_the_cache_removes_old_entries_after_the_download() {
+        let mut sandbox = Sandbox::new();
+        let cdn = Cdn::start(&mut sandbox);
+        let api = upstream::game_api(Region::Jp, &cdn.root(), 0);
+        let config = Region::Jp.config(api.port, &cdn.root());
+        let settings = "logging: {format: json}\n";
+        sandbox.write("sirius-asset-config.yaml", config + settings);
+        let old = format!("cache/{}", "0".repeat(64));
+        sandbox.write(&format!("{old}/data"), "12345");
+        sandbox.write("cache/note.txt", "not an entry");
+        let limited = |log: &str| {
+            let lines = log.lines();
+            let lines = lines.filter(|line| line.contains(r#""stage":"cache_"#));
+            lines.map(str::to_owned).collect::<Vec<_>>()
+        };
+        let finished = sandbox.run(&[]);
+        assert_eq!(finished.code, Some(0), "{}", finished.stderr);
+        assert!(limited(&finished.stderr).is_empty());
+        assert!(sandbox.path(&old).is_dir());
+
+        sandbox.set("SIRIUS_ASSET__ASSETS__CACHE_MAX_ENTRIES", "1");
+        let finished = sandbox.run(&[]);
+        assert_eq!(finished.code, Some(0), "{}", finished.stderr);
+        published(&sandbox, &finished.stdout);
+        let events = limited(&finished.stderr);
+        let removed = r#""fields":{"bytes":5,"completed":1,"message":"Removed old files from the download cache","stage":"cache_trimmed"}"#;
+        let over = r#""message":"The files of this download alone exceed a limit of the cache","stage":"cache_over_limit","total":"#;
+        assert!(
+            matches!(&events[..], [a, b] if a.contains(removed) && b.contains(over)),
+            "{events:?}"
+        );
+        assert!(!sandbox.path(&old).exists());
+        assert_eq!(sandbox.read("cache/note.txt"), "not an entry");
+    }
+
     #[test]
     fn a_failed_download_publishes_nothing() {
         const BUNDLE: &str =

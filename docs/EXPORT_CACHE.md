@@ -12,7 +12,8 @@ cache_max_entries: 20000    # optional retained resource count
 
 The default is no export cache. This directory must be separate from the input and
 output trees (neither containing nor contained by them). Use a private directory
-separate from the ciphertext download cache. A process lock excludes overlapping
+separate from the ciphertext download cache: the entries of both have names of the same form,
+so the limits of one cache would remove the entries of the other. A process lock excludes overlapping
 runs using the same decoded cache; a busy cache fails the job instead of silently
 running without ownership. Configure separate directories for concurrent profiles.
 
@@ -94,3 +95,6 @@ The capacity bound covers committed managed entries. Atomic replacement can temp
 one additional entry's staging space; exports, download caches, lock files, unknown paths,
 and filesystem directory overhead are separate. Reserve disk headroom accordingly. An IO
 failure while pruning/copying fails the resource/job rather than pretending limits were met.
+
+The [download cache](NETWORK.md#cache-limits) has limits of the same names and the same order of eviction.
+It applies them only after a successful download, and it never removes the files of that download.

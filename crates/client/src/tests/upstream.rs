@@ -162,6 +162,8 @@ pub(super) fn assets(key: Option<&[Variable; 2]>) -> AssetConfig {
         selection: Default::default(),
         concurrency: 1,
         cache_directory: None,
+        cache_max_bytes: None,
+        cache_max_entries: None,
         max_file_bytes: 1024 * 1024,
         max_total_bytes: 4 * 1024 * 1024,
         decrypt: key.map(|[key, seed]| DecryptConfig {
