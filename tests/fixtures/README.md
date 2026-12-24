@@ -93,7 +93,8 @@ assembly are invented, the class names are those of the public CRI plug-in.
 For the compressed blocks it holds the file of `synthetic_typed_object()` as liblz4 and liblzma compressed
 it. `crates/testkit/src/unity/sprite.rs` cuts a Sprite out of the texture above, in one archive, or in two
 of which the second has the texture and a SpriteAtlas. The order of the fields was cross-checked with the
-readers of unity-rs-core 0.7.1.
+readers of unity-rs-core 0.7.1. `crates/testkit/src/unity/pictures.rs` puts the Sprite, its texture and the
+array above into one file with an AssetBundle, which gives them any containers.
 
 Raw-bundle tests reuse the synthetic Texture2D file for alongside decoding. Raw-only transport
 fixtures have the UnityFS signature followed by a deterministic opaque marker; they intentionally

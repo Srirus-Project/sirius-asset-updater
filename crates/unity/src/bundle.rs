@@ -84,6 +84,10 @@ impl<'a> Object<'a> {
     pub fn source_path(&self) -> &str {
         self.native.source_path()
     }
+    /// The path under which the bundle offers the object, or the asset that refers to it.
+    pub fn container(&self) -> Option<&str> {
+        self.native.container()
+    }
     /// Names the object uniquely among those that were opened together.
     pub fn stem(&self) -> String {
         format!("{}_{}", self.native.file_index(), self.path_id())
@@ -98,7 +102,7 @@ impl<'a> Object<'a> {
             path_id: self.path_id(),
             class_id: self.class_id(),
             name: self.native.name().map(str::to_owned),
-            container: self.native.container().map(str::to_owned),
+            container: self.container().map(str::to_owned),
         })
     }
     /// The serialized bytes.

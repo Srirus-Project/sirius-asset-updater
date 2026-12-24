@@ -3,6 +3,7 @@ use crate::{plan::RawBundles, ExportConfig};
 use sirius_asset_admission::{
     budget::Budget, context::Admission, cpu_policy::available_cpus, gate::Gate, stages::Gates,
 };
+use sirius_asset_journal::options::ImageRules;
 use sirius_asset_media::{Counters, Media};
 use std::{
     sync::{atomic::AtomicBool, Arc},
@@ -27,6 +28,8 @@ pub(crate) struct Exporter {
     pub(crate) runtime: ExportRuntime,
     /// None until the resources of the run are known.
     pub(crate) raw: RawBundles,
+    /// None until a run starts, as well.
+    pub(crate) image_rules: ImageRules,
     pub(crate) detected_cpus: usize,
     /// Bytes of source files in work, if the configuration limits them.
     pub(crate) budget: Option<Budget>,
@@ -43,6 +46,7 @@ impl Exporter {
         Self {
             runtime,
             raw: RawBundles::default(),
+            image_rules: ImageRules::default(),
             detected_cpus: available_cpus(),
             budget: (limit > 0).then(|| Budget::new(limit)),
             counters: Counters::default(),

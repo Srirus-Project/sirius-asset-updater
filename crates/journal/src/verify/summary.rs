@@ -1,6 +1,7 @@
 //! Reads `summary.json` and checks that its claims agree with each other.
 use super::{tree::regular, MAX_RESOURCES};
 use crate::{
+    options::ImageRules,
     raw_bundles::{Config, Filter},
     summary::ExportSummary,
 };
@@ -15,6 +16,7 @@ pub(super) struct Summary {
     pub(super) declared: ExportSummary,
     /// The rules for the raw bundles that it declares, for all resources.
     pub(super) raw: Option<Filter>,
+    pub(super) image_rules: ImageRules,
     pub(super) bytes: u64,
     pub(super) sha256: String,
 }
@@ -37,8 +39,10 @@ pub(super) async fn read(path: &Path, region: Region, max_failed: usize) -> Resu
         return Err(Error::Verification);
     }
     let raw = declared.raw_bundles.as_ref().map(Filter::new).transpose();
+    let image_rules = ImageRules::new(&declared.image_rules);
     Ok(Summary {
         raw: raw.map_err(|_| Error::Verification)?,
+        image_rules: image_rules.map_err(|_| Error::Verification)?,
         declared,
         bytes: bytes.len() as u64,
         sha256: sha256(&bytes),

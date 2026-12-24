@@ -12,6 +12,7 @@ pub(crate) fn config(root: &Path) -> ExportConfig {
         cri: Default::default(),
         raw_bundles: None,
         image: Default::default(),
+        image_rules: Vec::new(),
         audio: Default::default(),
         video: Default::default(),
         media_backend: Default::default(),

@@ -225,6 +225,53 @@ Readers that only understand the old object shape must be upgraded before using 
 Format membership and per-format options participate in cache identity. The full-export flag
 still describes object/provider selection; additional renditions do not broaden that scope.
 
+### Image rules
+
+`image_rules` gives the pictures from some containers other formats than `image`:
+
+```yaml
+image: {format: png}
+image_rules:
+  - pattern: '^Assets/AddressableResources/Adv/.*Thumbnail'
+    image: {format: webp, quality: 85}
+  - pattern: '^Assets/AddressableResources/Adv/'
+    image: [{format: png, compression: best}, {format: webp}]
+```
+
+For every Texture2D, Sprite and Texture2DArray the first rule whose pattern matches decides, and its
+`image` takes the place of the default one; the two are not joined. `image` has the same form as the option
+of that name. A picture that no rule matches, or that has no container, uses the default. There is no list
+of excluded paths: write a rule with the default formats before the general one.
+
+A pattern is matched against the path that the object has in the container list of its bundle, without the
+extension of the file name. This is the path in the Unity project, with `/` between its parts. It is
+neither the path of the bundle nor the key of the published file. Keys of the
+[stable layout](STABLE_LAYOUT.md) are usually lowercase and have lost their first directories, so a path
+copied from a public address does not match:
+
+| Key of the file | Path that the rules see |
+| --- | --- |
+| `adv/chat/back.png` | `Assets/AddressableResources/Adv/Chat/back` |
+
+For the picture in this row `^adv/chat/` and `[.]png$` match nothing, while `/Adv/Chat/` and
+`(?i)/adv/chat/` match. The container of every exported object is in `resources.jsonl`, as
+`outputs[].object.container` with its extension.
+
+There may be up to 64 rules. Their patterns are [Rust regular expressions](https://docs.rs/regex) of up to
+1024 bytes, each of up to 1 MiB when it is compiled. An empty or repeated pattern, an empty list of formats
+and invalid options of a format fail configuration loading.
+
+The summary has the rules as `image_rules`, and as `unused_image_rules` the patterns of those that decided
+about no picture. That is usually a mistake in the pattern, or an earlier rule takes all of its pictures.
+It is no error, since a selective export may just not have any. With `raw_bundles.mode: only` no picture is
+decoded, so the list has every rule. Offline verification compares this list with the records. Without rules
+the summary has neither field. Program versions up to 1.2.9 refuse a configuration with rules and ignore
+both fields of a summary.
+
+Any change of the rules, their order included, gives every resource a new
+[cache identity](EXPORT_CACHE.md), also the resources without pictures. The next export then decodes
+everything again. An export without rules keeps the entries that it had before this option existed.
+
 ## Audio output
 
 `audio: wav` preserves existing PCM WAV output. `audio: flac` uses FFmpeg after native

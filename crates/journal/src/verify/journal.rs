@@ -6,7 +6,7 @@ use super::{
     Object, VerificationProgress,
 };
 use crate::{
-    options::ContainerMode,
+    options::{ContainerMode, UnusedRules},
     raw_bundles::{self, Filter},
     report::ResourceReport,
     summary::ExportSummary,
@@ -51,6 +51,7 @@ pub(super) struct Journal {
     skipped: usize,
     hits: usize,
     kinds: BTreeMap<String, usize>,
+    unused_rules: UnusedRules,
 }
 
 pub(super) async fn check(
@@ -64,12 +65,16 @@ pub(super) async fn check(
     let Summary {
         declared: summary,
         raw,
+        image_rules,
         ..
     } = summary;
     regular(path, false).await?;
     let mut lines = BufReader::new(tokio::fs::File::open(path).await.map_err(|_| Error::Io)?);
     let mut meter = Meter::new(u64::MAX);
-    let mut journal = Journal::default();
+    let mut journal = Journal {
+        unused_rules: UnusedRules::new(image_rules.clone()),
+        ..Journal::default()
+    };
     while let Some(line) = read_line(&mut lines).await? {
         if journal.names.len() >= summary.input_files {
             return Err(Error::Verification);
@@ -102,6 +107,7 @@ pub(super) async fn check(
             if journal.files.is_multiple_of(256) {
                 journal.report(progress);
             }
+            journal.unused_rules.record(&item);
             *journal.kinds.entry(item.kind).or_default() += 1;
             inventory
                 .append(&Object {
@@ -178,6 +184,7 @@ impl Journal {
                 .failed_bytes
                 .checked_add(item.bytes)
                 .ok_or(Error::Verification)?;
+            self.unused_rules.record(item);
             *self.kinds.entry(item.kind.clone()).or_default() += 1;
         }
         self.add_objects(resource)
@@ -211,6 +218,7 @@ impl Journal {
             && self.skipped == summary.skipped_unity_objects
             && self.hits == summary.cache_hits
             && self.kinds == summary.payloads
+            && self.unused_rules.patterns() == summary.unused_image_rules
     }
 }
 

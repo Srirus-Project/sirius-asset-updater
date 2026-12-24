@@ -1,7 +1,7 @@
 //! Image renditions of one decoded picture.
 use crate::{err, Exporter};
 use sirius_asset_core::Error;
-use sirius_asset_journal::report::ResourceReport;
+use sirius_asset_journal::{options::ImageFormats, report::ResourceReport};
 use sirius_asset_unity::image::{encode, Picture};
 use std::{fs, path::Path};
 
@@ -10,11 +10,12 @@ impl Exporter {
     pub(super) fn image_outputs(
         &self,
         picture: &Picture,
+        formats: &ImageFormats,
         output: &Path,
         stem: &str,
         report: &mut ResourceReport,
     ) -> Result<(), Error> {
-        for format in self.config.image.iter() {
+        for format in formats.iter() {
             self.admission().check_cancelled()?;
             // The next encoding cannot fit when nothing remains.
             self.check_size(report, 1)?;

@@ -54,7 +54,7 @@ impl Cache {
             Ok::<_, Error>(digested.sha256)
         };
         // Only this digest reaches entry names/metadata. Never persist secret values.
-        let scope = fingerprint(&(
+        let mut scope = fingerprint(&(
             1u8,
             snapshot.region.unwrap_or_default(),
             &snapshot.environment,
@@ -80,6 +80,10 @@ impl Cache {
             digest(&binary)?,
             ffmpeg.as_deref().map(digest).transpose()?,
         ))?;
+        // Newer options change the scope only when they are used, so that other entries stay valid.
+        if !config.image_rules.is_empty() {
+            scope = fingerprint(&(scope, "image_rules", &config.image_rules))?;
+        }
         let cache = Self {
             root,
             scope,

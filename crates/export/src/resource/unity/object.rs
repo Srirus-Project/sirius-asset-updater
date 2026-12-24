@@ -3,7 +3,10 @@ use super::Shared;
 use crate::{err, Exporter};
 use sirius_asset_admission::stages::Stage;
 use sirius_asset_core::Error;
-use sirius_asset_journal::options::read_kinds::{class_id, Kind};
+use sirius_asset_journal::options::{
+    read_kinds::{class_id, Kind},
+    ImageFormats,
+};
 use sirius_asset_journal::report::ResourceReport;
 use sirius_asset_unity::{
     decode_object, decode_texture, playable_container, read_media, read_texture_array, Decoded,
@@ -91,7 +94,10 @@ impl Exporter {
             decode_texture(object, read_kind, self.decode_limit())?
         };
         match texture {
-            Texture::Image(picture) => self.image_outputs(&picture, output, &object.stem(), report),
+            Texture::Image(picture) => {
+                let formats = self.image_formats(object);
+                self.image_outputs(&picture, formats, output, &object.stem(), report)
+            }
             Texture::Fields(bytes) => {
                 let name = format!("{}.json", object.stem());
                 self.write_object(output, &name, &bytes, "empty_texture_json", report)
@@ -116,9 +122,14 @@ impl Exporter {
                 array.decode(layer)?
             };
             let stem = format!("{}_layer_{layer:04}", object.stem());
-            self.image_outputs(&picture, output, &stem, report)?;
+            self.image_outputs(&picture, self.image_formats(object), output, &stem, report)?;
         }
         Ok(())
+    }
+    /// The formats for the pictures of this object.
+    fn image_formats(&self, object: Object<'_>) -> &ImageFormats {
+        let ruled = self.image_rules.formats(object.container());
+        ruled.unwrap_or(&self.config.image)
     }
     /// The default representation of every other class, and the audio inside a MonoBehaviour.
     fn decoded_object(

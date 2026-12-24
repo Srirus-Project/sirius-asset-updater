@@ -200,7 +200,7 @@ The original compiled OpenDAL `fs` and `s3`; Sirius has `local` and `s3` backend
 | `export.haruki_3d.*` (18 fields, `Haruki-Sekai-Asset-Updater@3d33ed03:src/core/config/schema.rs:772-791`) | not applicable | Sekai 3D model/FBX exporter, `role_character3d_ids`, master data; removed by policy |
 | `export.usm.export/decode`, `export.acb.export/decode` | adapted | `selection.providers`, `selection.embedded_audio`, `cri.acb/usm: decode/preserve` (`journal::CriExport`); see [CRI stage evidence](#cri-stage-evidence) |
 | `export.hca.decode` | not restored | Destructive in the original; see [CRI stage evidence](#cri-stage-evidence) |
-| `export.images.formats` (default `[png]`) | adapted | `image:` single rendition or list of 1..5 (`journal::ImageFormats`); `jpg` becomes `{format: jpeg, quality, background}`; BMP/TGA added |
+| `export.images.formats` (default `[png]`) | adapted | `image:` single rendition or list of 1..5 (`journal::ImageFormats`); `jpg` becomes `{format: jpeg, quality, background}`; BMP/TGA added. The later `export.images.rules` are `image_rules` |
 | `export.video.formats` (default `[mp4]`) | adapted | `video: source/mkv/mp4/mkv_and_mp4` (`journal::VideoExport`), default `mkv`; native M2V/IVF always retained. The later `export.video.crf` is `{format: mp4, crf}` |
 | `export.video.direct_mp4` | not restored | See [direct_mp4](#videodirect_mp4) |
 | `export.audio.formats` (default `[mp3]`) | adapted | `audio:` scalar or list (`journal::AudioFormats`), default `wav`; MP3 without FLAC keeps WAV |
@@ -290,8 +290,8 @@ any value passes, including an empty one. The replacement is documented in
 
 With `raw_bundles.mode: only`, the exporter copies matching Unity bundles and returns before any
 decoder runs. The following settings are still parsed and validated but have no effect in that mode:
-`read_kinds`, `cri`, `image`, `audio`, `video`, `media_backend` (an `ffi` value still requires an
-FFI-capable build), `stage_limits` caps, `media_concurrency`, `media_timeout_seconds`,
+`read_kinds`, `cri`, `image`, `image_rules`, `audio`, `video`, `media_backend` (an `ffi` value still
+requires an FFI-capable build), `stage_limits` caps, `media_concurrency`, `media_timeout_seconds`,
 `media_retry`, `split_acb_xor_env`, `selection.unity_class_ids` and `selection.embedded_audio`.
 `cri_key_env` and `ffmpeg` may be omitted. `selection.providers`, `paths`, `concurrency`, `cpu` and
 byte limits still apply. The inert output-affecting values are recorded in the summary
@@ -315,8 +315,8 @@ a read outside tests. The structures, by crate, are:
 
 - `client`: `Config`, `CdnAuth`, `Network`, `Retry`, `ProxyConfig`, `AssetConfig`, `DecryptConfig`;
 - `catalog`: `Selection`;
-- `export` and `journal`: `ExportConfig`, `MediaRetry`, `Selection`, `ImageExport`, `CriExport`, `read_kinds::Policy`,
-  `raw_bundles::Config`;
+- `export` and `journal`: `ExportConfig`, `MediaRetry`, `Selection`, `ImageExport`, `ImageRule`, `CriExport`,
+  `read_kinds::Policy`, `raw_bundles::Config`;
 - `admission`: `cpu_policy::Config`, `cpu_throttle::Config`, `stages::Config`;
 - `storage` and `layout`: `Config`, `Provider`, `Layout`, `Backend`, `S3WriteOptions`, `CredentialsFile`, `AssumeRole`, `Options`;
 - `logging`: `Config`, `Output`;

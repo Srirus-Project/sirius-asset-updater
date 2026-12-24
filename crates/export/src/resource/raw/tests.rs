@@ -13,7 +13,7 @@ use sirius_asset_testkit::unity::synthetic_texture;
 
 /// What a run of `export` does before its first resource, which is `asset`.
 fn choose(export: &Exporter, asset: &AssetReceipt) -> RawBundles {
-    let filter = export.config.checked().unwrap();
+    let filter = export.config.checked().unwrap().raw;
     let download = std::slice::from_ref(asset);
     export
         .config

@@ -1,6 +1,7 @@
 //! One export run: checks of its input and tools, then plan, cache, workers and journal on a blocking thread.
 use crate::{
     cache::{Cache, Identities},
+    config::Compiled,
     err,
     journal::Journal,
     plan::{self, Selected},
@@ -9,7 +10,7 @@ use crate::{
 };
 use sirius_asset_catalog::{Catalog, Receipt};
 use sirius_asset_core::{cancel::cancelled, Error};
-use sirius_asset_journal::{raw_bundles::Filter, report::ResourceReport, summary::ExportSummary};
+use sirius_asset_journal::{report::ResourceReport, summary::ExportSummary};
 use std::{
     fs,
     path::PathBuf,
@@ -27,7 +28,7 @@ impl ExportConfig {
         runtime: ExportRuntime,
         mut stop: tokio::sync::watch::Receiver<bool>,
     ) -> Result<ExportSummary, Error> {
-        let raw = self.checked()?;
+        let compiled = self.checked()?;
         if *stop.borrow() {
             return Err(Error::Cancelled);
         }
@@ -72,8 +73,9 @@ impl ExportConfig {
         }
         let exporter = Exporter::new(self, runtime);
         let cancel = exporter.cancel.clone();
-        let mut job =
-            tokio::task::spawn_blocking(move || exporter.execute(input, root, receipt, key, raw));
+        let mut job = tokio::task::spawn_blocking(move || {
+            exporter.execute(input, root, receipt, key, compiled)
+        });
         tokio::select! {
             result = &mut job => result.map_err(err)?,
             _ = cancelled(&mut stop) => {
@@ -91,7 +93,7 @@ impl Exporter {
         root: PathBuf,
         mut receipt: Receipt,
         key: u64,
-        raw: Option<Filter>,
+        compiled: Compiled,
     ) -> Result<ExportSummary, Error> {
         let catalog = Catalog::parse(&fs::read(input.join("catalog_main.bin")).map_err(err)?)?;
         let (remote, placeholder) = receipt.remote()?;
@@ -110,9 +112,12 @@ impl Exporter {
             assets,
             missing,
             raw,
-        } = self
-            .config
-            .selected(raw.as_ref(), &update.assets, &update.missing, &dependencies)?;
+        } = self.config.selected(
+            compiled.raw.as_ref(),
+            &update.assets,
+            &update.missing,
+            &dependencies,
+        )?;
         let identities = match &cache {
             Some(cache) => {
                 cache.identities(&update.assets, &update.missing, &dependencies, &raw)?
@@ -120,6 +125,7 @@ impl Exporter {
             None => Identities::new(),
         };
         self.raw = raw;
+        self.image_rules = compiled.image_rules.clone();
         // A bundle is decoded with what is there of its dependencies, and fails if that is not enough.
         plan::leave_out(&mut dependencies, &update.missing);
         let whole_catalog =
@@ -130,7 +136,7 @@ impl Exporter {
             plan.assets.len(),
             whole_catalog,
         );
-        let mut journal = Journal::create(&root, summary)?;
+        let mut journal = Journal::create(&root, summary, compiled.image_rules)?;
         for (i, file) in (assets.len()..).zip(missing) {
             let directory = format!("{i:05}");
             let report = ResourceReport::missing(&file.relative_path, directory, file.http_status);

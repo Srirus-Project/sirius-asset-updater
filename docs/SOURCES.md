@@ -33,6 +33,8 @@ Haruki's `encode_png_with_oxipng` at the same commit. It compresses with
 [libdeflate](https://github.com/ebiggers/libdeflate), a C library that is compiled into the program; its
 [MIT license](../LICENSE-libdeflate) is included in archives and images.
 
+Image rules follow the idea of Haruki's `export.images.rules` at the same commit; the implementation is our own.
+
 The optional FFmpeg FFI codec bridge in `crates/media/src/ffi*` is adapted from Haruki's generic
 media layer at commit `3d33ed037f0ef5009e361e0535b3b19f8c239947` and retains its MIT attribution.
 It uses MIT-licensed [rsmpeg](https://github.com/larksuite/rsmpeg) and separately installed

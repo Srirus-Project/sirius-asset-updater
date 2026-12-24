@@ -2,7 +2,11 @@
 //! that a job can report its progress and an interrupted run shows what it had done.
 use crate::{err, recorder::write_json};
 use sirius_asset_core::{log, Error};
-use sirius_asset_journal::{report::ResourceReport, summary::ExportSummary};
+use sirius_asset_journal::{
+    options::{ImageRules, UnusedRules},
+    report::ResourceReport,
+    summary::ExportSummary,
+};
 use sirius_asset_media::Counters;
 use std::{
     fs,
@@ -15,14 +19,20 @@ pub(crate) struct Journal {
     root: PathBuf,
     resources: fs::File,
     summary: ExportSummary,
+    unused_rules: UnusedRules,
 }
 impl Journal {
     /// Starts both files with the first resource. `summary` describes the run and counts nothing yet.
-    pub(crate) fn create(root: &Path, summary: ExportSummary) -> Result<Self, Error> {
+    pub(crate) fn create(
+        root: &Path,
+        summary: ExportSummary,
+        image_rules: ImageRules,
+    ) -> Result<Self, Error> {
         Ok(Self {
             root: root.into(),
             resources: fs::File::create(root.join("resources.jsonl")).map_err(err)?,
             summary,
+            unused_rules: UnusedRules::new(image_rules),
         })
     }
     /// Appends one resource and replaces the summary. `media` has the counts of the run so far.
@@ -42,7 +52,9 @@ impl Journal {
             summary.output_files += 1;
             summary.output_bytes += output.bytes;
             *summary.payloads.entry(output.kind.clone()).or_default() += 1;
+            self.unused_rules.record(output);
         }
+        summary.unused_image_rules = self.unused_rules.patterns();
         self.resources
             .write_all(&sonic_rs::to_vec(report).map_err(err)?)
             .map_err(err)?;

@@ -1,4 +1,7 @@
 //! Raw bundle export from a verified download.
+#[cfg(unix)]
+mod image_rules;
+
 use super::*;
 use sirius_asset_core::{pattern::testing::compilations, region::Region};
 use sirius_asset_journal::{
@@ -200,10 +203,10 @@ fn export_cached(
     options(&mut config);
     let receipt = sonic_rs::from_slice(&fs::read(input.join("receipt.json")).unwrap()).unwrap();
     fs::create_dir(output).unwrap();
-    let raw = config.checked().unwrap();
+    let compiled = config.checked().unwrap();
     let exporter = Exporter::new(config, ExportRuntime::default());
     exporter
-        .execute(input, output.into(), receipt, 0, raw)
+        .execute(input, output.into(), receipt, 0, compiled)
         .unwrap()
 }
 

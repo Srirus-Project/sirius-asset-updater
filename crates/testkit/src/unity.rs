@@ -1,8 +1,10 @@
-//! Unity serialized files with one object, in `described` with several and in `sprite` with a
-//! picture that is part of a texture; `archive` packs a file as a CDN serves it. The layouts were
-//! cross-checked with the public parser of unity-rs-core; names, pixels and payloads are synthetic.
+//! Unity serialized files with one object, in `described` with several, in `sprite` with a picture
+//! that is part of a texture and in `pictures` with every kind of picture; `archive` packs a file as
+//! a CDN serves it. The layouts were cross-checked with the public parser of unity-rs-core; names,
+//! pixels and payloads are synthetic.
 pub mod archive;
 pub mod described;
+pub mod pictures;
 pub mod references;
 pub mod sprite;
 
@@ -11,6 +13,8 @@ const UNITY_2022: &str = "2022.3.62f1";
 const UNITY_2023: &str = "2023.2.0f1";
 
 const TEXTURE_2D: i32 = 28;
+const TEXTURE_2D_ARRAY: i32 = 187;
+const TEXTURE_2D_ARRAY_PATH_ID: i64 = 41;
 const MONO_BEHAVIOUR: i32 = 114;
 
 /// Number of a TextureFormat.
@@ -50,6 +54,11 @@ impl Fields {
     /// The length of `bytes` and the bytes themselves.
     fn data(&mut self, bytes: &[u8]) -> &mut Self {
         self.ints(&[bytes.len() as i32]).bytes(bytes)
+    }
+
+    /// A PPtr, which is a file ID and a path ID.
+    fn reference(&mut self, (file_id, path_id): (i32, i64)) -> &mut Self {
+        self.ints(&[file_id]).bytes(&path_id.to_le_bytes())
     }
 }
 
@@ -169,6 +178,23 @@ pub fn synthetic_texture_array(
     stripped: bool,
     graphics_format: i32,
 ) -> (Vec<u8>, [Vec<u8>; 2], Vec<u8>) {
+    let (body, layers, image) = texture_array(streamed, stripped, graphics_format);
+    let object = Object {
+        class: TEXTURE_2D_ARRAY,
+        path_id: TEXTURE_2D_ARRAY_PATH_ID,
+        type_tree: None,
+        body: &body,
+    };
+    let unity = if stripped { UNITY_2023 } else { UNITY_2022 };
+    (serialized_file(unity, &[object], &[]), layers, image)
+}
+
+/// The same with the object in place of the file.
+fn texture_array(
+    streamed: bool,
+    stripped: bool,
+    graphics_format: i32,
+) -> (Vec<u8>, [Vec<u8>; 2], Vec<u8>) {
     let layers = [
         vec![255, 0, 0, 128, 0, 255, 0, 255, 0, 0, 255, 64, 9, 8, 7, 6],
         vec![
@@ -191,18 +217,7 @@ pub fn synthetic_texture_array(
     } else {
         body.data(&image);
     }
-    let unity = if stripped { UNITY_2023 } else { UNITY_2022 };
-    let file = serialized_file(
-        unity,
-        &[Object {
-            class: 187,
-            path_id: 41,
-            type_tree: None,
-            body: &body.0,
-        }],
-        &[],
-    );
-    (file, layers, image)
+    (body.0, layers, image)
 }
 
 /// An AudioClip (class 83), VideoClip (329) or MovieTexture (152) and its payload, an opaque

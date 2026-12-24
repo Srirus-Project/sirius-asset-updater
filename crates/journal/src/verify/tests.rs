@@ -1,3 +1,4 @@
+mod image_rules;
 mod raw_bundles;
 
 use super::*;

@@ -127,6 +127,7 @@ impl ExportConfig {
             read_kinds: self.read_kinds.clone(),
             cri: self.cri.clone(),
             image: self.image.clone(),
+            image_rules: self.image_rules.clone(),
             audio: self.audio.clone(),
             video: self.video,
             media_backend: self.media_backend,

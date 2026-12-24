@@ -1,5 +1,5 @@
 use super::*;
-use sirius_asset_journal::report::OutputRecord;
+use sirius_asset_journal::{options::ImageRules, report::OutputRecord};
 
 /// Both files as a reader finds them.
 fn files(root: &Path) -> (Vec<ResourceReport>, ExportSummary) {
@@ -35,7 +35,7 @@ fn both_files_tell_about_every_finished_resource_and_only_the_last_step_complete
         input_files: 3,
         ..ExportSummary::default()
     };
-    let mut journal = Journal::create(root.path(), expected).unwrap();
+    let mut journal = Journal::create(root.path(), expected, ImageRules::default()).unwrap();
     assert!(root.path().join("resources.jsonl").is_file());
     assert!(!root.path().join("summary.json").exists());
 
@@ -88,7 +88,7 @@ fn a_run_is_complete_with_all_resources_and_at_least_one_output() {
             input_files: 2,
             ..ExportSummary::default()
         };
-        let mut journal = Journal::create(root.path(), expected).unwrap();
+        let mut journal = Journal::create(root.path(), expected, ImageRules::default()).unwrap();
         for size in sizes {
             journal
                 .add(&report("resource", size), &Counters::default())

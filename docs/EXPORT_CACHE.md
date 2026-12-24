@@ -19,8 +19,8 @@ running without ownership. Configure separate directories for concurrent profile
 
 Each resource is keyed by its verified stored content, provider, source path,
 external dependency paths/hashes, region, environment, platform, CDN origin,
-client/protocol version, exact type selection, image/audio settings and decoder
-secrets. The running updater executable and resolved FFmpeg executable are also
+client/protocol version, exact type selection, image/audio settings, image rules
+and decoder secrets. The running updater executable and resolved FFmpeg executable are also
 hashed. Only an aggregate digest is persisted; raw secrets are never recorded.
 Configured SplitAcb secret references must resolve even if the selected resources
 do not eventually use that decoder. Without caching they retain lazy resolution.

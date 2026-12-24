@@ -1,3 +1,6 @@
+#[cfg(unix)]
+mod rules;
+
 use super::*;
 use crate::tests::{exporter, real_ffmpeg};
 use sirius_asset_catalog::AssetReceipt;
@@ -356,7 +359,13 @@ fn all_image_rendition_sets_export_and_decode_with_independent_ffmpeg() {
         .store(true, std::sync::atomic::Ordering::Relaxed);
     let mut cancelled = ResourceReport::default();
     assert!(matches!(
-        export.image_outputs(&picture, &out, "cancelled", &mut cancelled),
+        export.image_outputs(
+            &picture,
+            &export.config.image,
+            &out,
+            "cancelled",
+            &mut cancelled
+        ),
         Err(Error::Cancelled)
     ));
     assert!(cancelled.outputs.is_empty());
@@ -379,7 +388,13 @@ fn lossy_webp_is_recorded_after_ffmpeg_decoded_it() {
     export.config.image = yaml_serde::from_str("{format: webp, quality: 90}").unwrap();
     let mut report = ResourceReport::default();
     export
-        .image_outputs(&picture, root.path(), "0_7", &mut report)
+        .image_outputs(
+            &picture,
+            &export.config.image,
+            root.path(),
+            "0_7",
+            &mut report,
+        )
         .unwrap();
     let [record] = &report.outputs[..] else {
         panic!("one rendition gives one file");

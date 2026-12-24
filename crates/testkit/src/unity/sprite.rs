@@ -7,7 +7,8 @@ const SPRITE_ATLAS: i32 = 687_078_895;
 
 /// Path ID of the Sprite in both files.
 pub const SPRITE_PATH_ID: i64 = 51;
-const TEXTURE_PATH_ID: i64 = 7;
+/// The same for the texture.
+pub(super) const TEXTURE_PATH_ID: i64 = 7;
 const ATLAS_PATH_ID: i64 = 61;
 
 /// Identifies the picture of the Sprite in its atlas.
@@ -53,7 +54,7 @@ pub fn synthetic_atlas_sprite() -> [Vec<u8>; 2] {
     [archive("CAB-sprite", &sprite), archive("CAB-atlas", &atlas)]
 }
 
-fn sprite_texture() -> Vec<u8> {
+pub(super) fn sprite_texture() -> Vec<u8> {
     texture(RGBA32, 16, 32, &synthetic_texture().1)
 }
 
@@ -72,7 +73,7 @@ fn objects(objects: &[(i32, i64, &[u8])], other_files: &[&str]) -> Vec<u8> {
 
 /// A Sprite whose render data have a full rectangle and no mesh. The references are pairs of file
 /// ID and path ID.
-fn sprite(atlas: (i32, i64), texture: (i32, i64)) -> Vec<u8> {
+pub(super) fn sprite(atlas: (i32, i64), texture: (i32, i64)) -> Vec<u8> {
     let mut body = Fields::default();
     body.string("icon");
     body.floats(&[0.0, 0.0, 5.0, 4.0]); // rectangle
@@ -119,9 +120,5 @@ impl Fields {
             self.bytes(&value.to_le_bytes());
         }
         self
-    }
-
-    fn reference(&mut self, (file_id, path_id): (i32, i64)) -> &mut Self {
-        self.ints(&[file_id]).bytes(&path_id.to_le_bytes())
     }
 }

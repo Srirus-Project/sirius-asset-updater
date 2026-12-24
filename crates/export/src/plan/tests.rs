@@ -62,7 +62,7 @@ fn configured_paths_must_all_exist_and_something_has_to_remain() {
         asset("a.acb", Provider::Cri),
     ];
     let selected = |config: &ExportConfig| {
-        let raw = config.checked()?;
+        let raw = config.checked()?.raw;
         let selected = config.selected(raw.as_ref(), &assets, &[], &Dependencies::new())?;
         let paths = selected.assets.iter().map(|a| a.relative_path.clone());
         Ok::<Vec<String>, Error>(paths.collect())
@@ -102,7 +102,7 @@ fn missing_files_are_selected_like_the_others_and_replace_none_of_them() {
         http_status: 404,
     });
     let selected = |config: &ExportConfig| {
-        let raw = config.checked()?;
+        let raw = config.checked()?.raw;
         let none = Dependencies::new();
         let selected = config.selected(raw.as_ref(), &assets, &missing, &none)?;
         let there = selected.assets.iter().map(|a| a.relative_path.clone());
@@ -154,7 +154,7 @@ fn raw_bundles_bring_all_their_dependencies_once_whatever_the_patterns_say() {
     let mut config = config(Path::new("unused"));
     let mut select = |options: &str| {
         config.raw_bundles = Some(yaml_serde::from_str(options).unwrap());
-        let filter = config.checked().unwrap();
+        let filter = config.checked().unwrap().raw;
         let selected = config
             .selected(filter.as_ref(), &assets, &[], &cycle())
             .unwrap();
@@ -201,7 +201,7 @@ fn a_dependency_outside_of_the_export_is_named_with_the_bundle_that_needs_it() {
     ];
     let mut config = config(Path::new("unused"));
     let error = |config: &ExportConfig| {
-        let filter = config.checked().unwrap();
+        let filter = config.checked().unwrap().raw;
         let selected = config.selected(filter.as_ref(), &assets, &[], &cycle());
         selected
             .err()

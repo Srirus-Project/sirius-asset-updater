@@ -608,7 +608,7 @@ fn an_identity_includes_the_recorded_reason_of_a_raw_bundle() {
     let mut config = config(temp.path());
     let mut raw = |options: &str, dependencies: &Dependencies| {
         config.raw_bundles = Some(yaml_serde::from_str(options).unwrap());
-        let filter = config.checked().unwrap();
+        let filter = config.checked().unwrap().raw;
         let selected = config.selected(filter.as_ref(), &assets, &[], dependencies);
         selected.unwrap().raw
     };
@@ -630,4 +630,43 @@ fn an_identity_includes_the_recorded_reason_of_a_raw_bundle() {
             marked("scene.bundle", "selected")
         );
     }
+}
+
+/// Entries of an export without these options stay valid, whether or not the program knows the options.
+#[test]
+fn options_that_are_not_used_are_not_part_of_the_scope() {
+    let temp = tempfile::tempdir().unwrap();
+    for directory in ["input", "out"] {
+        fs::create_dir(temp.path().join(directory)).unwrap();
+    }
+    let scope = |options: &dyn Fn(&mut ExportConfig)| {
+        let mut config = config(temp.path());
+        config.ffmpeg = temp.path().join("media-tool");
+        fs::write(&config.ffmpeg, b"tool").unwrap();
+        config.input = temp.path().join("input");
+        config.cache_directory = Some(temp.path().join("cache"));
+        options(&mut config);
+        let (input, output) = (config.input.clone(), config.output.clone());
+        let cache = Cache::open(
+            &config,
+            &Arc::default(),
+            &input,
+            &output,
+            &cache_snapshot(),
+            0,
+        );
+        cache.unwrap().unwrap().scope
+    };
+    let plain = scope(&|_| ());
+    let ruled = |pattern: &str, format: &str| {
+        let rules = format!("[{{pattern: {pattern}, image: {{format: {format}}}}}]");
+        let rules: Vec<_> = yaml_serde::from_str(&rules).unwrap();
+        scope(&|config| config.image_rules = rules.clone())
+    };
+    assert_eq!(scope(&|config| config.image_rules = Vec::new()), plain);
+    let text =
+        format!(r#"["{plain}","image_rules",[{{"pattern":"a","image":{{"format":"webp"}}}}]]"#);
+    assert_eq!(ruled("a", "webp"), sha256(text.as_bytes()));
+    assert_ne!(ruled("a", "webp"), ruled("b", "webp"));
+    assert_ne!(ruled("a", "webp"), ruled("a", "png"));
 }

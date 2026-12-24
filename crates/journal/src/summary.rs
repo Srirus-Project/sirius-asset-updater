@@ -1,7 +1,8 @@
 //! `summary.json`: the recorded options and totals of one export.
 use crate::{
     options::{
-        media_backend, read_kinds, AudioFormats, CriExport, ImageFormats, Selection, VideoExport,
+        media_backend, read_kinds, AudioFormats, CriExport, ImageFormats, ImageRule, Selection,
+        VideoExport,
     },
     raw_bundles,
 };
@@ -30,6 +31,12 @@ pub struct ExportSummary {
     pub raw_bundles: Option<raw_bundles::Config>,
     #[serde(default)]
     pub image: ImageFormats,
+    /// The formats of pictures from some containers, in place of `image`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub image_rules: Vec<ImageRule>,
+    /// The patterns of those rules that have decided about no picture.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unused_image_rules: Vec<String>,
     #[serde(default)]
     pub audio: AudioFormats,
     #[serde(default)]

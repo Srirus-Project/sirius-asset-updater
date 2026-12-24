@@ -9,8 +9,8 @@ use sirius_asset_core::Error;
 use sirius_asset_files::lru::Limits;
 use sirius_asset_journal::{
     options::{
-        media_backend::Backend, read_kinds, AudioFormats, CriExport, ImageFormats, Selection,
-        VideoExport,
+        media_backend::Backend, read_kinds, AudioFormats, CriExport, ImageFormats, ImageRule,
+        ImageRules, Selection, VideoExport,
     },
     raw_bundles::{self, Filter},
 };
@@ -35,6 +35,8 @@ pub struct ExportConfig {
     pub raw_bundles: Option<raw_bundles::Config>,
     #[serde(default)]
     pub image: ImageFormats,
+    #[serde(default)]
+    pub image_rules: Vec<ImageRule>,
     #[serde(default)]
     pub audio: AudioFormats,
     #[serde(default)]
@@ -74,6 +76,12 @@ pub struct ExportConfig {
     pub ffmpeg: PathBuf,
     #[serde(default = "max_output")]
     pub max_resource_output_bytes: u64,
+}
+
+/// The patterns of a configuration, compiled once for a whole run.
+pub(crate) struct Compiled {
+    pub(crate) raw: Option<Filter>,
+    pub(crate) image_rules: ImageRules,
 }
 
 fn default_media_concurrency() -> usize {
@@ -120,8 +128,8 @@ impl ExportConfig {
     pub fn validate(&self) -> Result<(), Error> {
         self.checked().map(drop)
     }
-    /// Checks everything. The patterns for raw bundles are compiled for that and returned for the run.
-    pub(crate) fn checked(&self) -> Result<Option<Filter>, Error> {
+    /// Checks everything. The patterns are compiled for that and returned for the run.
+    pub(crate) fn checked(&self) -> Result<Compiled, Error> {
         if let Some(log) = &self.logging {
             log.validate().map_err(|_| Error::Config)?;
         }
@@ -135,7 +143,10 @@ impl ExportConfig {
         self.strategy().validate()?;
         self.media_retry.validate()?;
         self.image.validate()?;
-        let raw = self.raw_bundles.as_ref().map(Filter::new).transpose()?;
+        let compiled = Compiled {
+            raw: self.raw_bundles.as_ref().map(Filter::new).transpose()?,
+            image_rules: ImageRules::new(&self.image_rules)?,
+        };
         if self.cache_directory.is_some() && !self.retain_outputs
             || self
                 .cache_directory
@@ -156,7 +167,7 @@ impl ExportConfig {
         {
             return Err(Error::Config);
         }
-        Ok(raw)
+        Ok(compiled)
     }
     pub(crate) fn strategy(&self) -> Strategy {
         match self.media_backend {

@@ -13,7 +13,7 @@ pub struct Limits {
 }
 
 /// An ordered list of compiled patterns.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Patterns(Vec<Regex>);
 
 impl Patterns {

@@ -139,3 +139,26 @@ fn export_selection_and_format_configuration_fail_closed() {
     assert!(cfg.selection.full());
     cfg.image.validate().unwrap();
 }
+
+#[test]
+fn image_rules_are_checked_with_the_configuration() {
+    let load = |rules: &str| {
+        let base = "input: in\noutput: out\ncri_key_env: KEY\nffmpeg: ffmpeg\n";
+        let config: Result<ExportConfig, _> = yaml_serde::from_str(&format!("{base}{rules}"));
+        config.map_err(|_| Error::Config)?.validate()
+    };
+    for valid in [
+        "",
+        "image_rules: []",
+        "image_rules: [{pattern: /Thumbnail/, image: {format: webp, quality: 85}}]",
+    ] {
+        assert!(load(valid).is_ok(), "{valid}");
+    }
+    for invalid in [
+        "image_rules: [{pattern: '(', image: {format: webp}}]",
+        "image_rules: [{pattern: a, image: []}]",
+        "image_rules: [{pattern: a, formats: [webp]}]",
+    ] {
+        assert!(matches!(load(invalid), Err(Error::Config)), "{invalid}");
+    }
+}

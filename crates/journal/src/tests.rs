@@ -58,6 +58,8 @@ fn summary() -> ExportSummary {
             "[{format: webp}, {format: png, compression: best}, {format: tga}, {format: bmp}, \
              {format: jpeg, quality: 90, background: [1, 2, 3]}]",
         ),
+        image_rules: Vec::new(),
+        unused_image_rules: Vec::new(),
         audio: option("[mp3, wav, flac]"),
         video: option("mkv_and_mp4"),
         media_backend: option("auto"),
