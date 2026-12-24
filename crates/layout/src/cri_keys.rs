@@ -1,5 +1,5 @@
 //! Keys of CRI resources and the cue names of their tracks.
-use crate::names::{file_name, fix_file_name, join_ext, split_ext};
+use crate::names::{file_name, fix_file_name, join_ext, split_ext, without_hash};
 use sirius_asset_journal::report::{OutputRecord, ResourceReport};
 
 /// Reads the cue names, in file order, from the cue file at a path inside the export
@@ -22,16 +22,7 @@ pub(super) fn cri_location(source: &str) -> (Vec<String>, String) {
         }
     }
     let last = parts.pop().unwrap_or_else(|| "resource".into());
-    let stem = match last.rsplit_once('_') {
-        Some((stem, hash))
-            if !stem.is_empty()
-                && hash.len() == 32
-                && hash.bytes().all(|b| b.is_ascii_hexdigit()) =>
-        {
-            stem.to_string()
-        }
-        _ => last,
-    };
+    let stem = without_hash(&last).to_string();
     (parts, stem)
 }
 /// Components of the key of a file extracted from a CRI resource.

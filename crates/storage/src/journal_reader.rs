@@ -7,7 +7,7 @@ use std::{io::BufRead, path::Path};
 
 const MAX_CUE_FILE: usize = 1024 * 1024;
 
-/// Plan stable keys for a verified export directory (its `resources.jsonl` in catalog order).
+/// Plan stable keys for a verified export directory from its `resources.jsonl`.
 pub(super) fn plan(export: &Path, options: &Options) -> Result<Plan, Error> {
     plan_resources(&records(export)?, options, &|path| {
         cue_names(&export.join(path))

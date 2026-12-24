@@ -23,12 +23,12 @@ pub struct Entry {
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Plan {
-    /// Unique keys in catalog order.
+    /// Unique keys, resources in the order of their location without the content hash.
     pub entries: Vec<Entry>,
     /// Outputs whose content equals an already planned key (not uploaded twice).
     pub deduplicated: usize,
     /// Outputs that needed a `__dupN` suffix.
     pub renamed: usize,
-    /// Sources of failed resources left out under `max_failed_resources`, in catalog order.
+    /// Sources of failed resources left out under `max_failed_resources`, in the same order.
     pub failed_sources: Vec<String>,
 }

@@ -50,7 +50,7 @@ The export itself keeps numbered local directories; game names only become keys.
 | MonoBehaviours of a `.playable` container | merged into one file at the container path: `timeline/x.playable` → `timeline/x.json`, `{container, object_count, objects: [{name, asset_type, data}]}` sorted by name, then bundle order (the original's `payload/playable.rs`) |
 | Texture2DArray | `<container stem>.assets/texture2d_array/<name>/layer_0000.png`, one image per layer |
 | ACB embedded in a Unity object | `<object key without extension>/<cue>.wav` and `<cue>.cues.json` |
-| Unnamed object | `<Type>_<n>`, numbered per container and type in catalog order (the original's `_#` would start a URL fragment) |
+| Unnamed object | `<Type>_<n>`, numbered per container and type in the order of [contested keys](#contested-keys) (the original's `_#` would start a URL fragment) |
 | Object without container | `_bundles/<bundle>/<type dir>/<name>.<ext>` |
 | CRI ACB (`x_assets_x/dir/name_<hash>`) | `x/dir/name/<cue>.wav` and `<cue>.cues.json`, named by the first cue of each track; a track played by several cues is also published under each further cue name (same content, as the original wrote one file per cue); tracks without a cue keep their index (`00001.wav`). Non-HCA tracks (ADX and others) are published as stored (`.adx`/`.bin`) |
 | CRI USM | `x/dir/name/name.mkv`, `name.ivf`/`name.m2v`, `name.wav`, `name.usm.json`, `name.container-mask.json`; the alpha stream of a masked movie is `name.alpha.<ext>` |
@@ -63,9 +63,6 @@ become `_`; repeated `(Clone)` becomes `__cloneN`; stems over 220 characters are
 Container components keep only normal path segments. A key has at most 1024 bytes and a segment at
 most 255; an output that needs a longer one fails the publication before any upload.
 
-Collisions resolve in catalog order: byte-identical content is written once, different content gets
-`__dup2`, `__dup3`, … Keys are compared case-insensitively, also with `lowercase: false`.
-
 Tracks are named from their `.cues.json` file. A cue file that is larger than 1 MiB or not usable
 gives no names, so its tracks keep their index.
 
@@ -73,6 +70,18 @@ A cue that plays several tracks names the first one `<cue>` and every further on
 that plays a sequence of blocks (`ReferenceType` 8) names the tracks of its blocks, in the order of the
 blocks. When the tables of the blocks do not lead to tracks of the same ACB, such a cue keeps the names
 that cridecoder gives; these can belong to the tracks of another cue.
+
+### Contested keys
+
+Two outputs can ask for the same key, for example when two bundles contain objects of one container.
+Byte-identical content is written once; different content gets `__dup2`, `__dup3`, … Keys are compared
+case-insensitively, also with `lowercase: false`.
+
+The bundles take their keys in the order of their paths without the content hash
+(`dir/name_<32 hex>.bundle` → `dir/name`), then of their whole paths; the files of one bundle in the
+order of the export. `_sirius/files.jsonl` has the same order. So two exports of one release give the
+same keys and the same manifest, although `resources.jsonl` lists the bundles as the workers finished
+them, and a new version of one bundle does not change which file has the name without a suffix.
 
 ## What a publication writes
 

@@ -6,12 +6,13 @@ use crate::{
     names::{file_name, join_ext, split_ext},
     object_keys::ObjectKeys,
     options::Options,
+    order::claim_order,
 };
 use sirius_asset_core::Error;
 use sirius_asset_journal::report::{ObjectIdentity, OutputRecord, ResourceReport};
 
-/// Plan stable keys for the records of a verified export, in the order of its journal. Nothing is
-/// read from disk here: `cue_names` supplies the content of the cue files.
+/// Plan stable keys for the records of a verified export. The order of the records has no influence.
+/// Nothing is read from disk here: `cue_names` supplies the content of the cue files.
 pub fn plan_resources(
     resources: &[ResourceReport],
     options: &Options,
@@ -19,7 +20,7 @@ pub fn plan_resources(
 ) -> Result<Plan, Error> {
     let mut objects = ObjectKeys::new(resources, &options.strip_prefixes);
     let mut claims = Claims::default();
-    for resource in resources {
+    for resource in claim_order(resources) {
         if !resource.errors.is_empty() {
             if claims.plan.failed_sources.len() >= options.max_failed_resources {
                 return Err(Error::Verification);

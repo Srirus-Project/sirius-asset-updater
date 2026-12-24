@@ -13,8 +13,9 @@
 //!   container. Objects without a container go to `_bundles/<bundle>/<type dir>/`.
 //! - CRI resources (`cri_assets_cri/...`, hash suffix removed): ACB tracks are named by cue in a
 //!   directory per ACB, USM outputs sit next to each other as `<stem>.<ext>`.
-//! - Collisions resolve in catalog order: byte-identical content is written once, different
-//!   content gets `__dup2`, `__dup3`, ... (the original resolved in processing order).
+//! - Collisions resolve in the order of the bundle paths without their content hash: byte-identical
+//!   content is written once, different content gets `__dup2`, `__dup3`, ... (the original resolved
+//!   in processing order).
 //!
 //! Every key is re-checked with the same rules as local export paths before use.
 //!
@@ -30,6 +31,7 @@ mod entry;
 mod names;
 mod object_keys;
 mod options;
+mod order;
 mod plan;
 
 pub use content_type::content_type;

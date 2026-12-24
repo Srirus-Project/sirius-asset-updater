@@ -45,6 +45,20 @@ pub(super) fn loose(value: &str) -> String {
         .collect()
 }
 
+/// `name_<32 hex>` -> `name`, the name of an Addressables bundle without its content hash.
+pub(super) fn without_hash(name: &str) -> &str {
+    match name.rsplit_once('_') {
+        Some((stem, hash))
+            if !stem.is_empty()
+                && hash.len() == 32
+                && hash.bytes().all(|b| b.is_ascii_hexdigit()) =>
+        {
+            stem
+        }
+        _ => name,
+    }
+}
+
 pub(super) fn split_ext(file: &str) -> (&str, &str) {
     match file.rfind('.') {
         Some(0) | None => (file, ""),

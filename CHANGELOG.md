@@ -36,6 +36,11 @@
   - The only TextAsset of a text file has the name of the file: `x.assets/text_asset/<name>.bytes` →
     `x.txt`. TextAssets that another asset refers to, such as the parts of an ACB in an `.asset`,
     keep their keys. No key of the sample moves by either rule.
+  - Two bundles that ask for the same key now take it in the order of their paths without the content
+    hash, and not in the order in which the export finished them. The same order numbers the objects
+    without a name (`transform_0.json`, …) and sorts `_sirius/files.jsonl`. Keys with `__dupN` and
+    such numbers can move once, if two bundles contain objects of one container; no bundles of one
+    release do in the sample.
 
 ## 1.2.9
 

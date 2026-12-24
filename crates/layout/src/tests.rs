@@ -1,6 +1,7 @@
 use super::{class_names::snake_case, *};
 use sirius_asset_journal::report::{ObjectIdentity, OutputRecord, ResourceReport};
 
+mod order;
 mod single_objects;
 mod textures;
 
@@ -465,6 +466,10 @@ fn shared_tracks_alpha_movies_and_texture_array_layers_get_distinct_keys() {
     assert_eq!(
         keys(&plan),
         [
+            // Identical layers keep their own keys: they are different layers.
+            "fx/clouds.assets/texture2d_array/clouds/layer_0000.png",
+            "fx/clouds.assets/texture2d_array/clouds/layer_0001.png",
+            "timeline/opening.json",
             "cri/sound/spot/spot_nagi_01.wav",
             "cri/sound/spot/introrandom.wav",
             "cri/sound/spot/spot_nagi_01.cues.json",
@@ -472,14 +477,10 @@ fn shared_tracks_alpha_movies_and_texture_array_layers_get_distinct_keys() {
             "cri/video/m/m.alpha.m2v",
             "cri/video/m/m.mkv",
             "cri/video/m/m.alpha.mkv",
-            // Identical layers keep their own keys: they are different layers.
-            "fx/clouds.assets/texture2d_array/clouds/layer_0000.png",
-            "fx/clouds.assets/texture2d_array/clouds/layer_0001.png",
-            "timeline/opening.json",
         ]
     );
     // The alias points at the same verified local file.
-    assert_eq!(plan.entries[0].local, plan.entries[1].local);
+    assert_eq!(plan.entries[3].local, plan.entries[4].local);
     assert_eq!(plan.renamed, 0);
 }
 
@@ -622,10 +623,10 @@ fn manifest_entries_keep_their_bytes() {
         lines,
         [
             format!(
-                r#"{{"path":"ui/home.assets/gameobject/home.json","local":"00000/0_1.json","bytes":1,"sha256":"{a}","content_type":"application/json","source":"home.bundle","kind":"typetree_json","class_id":1,"container":"{prefab}","name":"Home"}}"#
+                r#"{{"path":"cri/video/m/m.mkv","local":"00001/movie.mkv","bytes":1,"sha256":"{b}","content_type":"video/x-matroska","source":"cri_assets_cri/video/m_0123456789abcdef0123456789abcdef","kind":"usm_mkv"}}"#
             ),
             format!(
-                r#"{{"path":"cri/video/m/m.mkv","local":"00001/movie.mkv","bytes":1,"sha256":"{b}","content_type":"video/x-matroska","source":"cri_assets_cri/video/m_0123456789abcdef0123456789abcdef","kind":"usm_mkv"}}"#
+                r#"{{"path":"ui/home.assets/gameobject/home.json","local":"00000/0_1.json","bytes":1,"sha256":"{a}","content_type":"application/json","source":"home.bundle","kind":"typetree_json","class_id":1,"container":"{prefab}","name":"Home"}}"#
             ),
         ]
     );
