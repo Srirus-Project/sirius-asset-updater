@@ -60,6 +60,7 @@ pub enum Layout {
         strip_prefixes: Vec<String>,
         #[serde(default = "stable_lowercase")]
         lowercase: bool,
+        /// Delete keys listed in the previous manifest that this export no longer produces.
         #[serde(default)]
         prune: bool,
         /// Partial publication (see `Options::max_failed_resources`).
@@ -71,21 +72,24 @@ pub(super) fn stable_strip_prefixes() -> Vec<String> {
     Options::default().strip_prefixes
 }
 fn stable_lowercase() -> bool {
-    true
+    Options::default().lowercase
 }
 impl Layout {
+    pub(super) fn prune(&self) -> bool {
+        matches!(self, Layout::Stable { prune: true, .. })
+    }
+    /// How the keys of a stable layout are planned.
     pub(super) fn stable(&self) -> Option<Options> {
         match self {
             Layout::Publication => None,
             Layout::Stable {
                 strip_prefixes,
                 lowercase,
-                prune,
                 max_failed_resources,
+                ..
             } => Some(Options {
                 strip_prefixes: strip_prefixes.clone(),
                 lowercase: *lowercase,
-                prune: *prune,
                 max_failed_resources: *max_failed_resources,
             }),
         }

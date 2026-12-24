@@ -59,14 +59,6 @@ impl Region {
             _ => "global",
         }
     }
-    pub fn area_id(self) -> Option<&'static str> {
-        match self {
-            Self::Hk => Some("2"),
-            Self::En => Some("3"),
-            Self::Kr => Some("4"),
-            _ => None,
-        }
-    }
     pub fn protocol_version(self) -> &'static str {
         match self {
             Self::Jp => "1.0.4",
@@ -219,6 +211,5 @@ mod tests {
         }
         assert!(Region::Hk.matches_known_service("l12-prod-hk-a.gamerfusiontech.com", "/"));
         assert!(!Region::En.matches_known_service("l12-prod-hk-a.gamerfusiontech.com", "/"));
-        assert_eq!(Region::Hk.area_id(), Some("2"));
     }
 }

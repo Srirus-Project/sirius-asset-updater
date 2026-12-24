@@ -32,7 +32,9 @@ A crate uses only crates of lower layers, never one of its own layer. The exact 
 | 7 | root | Command line, source of the configuration document, composition and program identity |
 
 `testkit` stands outside the layers. It builds synthetic catalogs, bundles and audio and runs fake
-servers. It depends on no other workspace crate and may only be a dev-dependency.
+servers. It depends on no other workspace crate and may only be a dev-dependency. Tests have one more
+edge: `client` uses `export` and `journal` there, because one test follows a download through its export
+(`crates/client/src/tests/flow.rs`).
 
 `scripts/check-architecture.py` also enforces these rules:
 
@@ -210,6 +212,7 @@ See `tests/fixtures/golden/README.md`.
 | CRI format | `cri` |
 | FFmpeg arguments | `crates/media/src/args.rs`; the in-process backend in `crates/media/src/ffi` |
 | Recorded export option | `crates/journal/src/options`, and the cache identity in `export` |
+| Kind or name of an output that another crate looks for | `crates/journal/src/outputs.rs` |
 | Readable object key | `layout` |
 | Upload, prune or receipt of a publication | `storage` |
 | Job lifecycle | `jobs` for stored state, `app` for behavior |

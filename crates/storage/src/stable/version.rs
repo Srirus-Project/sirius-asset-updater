@@ -1,5 +1,5 @@
 //! `_sirius/version.json`: the publication that last completed.
-use super::{manifest::Reference, publish::Context};
+use super::{manifest::Reference, Context};
 use crate::{
     destination::Destination,
     runtime::{Publisher, ReleaseInfo},

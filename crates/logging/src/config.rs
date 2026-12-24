@@ -1,10 +1,10 @@
 //! The `logging` section of a configuration document.
 use crate::{
-    layer::AppLayer, Format, Guard, InvalidOutput, Level, Levels, Output, DEFAULT_QUEUE_CAPACITY,
+    layer::AppLayer, Format, Guard, InvalidConfig, Level, Levels, Output, DEFAULT_QUEUE_CAPACITY,
 };
 use serde::Deserialize;
 use sirius_asset_config::Document;
-use std::{fmt, path::Path};
+use std::path::Path;
 use tracing::Subscriber;
 use tracing_subscriber::layer::SubscriberExt;
 
@@ -24,21 +24,6 @@ impl Default for Config {
             output: Output::Stderr {},
             queue_capacity: DEFAULT_QUEUE_CAPACITY,
         }
-    }
-}
-/// The application log cannot be used as it is configured. The text goes to the terminal, so it
-/// names neither the setting nor the file.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct InvalidConfig;
-impl fmt::Display for InvalidConfig {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("invalid application log configuration")
-    }
-}
-impl std::error::Error for InvalidConfig {}
-impl From<InvalidOutput> for InvalidConfig {
-    fn from(_: InvalidOutput) -> Self {
-        Self
     }
 }
 impl Config {

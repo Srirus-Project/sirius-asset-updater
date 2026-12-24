@@ -1,28 +1,17 @@
 //! Updates the published tree in a fixed order. Whatever step fails, the next publication finds out
 //! which objects it cannot trust.
-use super::{manifest, version, StablePlan};
+use super::{manifest, version, Context, StablePlan};
 use crate::{
     backend::storage_error, destination::Destination, progress::Reporter, runtime::Publisher,
     target::StableCounts, upload::controlled,
 };
 use futures_util::stream;
-use sirius_asset_core::{region::Region, Error};
-use sirius_asset_journal::{
-    directory,
-    verify::{self, Object},
-};
-use std::{borrow::Cow, path::Path, time::Duration};
+use sirius_asset_core::Error;
+use sirius_asset_journal::{directory, verify::Object};
+use std::{borrow::Cow, time::Duration};
 use tokio::sync::watch;
 
 const SUMMARY: &str = "_sirius/summary.json";
-
-/// The publication an update belongs to.
-pub(crate) struct Context<'a> {
-    pub(crate) input: &'a Path,
-    pub(crate) region: Region,
-    pub(crate) id: &'a str,
-    pub(crate) report: &'a verify::Report,
-}
 
 impl Publisher<'_> {
     /// Publish readable keys in place under the prefix:
@@ -50,7 +39,7 @@ impl Publisher<'_> {
             .carried_forward(destination, plan, &previous, &pending, stop)
             .await?;
         let published = || plan.entries.iter().chain(carried.iter().map(Cow::as_ref));
-        let stale = if stable.options.prune {
+        let stale = if stable.prune {
             manifest::stale(&previous, &pending, published())
         } else {
             Vec::new()

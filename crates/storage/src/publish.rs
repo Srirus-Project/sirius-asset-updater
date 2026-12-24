@@ -130,8 +130,9 @@ async fn stable_plans(
 ) -> Result<Vec<Option<StablePlan>>, Error> {
     let mut plans = Vec::new();
     for provider in providers {
-        plans.push(match provider.layout.stable() {
-            Some(options) => Some(StablePlan::read(input, options).await?),
+        let layout = &provider.layout;
+        plans.push(match layout.stable() {
+            Some(options) => Some(StablePlan::read(input, options, layout.prune()).await?),
             None => None,
         });
     }
