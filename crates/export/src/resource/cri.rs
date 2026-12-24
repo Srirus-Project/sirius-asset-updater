@@ -1,5 +1,6 @@
 //! CRI containers: format detection, preserved containers and the alpha track split.
 mod acb;
+mod sequence;
 mod usm;
 
 use crate::{err, Exporter};

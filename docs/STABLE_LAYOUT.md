@@ -50,10 +50,10 @@ The export itself keeps numbered local directories; game names only become keys.
 | TextAsset | container file name; `x.bytes` → `x`, `x.acb.bytes` → `x.acb`. TextAssets that are not named like their container go to `<stem>.assets/text_asset/<name>.bytes` if there are several or if the container is an asset that refers to them (`.asset`, `.prefab`, `.playable`, `.controller`, `.signal`, `.unity`) |
 | MonoBehaviours of a `.playable` container | merged into one file at the container path: `timeline/x.playable` → `timeline/x.json`, `{container, object_count, objects: [{name, asset_type, data}]}` sorted by name, then bundle order (the original's `payload/playable.rs`) |
 | Texture2DArray | `<container stem>.assets/texture2d_array/<name>/layer_0000.png`, one image per layer |
-| ACB embedded in a Unity object | `<object key without extension>/<cue>.wav` and `<cue>.cues.json` |
+| ACB embedded in a Unity object | `<object key without extension>/<cue>.wav`, `<cue>.cues.json` and, for a cue with blocks, `<cue>.sequence.json` |
 | Unnamed object | `<Type>_<n>`, numbered per container and type in the order of [contested keys](#contested-keys) (the original's `_#` would start a URL fragment) |
 | Object without container | `_bundles/<bundle>/<type dir>/<name>.<ext>` |
-| CRI ACB (`x_assets_x/dir/name_<hash>`) | `x/dir/name/<cue>.wav` and `<cue>.cues.json`, named by the first cue of each track; a track played by several cues is also published under each further cue name (same content, as the original wrote one file per cue); tracks without a cue keep their index (`00001.wav`). Non-HCA tracks (ADX and others) are published as stored (`.adx`/`.bin`) |
+| CRI ACB (`x_assets_x/dir/name_<hash>`) | `x/dir/name/<cue>.wav` and `<cue>.cues.json`, named by the first cue of each track; a track played by several cues is also published under each further cue name (same content, as the original wrote one file per cue); tracks without a cue keep their index (`00001.wav`). Non-HCA tracks (ADX and others) are published as stored (`.adx`/`.bin`). A [cue with blocks](EXPORT.md#cues-with-blocks) has `<cue>.sequence.json` |
 | CRI USM | `x/dir/name/name.mkv`, `name.ivf`/`name.m2v`, `name.wav`, `name.usm.json`, `name.container-mask.json`; the alpha stream of a masked movie is `name.alpha.<ext>` |
 | Raw bundle | its path in the export, `<output_prefix>/<bundle path>`: `raw/dir/name_<hash>.bundle`. The hash belongs to the name, so a new version of a bundle has a new key |
 
@@ -66,12 +66,15 @@ Container components keep only normal path segments. A key has at most 1024 byte
 most 255; an output that needs a longer one fails the publication before any upload.
 
 Tracks are named from their `.cues.json` file. A cue file that is larger than 1 MiB or not usable
-gives no names, so its tracks keep their index.
+gives no names, so its tracks keep their index. A `<cue>.sequence.json` is named by the `cue_name` in
+the file itself. Under the same conditions it has the row of its cue, `cue-00007.sequence.json`.
 
 A cue that plays several tracks names the first one `<cue>` and every further one `<cue>-<AWB id>`. A cue
 that plays a sequence of blocks (`ReferenceType` 8) names the tracks of its blocks, in the order of the
 blocks. When the tables of the blocks do not lead to tracks of the same ACB, such a cue keeps the names
-that cridecoder gives; these can belong to the tracks of another cue.
+that cridecoder gives; these can belong to the tracks of another cue. The files that a
+`<cue>.sequence.json` lists have their local names, so find their keys with the SHA-256 in
+`_sirius/files.jsonl`.
 
 A cue that refers to a waveform without a sequence (`ReferenceType` 1) names this waveform like any other.
 

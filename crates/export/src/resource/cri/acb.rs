@@ -1,4 +1,5 @@
 //! ACB waveforms: stage and CPU permits, decoded or stored output and cue metadata.
+use super::sequence::Waves;
 use crate::{err, recorder::write_json, Exporter};
 use sirius_asset_admission::stages::Stage;
 use sirius_asset_core::{log, Error};
@@ -35,13 +36,17 @@ impl Exporter {
                 "Cues of an ACB refer to waveforms that are streamed or missing; the others are exported"
             );
         }
+        let mut waves = Waves::default();
         for (i, waveform) in acb.waveforms().into_iter().enumerate() {
             self.admission().check_cancelled()?;
             let hca_stage = self.admission().stage(Stage::Hca)?;
             let cpu = self.admission().cpu()?;
             let data = acb.read(waveform)?;
+            let first = report.outputs.len();
+            let mut shape = None;
             if is_hca(&data) {
                 let mut hca = Hca::open(data, key, acb.subkey())?;
+                shape = Some(hca.shape());
                 let bytes = hca.pcm_bytes().ok_or(Error::Size)?;
                 self.check_size(report, bytes.saturating_add(44))?;
                 let target = output.join(format!("{i:05}.wav"));
@@ -59,6 +64,7 @@ impl Exporter {
                 fs::write(&target, &data).map_err(err)?;
                 self.record(root, &target, "acb_raw_waveform", report)?;
             }
+            waves.insert(waveform.id(), shape, &report.outputs[first..]);
             let cues: Vec<_> = acb
                 .cues(waveform)
                 .map(|cue| (cue.name, cue.id, cue.waveform))
@@ -67,6 +73,6 @@ impl Exporter {
             write_json(&target, &cues)?;
             self.record(root, &target, "cue_metadata", report)?;
         }
-        Ok(())
+        self.sequence_files(bytes, &acb, &waves, output, root, report)
     }
 }

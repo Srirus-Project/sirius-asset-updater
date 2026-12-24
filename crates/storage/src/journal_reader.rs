@@ -27,8 +27,9 @@ fn records(export: &Path) -> Result<Vec<ResourceReport>, Error> {
     Ok(resources)
 }
 
-/// The cue names of a `NNNNN.cues.json` (`[[name, cue_id, ...], ...]`) in file order. A file that
-/// is missing, too large or not of this form has none: its track then keeps the index as its name.
+/// The cue names of a `NNNNN.cues.json` (`[[name, cue_id, ...], ...]`) in file order, or the one of a
+/// `cue-NNNNN.sequence.json` (`{"cue_name": name, ...}`). A file that is missing, too large or not of
+/// these forms has none: its track then keeps the index as its name, and the sequence file its own.
 fn cue_names(path: &Path) -> Vec<String> {
     let Some(cues) = std::fs::read(path)
         .ok()
@@ -37,6 +38,9 @@ fn cue_names(path: &Path) -> Vec<String> {
     else {
         return Vec::new();
     };
+    if let Some(name) = cues.as_object().and_then(|cue| cue.get(&"cue_name")) {
+        return name.as_str().map(str::to_owned).into_iter().collect();
+    }
     cues.as_array()
         .into_iter()
         .flat_map(|cues| cues.iter())
@@ -50,18 +54,28 @@ mod tests {
 
     /// An export of one ACB with one track, whose cue file holds `cues`.
     fn export(cues: Option<&[u8]>) -> tempfile::TempDir {
+        export_with_sequence(cues, None)
+    }
+    /// The ACB can also have a cue with blocks, whose sequence file holds `sequence`.
+    fn export_with_sequence(cues: Option<&[u8]>, sequence: Option<&[u8]>) -> tempfile::TempDir {
         let root = tempfile::tempdir().unwrap();
         std::fs::create_dir(root.path().join("00000")).unwrap();
-        if let Some(cues) = cues {
-            std::fs::write(root.path().join("00000/00000.cues.json"), cues).unwrap();
+        for (name, content) in [("00000.cues.json", cues), (SEQUENCE, sequence)] {
+            if let Some(content) = content {
+                std::fs::write(root.path().join("00000").join(name), content).unwrap();
+            }
         }
         let output = |path: &str, kind: &str, digest: &str| sonic_rs::json!({"path": path, "kind": kind, "bytes": 1, "sha256": digest.repeat(64)});
+        let mut outputs = vec![
+            output("00000.wav", "hca_wav", "b"),
+            output("00000.cues.json", "cue_metadata", "c"),
+        ];
+        outputs.extend(sequence.map(|_| output(SEQUENCE, "cue_sequence_json", "d")));
         let report = sonic_rs::json!({
             "source": "cri_assets_cri/sound/voice_0123456789abcdef0123456789abcdef",
             "source_sha256": "a".repeat(64), "output_directory": "00000", "objects": 0,
             "selected_objects": 0, "skipped_objects": 0, "errors": [],
-            "outputs": [output("00000.wav", "hca_wav", "b"),
-                        output("00000.cues.json", "cue_metadata", "c")]
+            "outputs": outputs
         });
         // Blank lines are ignored.
         let journal = format!("\n{}\n\n", sonic_rs::to_string(&report).unwrap());
@@ -72,6 +86,7 @@ mod tests {
         let plan = plan(export, &Options::default()).unwrap();
         plan.entries.into_iter().map(|e| e.path).collect()
     }
+    const SEQUENCE: &str = "cue-00007.sequence.json";
     const BY_INDEX: [&str; 2] = [
         "cri/sound/voice/00000.wav",
         "cri/sound/voice/00000.cues.json",
@@ -120,6 +135,30 @@ mod tests {
         );
         cues.push(b' ');
         assert_eq!(keys(export(Some(&cues)).path()), BY_INDEX);
+    }
+
+    #[test]
+    fn sequence_files_name_their_cue() {
+        let key = |sequence: &[u8]| {
+            let cues = br#"[["first",3,0],["bgm-2",7,0]]"#;
+            let root = export_with_sequence(Some(cues), Some(sequence));
+            let mut keys = keys(root.path());
+            assert_eq!(keys[0], "cri/sound/voice/first.wav");
+            keys.pop().unwrap()
+        };
+        let unnamed = "cri/sound/voice/cue-00007.sequence.json";
+        for (sequence, expected) in [
+            (
+                &br#"{"version":1,"cue_row":7,"cue_name":"bgm","names":["other"]}"#[..],
+                "cri/sound/voice/bgm.sequence.json",
+            ),
+            (br#"{"cue_row":7}"#, unnamed),
+            (br#"{"cue_name":7}"#, unnamed),
+            (br#"{"cue_name":""}"#, unnamed),
+            (b"broken", unnamed),
+        ] {
+            assert_eq!(key(sequence), expected);
+        }
     }
 
     #[test]

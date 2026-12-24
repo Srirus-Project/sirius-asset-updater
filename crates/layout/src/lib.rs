@@ -11,8 +11,9 @@
 //!   named like its container, the single MonoBehaviour of an `.asset`, the single TextAsset of a
 //!   text file and the single Texture2D named like its container stay flat; fonts sit next to the
 //!   container. Objects without a container go to `_bundles/<bundle>/<type dir>/`.
-//! - CRI resources (`cri_assets_cri/...`, hash suffix removed): ACB tracks are named by cue in a
-//!   directory per ACB, USM outputs sit next to each other as `<stem>.<ext>`.
+//! - CRI resources (`cri_assets_cri/...`, hash suffix removed): ACB tracks and the structures of
+//!   interactive cues are named by cue in a directory per ACB, USM outputs sit next to each other as
+//!   `<stem>.<ext>`.
 //! - Raw bundles keep their path in the export, `<output_prefix>/<bundle path>`.
 //! - Collisions resolve in the order of the bundle paths without their content hash: byte-identical
 //!   content is written once, different content gets `__dup2`, `__dup3`, ... (the original resolved

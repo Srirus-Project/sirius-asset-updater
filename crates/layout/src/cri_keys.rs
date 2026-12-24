@@ -2,8 +2,8 @@
 use crate::names::{file_name, fix_file_name, join_ext, split_ext, without_hash};
 use sirius_asset_journal::report::{OutputRecord, ResourceReport};
 
-/// Reads the cue names, in file order, from the cue file at a path inside the export
-/// (`00007/00000.cues.json`). A file that cannot be used has no names.
+/// Reads the cue names, in file order, from the cue file or the sequence file at a path inside the export
+/// (`00007/00000.cues.json`, `00007/cue-00003.sequence.json`). A file that cannot be used has no names.
 pub type CueNames<'a> = dyn Fn(&str) -> Vec<String> + 'a;
 
 /// Addressables key `x_assets_x/dir/name_<32 hex>` -> (`x/dir`, `name`), e.g.
@@ -42,7 +42,8 @@ pub(super) fn cri_key(
         stem.clone()
     };
     if let Some(cue) = cue {
-        // ACB: one directory per ACB, one file per cue (`<cue>.wav`, `<cue>.cues.json`).
+        // ACB: one directory per ACB, one file per cue (`<cue>.wav`, `<cue>.cues.json`,
+        // `<cue>.sequence.json`).
         let rest = file.split_once('.').map_or(ext, |x| x.1);
         parts.push(stem);
         parts.push(join_ext(cue, rest));
@@ -67,9 +68,10 @@ fn track_index(file: &str) -> Option<&str> {
         .filter(|index| index.len() == 5 && index.bytes().all(|b| b.is_ascii_digit()))
 }
 
-/// ACB track naming for an output: `None` when the output is not an ACB track, otherwise every
-/// cue that plays the track (first one first) or, for tracks without a cue, the track index.
-pub(super) fn acb_track(
+/// Cue names for a file of an ACB: `None` when the output is not one. A track has the name of every cue
+/// that plays it (first one first) or, without a cue, its index. The sequence file of a cue has the name
+/// of this cue.
+pub(super) fn acb_names(
     resource: &ResourceReport,
     output: &OutputRecord,
     cue_names: &CueNames<'_>,
@@ -78,18 +80,20 @@ pub(super) fn acb_track(
         Some((dir, file)) => (Some(dir), file),
         None => (None, output.path.as_str()),
     };
-    let index = track_index(file)?;
-    let cues = match dir {
-        Some(dir) => format!("{dir}/{index}.cues.json"),
-        None => format!("{index}.cues.json"),
+    let (cues, unnamed) = if output.kind == "cue_sequence_json" {
+        (output.path.clone(), file.split('.').next()?)
+    } else {
+        let index = track_index(file)?;
+        let cues = match dir {
+            Some(dir) => format!("{dir}/{index}.cues.json"),
+            None => format!("{index}.cues.json"),
+        };
+        let mut outputs = resource.outputs.iter();
+        if !outputs.any(|o| o.kind == "cue_metadata" && o.path == cues) {
+            return None;
+        }
+        (cues, index)
     };
-    if !resource
-        .outputs
-        .iter()
-        .any(|o| o.kind == "cue_metadata" && o.path == cues)
-    {
-        return None;
-    }
     let mut names: Vec<String> = Vec::new();
     for name in cue_names(&format!("{}/{cues}", resource.output_directory)) {
         let name = fix_file_name(&name);
@@ -98,7 +102,7 @@ pub(super) fn acb_track(
         }
     }
     if names.is_empty() {
-        names.push(index.to_string());
+        names.push(unnamed.to_string());
     }
     Some(names)
 }

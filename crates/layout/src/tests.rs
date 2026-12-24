@@ -3,6 +3,7 @@ use sirius_asset_journal::report::{ObjectIdentity, OutputRecord, ResourceReport}
 
 mod order;
 mod raw_bundles;
+mod sequence_files;
 mod single_objects;
 mod textures;
 

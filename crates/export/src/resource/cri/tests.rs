@@ -15,6 +15,7 @@ use sirius_asset_testkit::{acb::synthetic_acb, adx::synthetic_adx, log::Logged};
 use std::collections::BTreeMap;
 
 mod direct_cues;
+mod sequence;
 
 /// The report of an ACB that is exported into the directory `name`.
 fn export_acb(export: &Exporter, root: &Path, name: &str, acb: &[u8], key: u64) -> ResourceReport {

@@ -56,7 +56,7 @@ is 2 GiB, configurable up to 16 GiB. Each external media invocation has a bounde
 | Mesh | OBJ; structurally proven empty meshes preserve their JSON instead |
 | Shader | Shader text, or explicitly labeled TypeTree JSON when source reconstruction is unsupported |
 | Live2D | Header-validated MOC3 with separately exported textures and related JSON |
-| ACB / inline ACB / SplitAcb | Ordered chunk reconstruction; all physical AWB waveforms to HCA PCM16 WAV with cue mappings |
+| ACB / inline ACB / SplitAcb | Ordered chunk reconstruction; all physical AWB waveforms to HCA PCM16 WAV with cue mappings; a JSON file for each [cue with blocks](#cues-with-blocks) |
 | USM | Video elementary stream and MKV; independent color/alpha tracks; exact decoded frame count |
 | ADX | Complete block checks, WAV decode and exact sample-count/rate/channel checks |
 
@@ -83,6 +83,90 @@ Success covers the selected receipt and this format contract, not Unity runtime 
 scene/animation reconstruction, complete Live2D model3 applications, embedded package assets
 or untested future game formats. Synthetic regression tests and optional local FFmpeg/catalog
 tests are documented in the main README.
+
+## Cues with blocks
+
+Interactive music is a cue that plays a sequence of blocks (`ReferenceType` 8). The waveforms do not tell
+in which order, how loud and how often they are played, so each such cue also gets
+`cue-NNNNN.sequence.json` (kind `cue_sequence_json`) beside them. NNNNN is the row of the cue in the cue
+table, not the index of a waveform. ACBs in Unity objects have these files too, preserved ACBs do not.
+
+```json
+{
+  "version": 1,
+  "acb_sha256": "<64 hex digits>",
+  "cue_row": 3,
+  "cue_id": 12,
+  "cue_name": "music",
+  "names": ["music"],
+  "status": "supported",
+  "blocks": [
+    {
+      "index": 0,
+      "name": "Block_intro",
+      "duration_us": 1000500,
+      "playback": "once",
+      "loops": 0,
+      "transition": { "timing": "division", "divisions": 4 },
+      "notes": [{ "at_us": 0, "track": 0, "awb_id": 1, "gain": 0.5 }]
+    }
+  ],
+  "waves": [
+    {
+      "awb_id": 1,
+      "name": "music",
+      "sample_rate": 48000,
+      "samples": 4096,
+      "loop": { "start_sample": 1000, "end_sample": 4096 },
+      "file_loop": { "start_sample": 1000, "end_sample": 4096 },
+      "files": [{ "path": "00000.wav", "sha256": "<64 hex digits>" }]
+    }
+  ]
+}
+```
+
+All times are whole microseconds. Fields whose value would be "none" are absent.
+
+| Field | Meaning |
+| --- | --- |
+| `cue_id` | Id that the game uses |
+| `cue_name`, `names` | Name from which the stable key and the names of the waveforms are made, and all names in the cue sheet. A cue without a name has `UNKNOWN-<row>` and no `names` |
+| `blocks[].index` | Position in the sequence. Playback starts with block 0 |
+| `blocks[].playback` | `once`: the next block follows; `loop`: the block repeats; `jump`: the block `next` follows |
+| `blocks[].loops` | Authored number of repetitions. A `loop` with 0 goes on until the game asks for another block |
+| `blocks[].transition` | When a change that the game asks for takes place: at the `block_end`, at the next boundary between `divisions` equal parts of the block (`division`), or `immediate`. The new block starts at its beginning, unless `mode` is 1, as explained below |
+| `blocks[].notes` | Waveforms that start `at_us` after the start of the block. A note ends with its waveform or with the block. A waveform with a `loop` repeats this part until the block ends |
+| `notes[].track` | Position of the track in the block, which is also the layer of the sequence |
+| `notes[].gain` | Volume of the layer times volume of the waveform, 1 is full. Silent notes (0) are kept |
+| `notes[].voice_limit_group` | Group that limits how many of its notes sound together. The limit is in the ACF of the game, not in the ACB |
+| `waves[].name` | Name of the waveform for this cue, as in its `.cues.json` |
+| `waves[].loop`, `waves[].file_loop` | Part that repeats according to the cue sheet and according to the waveform, which is also in the `smpl` chunk of the WAV file. `end_sample` is the sample after the last one. They normally agree |
+| `waves[].files` | Exported formats of the waveform in the same directory |
+
+`mode` 1 only matters for a transition with the timing `division`. When it takes place at boundary *k* of the
+old block, which is the end of its *k*-th part, the new block starts at its own boundary *k*, and notes
+that began before it continue from there. This needs a new block whose own transition is also a `division`
+with more than *k* `divisions`. In all other cases, and with the timings `block_end` and `immediate`, the
+new block starts at its beginning.
+
+The meaning of the tables is taken from the analysis in Haruki's updater
+(`Haruki-Sekai-Asset-Updater@9b9d6e9:crates/sekai-asset-pipeline/src/acb_sequence.rs`), which examined
+another game, and was compared with one interactive cue of Sirius. That cue has blocks that play once or
+repeat, notes and looped waveforms, but no volumes, jumps or `mode`, and all its transitions wait for the
+`block_end`. Categories, which the game uses for its volume settings, are not in the file.
+
+A structure is only described if everything in it is known. Any other column, command or value, and tables
+that contradict each other, give a file with `"status": "unsupported"` and a `reason` instead of `blocks`
+and `waves`:
+
+```json
+"status": "unsupported",
+"reason": "SeqCommandTable[0] has the unknown command 0x92 with [3f, 80, 00, 00]"
+```
+
+This is not an error: the waveforms are the same with and without the structure. One warning
+(`cue_sequence_unsupported`) for each such cue is in the log. The size limit, cancellation and failures to
+write these files fail the resource as for any other output.
 
 ## CPU worker sizing
 

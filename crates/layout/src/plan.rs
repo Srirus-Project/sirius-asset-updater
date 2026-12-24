@@ -1,7 +1,7 @@
 //! Plans the stable keys of an export from its records.
 use crate::{
     claim::Claims,
-    cri_keys::{acb_track, cri_key, CueNames},
+    cri_keys::{acb_names, cri_key, CueNames},
     entry::{Entry, Plan},
     names::{file_name, join_ext, split_ext},
     object_keys::ObjectKeys,
@@ -65,7 +65,7 @@ fn output_keys(
             embedded_keys(objects, resource, output, object, cue_names)
         }
         Some(object) => vec![objects.key(resource, output, object)],
-        None => match acb_track(resource, output, cue_names) {
+        None => match acb_names(resource, output, cue_names) {
             Some(names) => names
                 .iter()
                 .map(|name| cri_key(resource, output, Some(name)))
@@ -89,7 +89,7 @@ fn embedded_keys(
     }
     let file = file_name(&output.path);
     let (index, rest) = file.split_once('.').unwrap_or((file, ""));
-    acb_track(resource, output, cue_names)
+    acb_names(resource, output, cue_names)
         .unwrap_or_else(|| vec![index.to_string()])
         .iter()
         .map(|name| {

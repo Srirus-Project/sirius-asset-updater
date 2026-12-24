@@ -15,6 +15,8 @@ The exporter uses [unity-rs](https://github.com/seiunx-dev/unity-rs) (`unity-rs-
 and [cridecoder](https://github.com/seiunx-dev/cridecoder).
 The legacy USM audio mask adapter is derived from cridecoder; its MIT notice is
 retained in [LICENSE-cridecoder](../LICENSE-cridecoder).
+The meaning of the tables behind interactive music (`crates/cri/src/sequence`) follows the analysis
+in Haruki's `acb_sequence.rs` at commit `9b9d6e9`; the parser and its output were written for this project.
 [FFmpeg](https://ffmpeg.org/) is installed separately or through the Docker distribution's
 package manager. It is not included in the standalone release archives.
 
