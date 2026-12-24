@@ -1,58 +1,200 @@
 # Asset updater architecture
 
-The CLI reads a validated Game API snapshot, downloads the version-pinned catalog,
-and optionally downloads its remote assets. All outputs belong to one private
-staging directory, renamed into place only after the complete operation succeeds.
+The repository is one Cargo workspace. The root package `sirius-asset-updater` is the program;
+everything else lives in library crates below `crates/`. A crate directory `crates/NAME` holds the
+package `sirius-asset-NAME`. The libraries are internal: only the command line, the configuration
+documents, the HTTP API and the files on disk are contracts for users.
 
-- `src/lib.rs`: configuration, snapshot validation, HTTP clients, catalog and receipt publication.
-- `src/catalog.rs`: bounded Addressables binary v2 strings, locations and dependency graph.
-- `src/assets.rs`: provider-aware download planning and AES-128-CTR bundle prefix decoding.
-- `src/update.rs`: bounded resource downloads, retries, digests and final version revalidation.
-- `src/readiness.rs`: offline configuration checks, API token scoped refreshes and snapshot revalidation.
-- `src/cache.rs`: version/catalog-scoped raw-file cache, integrity verification and writer lock.
-- `src/verify.rs`: offline publication verification, including provider set and dependency graph.
-- `src/export.rs`: bounded offline Unity/CRI export, per-resource staging, format validation and journals.
-- `src/main.rs`: one-shot updates, preflight/probe/verification and Ctrl-C cancellation.
-- `src/tests.rs`: synthetic catalogs, independent crypto vector and local HTTP fixtures.
+## Crates and dependency direction
 
-Runtime property `Fwk.Resource.RemoteAssetDir` resolves exclusively to the pinned
-version directory. Absolute URLs must have the same exact directory prefix.
-Unknown providers and unsafe paths fail the update before resource requests.
-Embedded RuntimePath locations are recorded but not downloaded; a CDN updater
-cannot recover files that ship only inside an installation package.
+A crate uses only crates of lower layers, never one of its own layer. The exact edges are listed in
+`scripts/architecture.toml`, and CI compares them with the manifests.
 
-Encrypted bundles, plain Unity bundles and CRI resources are distinct provider
-classes. Only the encrypted provider uses the optional bundle key. The nonce uses
-the original basename, including any hash: SHA256(seed || UTF8(basename))[:8].
-AES-128-CTR uses this nonce followed by a big-endian 64-bit counter starting at 0.
-Only the first min(16384, size) bytes change. Plain Unity bundles and decrypted
-bundles must start with UnityFS; this is a header check, not full Unity parsing.
-CRI files remain byte-for-byte as downloaded.
+| Layer | Crate | Responsibility |
+| --- | --- | --- |
+| 0 | `core` | Errors, regions, providers, cancellation, secret variables, patterns, log targets, program identity. No file or network I/O |
+| 1 | `files` | Digests, bounded copies, staged writes, locks and named path rules. The only place that hashes file streams |
+| 1 | `config` | YAML documents with `SIRIUS_*` environment overrides |
+| 1 | `admission` | Gates, byte budgets, stage limits, CPU policy and throttle |
+| 1 | `cri` | ACB, HCA, ADX and USM: bytes in, waveforms and streams out |
+| 2 | `logging` | Log destinations, levels and the application log |
+| 2 | `catalog` | Snapshots, Addressables catalogs, selections, plans, receipts and offline verification of a download |
+| 2 | `journal` | Export records: recorded options, resource records, summary, raw-bundle rules and verification of an export |
+| 2 | `media` | FFmpeg as a process or as the optional in-process library |
+| 3 | `layout` | Keys of published objects, computed from records alone |
+| 3 | `unity` | Unity bundles, object decoding and image encoding |
+| 3 | `client` | Game API and CDN client; one complete download and its atomic publication |
+| 3 | `jobs` | Durable job ledger and completion outbox |
+| 4 | `storage` | Publication of verified exports to local directories and S3-compatible storage |
+| 4 | `export` | One offline export: queueing, permits, engine calls, records and the decoded-output cache |
+| 5 | `app` | Use cases of the service: scheduling, the job pipeline, dry runs and completion delivery. No HTTP |
+| 6 | `http` | Listener, TLS, authentication, routes and access log. No pipeline logic |
+| 7 | root | Command line, source of the configuration document, composition and program identity |
 
-Transport failures, HTTP 429 and 5xx get three attempts by default with exponential
-backoff. Request deadlines and retry policies are [configurable](NETWORK.md). Each retry restarts its unpublished file; there is no HTTP Range append.
-401/403, redirects, malformed catalogs, size violations and decrypt failures are
-terminal. Credentials are origin-scoped and never included in receipts.
+`testkit` stands outside the layers. It builds synthetic catalogs, bundles and audio and runs fake
+servers. It depends on no other workspace crate and may only be a dev-dependency.
 
-After all files are ready, the updater re-reads the snapshot. It must be fresh and
-match the original resource version, platform hash, CDN and credential reference.
-An optional refresh_token_env uses a separate API-scope bearer token to invoke
-Game API /system at startup, between batches after the configured interval (120 seconds by default), and before publishing.
-Without it another caller must keep Game API observations fresh. Maintenance,
-refresh failure or identity changes stop the run. Account registration is never performed.
+`scripts/check-architecture.py` also enforces these rules:
 
-SHA-256 receipts describe received/stored bytes. They are not comparisons against
-a trusted remote manifest. Failed/cancelled runs remove their staging directory;
-previous runs remain untouched. The optional cache keeps original downloaded bytes,
-including ciphertext, across failed/cancelled runs. Its identity includes CDN/version
-URL, catalog SHA-256, relative path and provider. Every hit is size/hash checked and
-copied into the new staging directory; decryption never modifies cached bytes.
-Cache publication waits for provider validation; a writer lock serializes users of
-the same cache. Background scheduling is not implemented.
-The separate offline `export` command verifies the complete download before parsing it.
-It exports Unity objects, reconstructs inline/SplitAcb audio, decodes physical AWB
-waveforms, and demuxes USM color/alpha tracks. Video is remuxed and fully decoded
-with frame-count verification. Only successful resources are atomically retained;
-the overall summary remains incomplete if any selected resource fails. Validation
-mode performs the same writes/checks but removes each resource after recording its
-output digests. See [the export contract](EXPORT.md) for formats and limits.
+- Every engine and framework has one owner: unity-rs in `unity`, cridecoder in `cri`, rsmpeg in
+  `media`, OpenDAL and reqsign in `storage`, axum in `http`. No other crate names their types,
+  except that `testkit` builds its fixtures and servers with cridecoder and axum.
+- JSON is `sonic-rs` and YAML is `yaml_serde`. `serde_json`, `serde_yaml` and a Python or .NET
+  runtime are not dependencies.
+- `layout` only computes: no file system, environment, network, process or tokio.
+- `CARGO_PKG_*` is read only by the root, which passes its identity down.
+- Every log event names its target with a constant from `crates/core/src/log.rs`; the filter passes
+  no others.
+- A source file has at most 500 lines without its tests.
+
+The script reads sources and manifests only, so it needs neither Cargo nor Git. Its list of
+exceptions may only shrink.
+
+Reviews keep the rest:
+
+- `core` has the error type of the program, with a stable `code()` that job records and logs show.
+  Other crates may have narrower types for their own callers. No error text or log event contains a
+  secret.
+- Limits that belong to the process, such as CPU permits and stage gates, are passed as runtime
+  values. They are not hidden in a configuration structure, because the configuration is recorded.
+- Path and name rules differ on purpose (catalog paths, storage prefixes, readable keys). Each rule
+  has a name and one definition; similar rules are not merged.
+- A trait exists only where there is a second implementation.
+
+## One run
+
+Download, verify, export, verify the export, publish. The CLI runs each step as a command of its
+own; a service job runs them in sequence, according to its operation and profile.
+
+Each step reads the finished directory of the step before it and verifies that directory first. A
+step writes to private staging and makes a result visible only when it is complete: a download as a
+whole, an export one resource at a time, a publication by the receipt it writes last. A failed or
+cancelled step removes its staging and leaves the results of earlier runs untouched.
+
+### Download
+
+The client reads a validated Game API snapshot, downloads the version-pinned catalog and, when
+configured, the remote assets. All of it goes to one private staging directory that is renamed into
+place only after the complete operation succeeds.
+
+The runtime property `Fwk.Resource.RemoteAssetDir` resolves exclusively to the pinned version
+directory. Absolute URLs must have the same exact directory prefix. Unknown providers and unsafe
+paths fail the update before any resource request. Embedded RuntimePath locations are recorded but
+not downloaded: a CDN client cannot recover files that ship only inside an installation package.
+[Region support](REGIONS.md) describes the JP and Global layouts.
+
+Encrypted bundles, plain Unity bundles and CRI resources are distinct provider classes. Only the
+encrypted provider uses the optional bundle key. The nonce uses the original basename, including any
+hash: `SHA256(seed || UTF8(basename))[:8]`. AES-128-CTR uses this nonce followed by a big-endian
+64-bit counter that starts at 0. Only the first `min(16384, size)` bytes change. Plain and decrypted
+bundles must start with `UnityFS`; this is a header check, not a full Unity parse. CRI files stay
+byte for byte as they were downloaded.
+
+Transport failures, HTTP 429 and 5xx get three attempts by default with exponential backoff;
+deadlines and retry policies are [configurable](NETWORK.md). A retry restarts its unpublished file,
+and there is no HTTP Range append. 401/403, redirects, malformed catalogs, size violations and
+decryption failures are terminal. Credentials are scoped to their origin and never written to
+receipts.
+
+After all files are ready, the client reads the snapshot again. It must be fresh and match the
+original resource version, platform hash, CDN and credential reference. With `refresh_token_env` the
+client uses a separate API-scope bearer token to call the Game API `/system` route at startup,
+between batches after the configured interval (120 seconds by default) and before publishing.
+Without it another caller must keep the observations of the Game API fresh. Maintenance, a failed
+refresh or a changed identity stops the run.
+
+The optional cache keeps the downloaded bytes, including ciphertext, across failed and cancelled
+runs. Its identity includes the CDN and version URL, the catalog SHA-256, the relative path and the
+provider. Every hit is checked for size and hash and copied into the new staging directory;
+decryption never changes cached bytes. An entry is committed only after the provider validation, and
+a writer lock serializes the users of one cache.
+
+### Export
+
+An export first verifies the complete download. It then exports Unity objects, reconstructs inline
+and SplitAcb audio, decodes physical AWB waveforms and demuxes the color and alpha tracks of USM
+files. Video is remuxed and fully decoded, and its frame count is checked. Only successful resources
+are kept, each with an atomic rename; the summary stays incomplete when any selected resource fails.
+Validation mode does the same work and removes the outputs of a resource after recording their
+digests. See [the export contract](EXPORT.md) for formats and limits, and [incremental
+export](EXPORT_CACHE.md) for the decoded-output cache.
+
+Permits are always taken in this order, so that two exports in one process cannot block each other:
+
+1. the stage of the container (ACB or USM);
+2. the stage of the codec inside it (HCA, image, audio encoding or video encoding);
+3. a media slot, for an FFmpeg conversion;
+4. a CPU permit, and last the CPU throttle.
+
+A media slot or CPU permit of the export comes before the one of the service. An FFmpeg attempt
+holds both kinds; the pause before a retry holds neither. [Export options](EXPORT_OPTIONS.md)
+describes the settings.
+
+### Publication
+
+The publisher verifies the export again and uploads it, either as a new versioned publication or
+into a [stable readable layout](STABLE_LAYOUT.md). Receipts are written last. See
+[storage](STORAGE.md).
+
+### Service start
+
+A service opens in a fixed order: logging, TLS and User-Agent checks, resource limits, the documents
+of all profiles, the service token, completion receivers, access log, output directory, job ledger,
+completion outbox. The order decides which error an operator sees first and which files a refused
+start leaves behind, so changing it changes behavior.
+
+## State on disk
+
+| State | Written by | Format |
+| --- | --- | --- |
+| `receipt.json`, `locations.json`, `catalog_main.bin` | `client` | types of `catalog` |
+| Download cache | `client` | internal to it |
+| `resources.jsonl`, `summary.json` | `export` | types of `journal` |
+| `export-verification.json` | `app`, from the verification in `journal` | types of `journal` |
+| Decoded-output cache | `export` | identity in `crates/export/src/cache/scope.rs` |
+| `jobs.json`, with the completion outbox | `jobs` | schema number in the file |
+| `complete.json` or `_sirius/`, in the destination | `storage` | types of `storage` |
+| `publication.json` | `app`, from the result of `storage` | types of `storage` |
+
+Files of earlier versions must keep working after an update:
+
+- A new stored field is optional, and it is absent while its option has the default value.
+- An option that changes output joins the identity of the decoded-output cache. That identity also
+  contains a digest of the program, so another build never reuses an entry.
+- The stored request of a job refuses unknown fields. An older version could not run such a job as
+  intended.
+- The job ledger and the export verification refuse a schema number they do not know.
+
+`tests/golden_*.rs` runs the program and compares its files, output and errors with stored results.
+See `tests/fixtures/golden/README.md`.
+
+## Deliberate boundaries
+
+- **No background scheduling.** Background scheduling is not implemented, and that is a decision,
+  not a gap. No timer starts a download or an export: work begins with a command or an HTTP request.
+  The service's workers only run jobs that are already queued and deliver completion notices. The
+  API proxy or an external scheduler detects new versions and submits jobs; [update
+  triggers](UPDATE_TRIGGERS.md) explains why there is only one such owner.
+- No game accounts. The updater never registers, logs in or stores a player account; it reads
+  snapshots from the API proxy.
+- Receipts prove integrity, not origin. SHA-256 values describe received and stored bytes and are
+  not compared with a trusted remote manifest.
+- No guessed fallback. An unknown provider, layout, region or option stops the work with an error.
+
+## Where to change something
+
+| Change | Place |
+| --- | --- |
+| Download, retry or proxy behavior | `client` |
+| Catalog format or plan | `catalog` |
+| Decoding of a Unity class | `unity`; the call and the record in `export` |
+| CRI format | `cri` |
+| FFmpeg arguments | `crates/media/src/args.rs`; the in-process backend in `crates/media/src/ffi` |
+| Recorded export option | `crates/journal/src/options`, and the cache identity in `export` |
+| Readable object key | `layout` |
+| Upload, prune or receipt of a publication | `storage` |
+| Job lifecycle | `jobs` for stored state, `app` for behavior |
+| Route, status code or authentication | `http` |
+
+Unit tests stand beside the code they check. Tests that need synthetic input or a fake server use
+`testkit`; where fixtures come from is written in `tests/fixtures/README.md`.
