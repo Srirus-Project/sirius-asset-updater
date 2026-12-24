@@ -123,7 +123,7 @@ pub fn synthetic_described_objects(objects: &[Described]) -> Vec<u8> {
             body,
         })
         .collect();
-    serialized_file(UNITY_2022, &objects)
+    serialized_file(UNITY_2022, &objects, &[])
 }
 
 /// The nodes of one object in depth-first order, and their names.

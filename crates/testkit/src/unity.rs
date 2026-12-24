@@ -1,12 +1,19 @@
-//! Unity serialized files with one object, and in `described` with several. The layouts were
+//! Unity serialized files with one object, in `described` with several and in `sprite` with a
+//! picture that is part of a texture; `archive` packs a file as a CDN serves it. The layouts were
 //! cross-checked with the public parser of unity-rs-core; names, pixels and payloads are synthetic.
+pub mod archive;
 pub mod described;
+pub mod sprite;
 
 const UNITY_2018: &str = "2018.4.0f1";
 const UNITY_2022: &str = "2022.3.62f1";
 const UNITY_2023: &str = "2023.2.0f1";
 
+const TEXTURE_2D: i32 = 28;
 const MONO_BEHAVIOUR: i32 = 114;
+
+/// Number of a TextureFormat.
+const RGBA32: i32 = 4;
 
 /// Little-endian fields in the order of an object or of the metadata.
 #[derive(Default)]
@@ -53,8 +60,9 @@ struct Object<'a> {
     body: &'a [u8],
 }
 
-/// A serialized file of version 22 for the Android player. Every object has its own type.
-fn serialized_file(unity: &str, objects: &[Object]) -> Vec<u8> {
+/// A serialized file of version 22 for the Android player. Every object has its own type. References
+/// with the file ID 1 lead to the first of the `other_files`.
+fn serialized_file(unity: &str, objects: &[Object], other_files: &[&str]) -> Vec<u8> {
     const HEADER: usize = 48;
     let mut metadata = Fields::default();
     metadata.bytes(unity.as_bytes()).zeros(1);
@@ -82,7 +90,12 @@ fn serialized_file(unity: &str, objects: &[Object]) -> Vec<u8> {
         metadata.ints(&[object.body.len() as i32, index as i32]);
         data.extend(object.body);
     }
-    metadata.ints(&[0, 0, 0]).zeros(1); // no scripts, other files, reference types and user text
+    metadata.ints(&[0, other_files.len() as i32]); // no scripts
+    for path in other_files {
+        metadata.zeros(1 + 16 + 4); // no asset path, GUID and type
+        metadata.bytes(path.as_bytes()).zeros(1);
+    }
+    metadata.ints(&[0]).zeros(1); // no reference types and user text
     let metadata = metadata.0;
 
     let offset = (HEADER + metadata.len()).next_multiple_of(16);
@@ -101,33 +114,39 @@ fn serialized_file(unity: &str, objects: &[Object]) -> Vec<u8> {
 /// different colors and alpha, which makes the vertical orientation visible.
 pub fn synthetic_texture() -> (Vec<u8>, Vec<u8>) {
     let pixels = [[255, 0, 0, 128].repeat(256), [0, 0, 255, 64].repeat(256)].concat();
-    (texture(&pixels), pixels)
+    (synthetic_encoded_texture(RGBA32, 16, 32, &pixels), pixels)
 }
 
 /// The same Texture2D without image bytes, as Unity ships dynamic font atlases.
 pub fn synthetic_empty_texture() -> Vec<u8> {
-    texture(&[])
+    synthetic_encoded_texture(RGBA32, 16, 32, &[])
 }
 
-fn texture(pixels: &[u8]) -> Vec<u8> {
+/// A Texture2D with one mip whose image bytes `data` have the TextureFormat number `format`.
+pub fn synthetic_encoded_texture(format: i32, width: i32, height: i32, data: &[u8]) -> Vec<u8> {
+    serialized_file(
+        UNITY_2022,
+        &[Object {
+            class: TEXTURE_2D,
+            path_id: 7,
+            type_tree: None,
+            body: &texture(format, width, height, data),
+        }],
+        &[],
+    )
+}
+
+fn texture(format: i32, width: i32, height: i32, data: &[u8]) -> Vec<u8> {
     let mut body = Fields::default();
     body.string("test");
-    body.ints(&[0, 0, 16, 32, pixels.len() as i32, 0, 4, 1]);
+    body.ints(&[0, 0, width, height, data.len() as i32, 0, format, 1]);
     body.bytes(&[1, 0, 0, 0]); // readable, preprocessed, mip limit
     body.ints(&[0, 0, 0, 1, 2]); // mip limit group, streaming flag and priority, images, dimension
     body.zeros(24); // GL settings
     body.ints(&[0, 0, 0]); // lightmap, color space, platform blob
-    body.data(pixels);
+    body.data(data);
     body.zeros(16); // offset, size and path of a stream
-    serialized_file(
-        UNITY_2022,
-        &[Object {
-            class: 28,
-            path_id: 7,
-            type_tree: None,
-            body: &body.0,
-        }],
-    )
+    body.0
 }
 
 /// A Texture2DArray with two layers of 2x2 pixels, each with a second mip that must not become a
@@ -169,6 +188,7 @@ pub fn synthetic_texture_array(
             type_tree: None,
             body: &body.0,
         }],
+        &[],
     );
     (file, layers, image)
 }
@@ -223,6 +243,7 @@ pub fn synthetic_unity_media(
             type_tree: None,
             body: &body.0,
         }],
+        &[],
     );
     (file, payload)
 }
@@ -241,6 +262,7 @@ pub fn synthetic_typed_object() -> Vec<u8> {
             type_tree: Some(&tree.encode()),
             body: &42_i32.to_le_bytes(),
         }],
+        &[],
     )
 }
 

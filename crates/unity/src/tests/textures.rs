@@ -1,13 +1,18 @@
 use super::{message, object, open, LIMIT};
 use crate::{
-    decode_texture,
+    decode_texture, dependency_files,
     image::{encode, Picture},
-    read_texture_array, Texture, UnityError,
+    read_texture_array, Bundle, Texture, UnityError,
 };
-use sirius_asset_journal::options::{read_kinds::Kind, ImageExport};
+use sirius_asset_journal::options::{
+    read_kinds::{Kind, Policy},
+    ImageExport, Selection,
+};
 use sirius_asset_testkit::unity::{
-    synthetic_empty_texture, synthetic_texture, synthetic_texture_array,
+    sprite::{sprite_picture, synthetic_atlas_sprite, synthetic_sprite, SPRITE_PATH_ID},
+    synthetic_empty_texture, synthetic_encoded_texture, synthetic_texture, synthetic_texture_array,
 };
+use std::{collections::BTreeSet, fs};
 
 /// Width, height and RGBA rows from top to bottom, as another decoder reads them.
 fn pixels(picture: &Picture) -> (u32, u32, Vec<u8>) {
@@ -37,6 +42,70 @@ fn textures_become_pictures_with_the_first_row_on_top() {
         };
         assert_eq!(pixels(&picture), (16, 32, from_top(&stored, 16)));
     }
+}
+
+/// Void-extent blocks have one color, given as four 16-bit numbers.
+fn astc_block(second_byte: u8, color: [u16; 4]) -> [u8; 16] {
+    let mut block = [0xff; 16];
+    block[..2].copy_from_slice(&[0xfc, second_byte]);
+    for (bytes, channel) in block[8..].chunks_mut(2).zip(color) {
+        bytes.copy_from_slice(&channel.to_le_bytes());
+    }
+    block
+}
+
+#[test]
+fn astc_blocks_are_cut_at_the_edges_of_the_texture() {
+    const ASTC_RGBA_6X6: i32 = 56;
+    let blocks = [
+        [0x1212, 0x3434, 0x5656, 0x7878],
+        [0x9a9a, 0xbcbc, 0xdede, 0xffff],
+    ];
+    let data = blocks.map(|color| astc_block(0xfd, color)).concat();
+    let bundle = open(&synthetic_encoded_texture(ASTC_RGBA_6X6, 8, 5, &data));
+    let texture = decode_texture(object(&bundle, 7), Kind::Auto, LIMIT).unwrap();
+    let Texture::Image(picture) = texture else {
+        panic!("a texture with data has a picture");
+    };
+    let row = [
+        [0x12, 0x34, 0x56, 0x78].repeat(6),
+        [0x9a, 0xbc, 0xde, 0xff].repeat(2),
+    ];
+    assert_eq!(pixels(&picture), (8, 5, row.concat().repeat(5)));
+}
+
+#[test]
+fn a_sprite_is_cut_out_of_its_texture() {
+    let bundle = open(&synthetic_sprite());
+    let texture = decode_texture(object(&bundle, SPRITE_PATH_ID), Kind::Auto, LIMIT);
+    let Ok(Texture::Image(picture)) = texture else {
+        panic!("a sprite has a picture");
+    };
+    assert_eq!(pixels(&picture), sprite_picture());
+}
+
+/// The atlas names the sprites that it packs, and a sprite names its atlas.
+#[test]
+fn a_sprite_comes_from_the_atlas_of_another_bundle() {
+    let root = tempfile::tempdir().unwrap();
+    let [sprite, atlas] = synthetic_atlas_sprite();
+    let path = root.path().join("sprite.bundle");
+    fs::write(&path, sprite).unwrap();
+    fs::write(root.path().join("atlas.bundle"), atlas).unwrap();
+
+    let alone = Bundle::open(&path).unwrap();
+    assert!(alone.reads_dependencies(&Selection::default(), &Policy::default()));
+    let texture = decode_texture(object(&alone, SPRITE_PATH_ID), Kind::Auto, LIMIT);
+    assert!(matches!(texture, Err(UnityError::Decoder(_))));
+
+    let dependencies = BTreeSet::from(["atlas.bundle".to_owned()]);
+    let files = dependency_files(&path, &dependencies, root.path()).unwrap();
+    let complete = Bundle::open_files(files).unwrap();
+    let texture = decode_texture(object(&complete, SPRITE_PATH_ID), Kind::Auto, LIMIT);
+    let Ok(Texture::Image(picture)) = texture else {
+        panic!("the atlas has the picture");
+    };
+    assert_eq!(pixels(&picture), sprite_picture());
 }
 
 /// The synthetic texture has no type tree, so the attempt to read its fields shows in the error.

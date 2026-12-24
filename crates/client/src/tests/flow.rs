@@ -9,7 +9,7 @@ use sirius_asset_testkit::{
     catalog::{catalog_fixture, global_catalog, CRI_PROVIDER, CRYPT_PROVIDER, UNITY_PROVIDER},
     fixtures,
     snapshot::GLOBAL_HASH,
-    unity,
+    unity::{self, archive::archive},
 };
 use std::path::Path;
 
@@ -162,7 +162,7 @@ async fn synthetic_media_download_verify_and_export_with_every_compiled_backend(
         ],
         false,
     ));
-    let texture = unity_fs("texture", &unity::synthetic_texture().0);
+    let texture = archive("texture", &unity::synthetic_texture().0);
     upstream.cdn.put("movie", fixtures::MOVIE);
     upstream
         .cdn
@@ -218,31 +218,4 @@ async fn synthetic_media_download_verify_and_export_with_every_compiled_backend(
         journal::verify(&output, Region::Jp).await.unwrap();
         assert!(journal::verify(&output, Region::En).await.is_err());
     }
-}
-
-/// One serialized file in an uncompressed UnityFS container of format 6.
-fn unity_fs(name: &str, file: &[u8]) -> Vec<u8> {
-    let size = file.len() as u32;
-    let mut directory = vec![0; 16]; // hash of the data
-    directory.extend(1_u32.to_be_bytes()); // blocks: size, stored size, compression
-    directory.extend([size.to_be_bytes(), size.to_be_bytes()].concat());
-    directory.extend(0_u16.to_be_bytes());
-    directory.extend(1_u32.to_be_bytes()); // files: offset, size, flags, name
-    directory.extend(0_u64.to_be_bytes());
-    directory.extend(u64::from(size).to_be_bytes());
-    directory.extend(4_u32.to_be_bytes());
-    directory.extend([name.as_bytes(), b"\0"].concat());
-
-    let mut bytes = [
-        &b"UnityFS\0"[..],
-        &6_u32.to_be_bytes(),
-        b"5.x.x\0",
-        b"2022.3.0f1\0",
-    ]
-    .concat();
-    let length = bytes.len() + 8 + 3 * 4 + directory.len() + file.len();
-    bytes.extend((length as u64).to_be_bytes());
-    bytes.extend((directory.len() as u32).to_be_bytes().repeat(2));
-    bytes.extend(0x40_u32.to_be_bytes()); // the directory follows the header
-    [bytes, directory, file.to_vec()].concat()
 }

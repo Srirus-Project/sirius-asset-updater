@@ -53,7 +53,8 @@ external data. Its 16x32 pixels consist of two solid color/alpha halves, generat
 Field order was cross-checked against unity-rs-core 0.5.1's parser and public oracle fixtures. It
 contains no game assets. It tests actual multi-rendition export, orientation, object identity and
 staged publication; optional independent decoding uses a separately installed FFmpeg.
-`synthetic_empty_texture()` is the same object without image bytes.
+`synthetic_empty_texture()` is the same object without image bytes, and `synthetic_encoded_texture()`
+has any size, format and data; the tests give it ASTC blocks of one color.
 
 `synthetic_typed_object()` builds an independent file containing an embedded two-node type tree,
 synthetic class ID 12345 and one integer value 42. It tests explicit JSON representation without
@@ -80,6 +81,12 @@ with several objects and derives the type tree of each one from its fields. With
 inline ACBs that consist of the signature and filler bytes, a timeline, fields of 5 MiB, opaque bytes,
 and a Cubism model with nothing but an MOC3 header that counts no parts and parameters. Names, texts and
 references are invented; the order of the fields follows unity-rs-core 0.5.2 readers.
+
+`crates/testkit/src/unity/archive.rs` packs such files into UnityFS archives of format 7 with one block.
+For the compressed blocks it holds the file of `synthetic_typed_object()` as liblz4 and liblzma compressed
+it. `crates/testkit/src/unity/sprite.rs` cuts a Sprite out of the texture above, in one archive, or in two
+of which the second has the texture and a SpriteAtlas. The order of the fields was cross-checked with the
+readers of unity-rs-core 0.7.1.
 
 Raw-bundle tests reuse the synthetic Texture2D file for alongside decoding. Raw-only transport
 fixtures have the UnityFS signature followed by a deterministic opaque marker; they intentionally

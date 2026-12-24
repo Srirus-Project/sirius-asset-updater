@@ -3,6 +3,7 @@ use crate::{dependency_files, read_media, Bundle};
 use sirius_asset_core::Error;
 use sirius_asset_journal::options::{read_kinds::Policy, Selection};
 use sirius_asset_testkit::unity::{
+    archive::{typed_object_archive, Compression},
     synthetic_texture, synthetic_texture_array, synthetic_typed_object, synthetic_unity_media,
 };
 use std::{collections::BTreeSet, fs};
@@ -42,6 +43,21 @@ fn raw_bytes_and_fields_end_at_the_limit() {
     let bundle = open(&synthetic_texture().0);
     let object = super::object(&bundle, 7);
     assert!(object.read_type_tree_json(LIMIT).is_err());
+}
+
+/// The CDN serves archives; their files have the names that other bundles refer to.
+#[test]
+fn the_files_of_an_archive_are_read_with_every_compression_of_unity() {
+    for compression in [Compression::None, Compression::Lzma, Compression::Lz4] {
+        let bundle = open(&typed_object_archive(compression));
+        assert_eq!(bundle.diagnostics().count(), 0, "{compression:?}");
+        let object = object(&bundle, 19);
+        assert_eq!(object.read_raw(4).unwrap(), 42_i32.to_le_bytes());
+        assert_eq!(
+            object.identity().unwrap().source_file,
+            "test.bundle::CAB-typed"
+        );
+    }
 }
 
 /// The caller reports a bundle without objects as a failure.
