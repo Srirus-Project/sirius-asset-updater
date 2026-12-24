@@ -141,6 +141,36 @@ mod tests {
             .is_err());
         }
     }
+    #[test]
+    fn a_long_sampling_interval_delays_neither_the_deadline_nor_cancellation() {
+        let config = Config {
+            enabled: true,
+            sample_ms: 60_000,
+        };
+        let cancel = AtomicBool::new(false);
+        let started = Instant::now();
+        let result = wait_with(
+            &config,
+            1,
+            &cancel,
+            started + Duration::from_millis(50),
+            || Ok(200.0),
+        );
+        assert!(
+            matches!(result, Err(Error::Export(message)) if message == "CPU throttle timed out")
+        );
+        std::thread::scope(|scope| {
+            let waiter = scope.spawn(|| {
+                let deadline = Instant::now() + Duration::from_secs(60);
+                wait_with(&config, 1, &cancel, deadline, || Ok(200.0))
+            });
+            std::thread::sleep(Duration::from_millis(50));
+            assert!(!waiter.is_finished());
+            cancel.store(true, Ordering::Relaxed);
+            assert!(matches!(waiter.join().unwrap(), Err(Error::Cancelled)));
+        });
+        assert!(started.elapsed() < Duration::from_secs(10));
+    }
     #[cfg(target_os = "linux")]
     #[test]
     #[ignore = "bounded child fixture used only by the Linux load-response test"]

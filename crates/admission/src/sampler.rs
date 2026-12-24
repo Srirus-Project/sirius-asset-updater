@@ -243,6 +243,7 @@ fn ps_percent(root: u32, sampler: u32, text: &str) -> Result<f64, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::Ordering;
     #[test]
     fn process_tree_sampling_ignores_unrelated_work_and_handles_exited_or_reused_pids() {
         let old = tree_ticks(
@@ -300,5 +301,38 @@ mod tests {
             )
             .unwrap();
         assert!(usage.is_finite() && usage >= 0.0);
+    }
+    #[test]
+    fn waiting_for_the_sample_of_another_thread_ends_with_the_deadline_or_cancellation() {
+        let state = Mutex::new(Sampler::default());
+        let cancel = AtomicBool::new(false);
+        let held = state.lock().unwrap();
+        let started = Instant::now();
+        let result = sample_from(&state, 50, &cancel, started + Duration::from_millis(50));
+        assert!(
+            matches!(result, Err(Error::Export(message)) if message == "CPU throttle timed out")
+        );
+        std::thread::scope(|scope| {
+            let waiter =
+                scope.spawn(|| sample_from(&state, 50, &cancel, started + Duration::from_secs(60)));
+            std::thread::sleep(Duration::from_millis(50));
+            assert!(!waiter.is_finished());
+            cancel.store(true, Ordering::Relaxed);
+            assert!(matches!(waiter.join().unwrap(), Err(Error::Cancelled)));
+        });
+        assert!(started.elapsed() < Duration::from_secs(10));
+        drop(held);
+        // The next caller gets the last value while it is recent, whatever the usage is by then.
+        cancel.store(false, Ordering::Relaxed);
+        *state.lock().unwrap() = Sampler {
+            last: Some(Instant::now()),
+            percent: 42.0,
+            ..Sampler::default()
+        };
+        let deadline = Instant::now() + Duration::from_secs(5);
+        assert_eq!(
+            sample_from(&state, 60_000, &cancel, deadline).unwrap(),
+            42.0
+        );
     }
 }

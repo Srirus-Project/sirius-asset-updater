@@ -100,3 +100,27 @@ impl Drop for Permit<'_> {
         self.0.changed.notify_one();
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_gate_without_places_and_a_broken_gate_refuse_at_once() {
+        let gate = Gate::default();
+        let cancel = AtomicBool::new(false);
+        let deadline = Instant::now() + Duration::from_secs(60);
+        let error = |refused: Refused| refused.describe("not a timeout");
+        let refused = gate.acquire(0, &cancel, deadline).err().unwrap();
+        assert!(matches!(error(refused), Error::Config));
+        std::thread::scope(|scope| {
+            let holder = scope.spawn(|| {
+                let _active = gate.active.lock().unwrap();
+                panic!("while it changes the count");
+            });
+            assert!(holder.join().is_err());
+        });
+        let refused = gate.acquire(1, &cancel, deadline).err().unwrap();
+        assert!(matches!(error(refused), Error::Verification));
+    }
+}
