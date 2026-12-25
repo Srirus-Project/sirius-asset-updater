@@ -30,12 +30,12 @@ exit code 0
 === published/assets/_sirius/files.jsonl
 {"path":"adv/chat/data/003_rana/data/back.png","bytes":15,"sha256":"d0a91ebfd961cc2b706e3228def53cc2ee46b94d589c89d29f6478f70319cc75","content_type":"image/png","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Adv/Chat/Data/003_rana/data/back.png","name":"back"}
 {"path":"adv/chat/data/003_rana/data/back.assets/sprite/back.png","bytes":16,"sha256":"296e241b77109eac690d5de2c116c152cd3edc12ca0e2b259e31fd9c65d5f606","content_type":"image/png","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"image_png","class_id":213,"container":"Assets/AddressableResources/Adv/Chat/Data/003_rana/data/back.png","name":"back"}
-{"path":"ui/home/homebutton.assets/gameobject/homebutton.json","bytes":21,"sha256":"6f179939ee3e5375348f76a638a58d264e450331dfb0022a2bd1862c69fbeb87","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab","name":"HomeButton"}
-{"path":"ui/home/homebutton.json","bytes":23,"sha256":"e3fd6044162bfa8de688c76c0c000efe44d9c536e3ededa389c8c6f8b8097a8a","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab","name":"HomeButton"}
-{"path":"ui/home/homebutton.assets/monobehaviour/monobehaviour_0.json","bytes":17,"sha256":"c7f046c4cef46c61350ca44de034d8cbb8dad766e13d34e33dcb6fbb0acadded","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
-{"path":"ui/home/homebutton.assets/monobehaviour/monobehaviour_1.json","bytes":17,"sha256":"a12f4e2d0d49f9056c0cde1777f2b551f7a1ad5263a537c1e7946e2ff7e895c6","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
-{"path":"ui/home/homebutton.assets/transform/transform_0.json","bytes":15,"sha256":"ccbd589ae421621172fef7dfcc8e26c6c8a1ae83ea9b25537a29f31f4443019d","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":4,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
-{"path":"ui/home/homebutton.assets/recttransform/recttransform_0.json","bytes":17,"sha256":"fc9ecedd5ff490b347fa965892d0d3221a8b138a92cfa0b8a86fc406cbd4b48b","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":224,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
+{"path":"ui/home/homebutton.assets/gameobject/homebutton.json","bytes":21,"sha256":"6f179939ee3e5375348f76a638a58d264e450331dfb0022a2bd1862c69fbeb87","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/Ui/Home/HomeButton.prefab","name":"HomeButton"}
+{"path":"ui/home/homebutton.json","bytes":23,"sha256":"e3fd6044162bfa8de688c76c0c000efe44d9c536e3ededa389c8c6f8b8097a8a","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Home/HomeButton.prefab","name":"HomeButton"}
+{"path":"ui/home/homebutton.assets/monobehaviour/monobehaviour_0.json","bytes":17,"sha256":"c7f046c4cef46c61350ca44de034d8cbb8dad766e13d34e33dcb6fbb0acadded","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Home/HomeButton.prefab"}
+{"path":"ui/home/homebutton.assets/monobehaviour/monobehaviour_1.json","bytes":17,"sha256":"a12f4e2d0d49f9056c0cde1777f2b551f7a1ad5263a537c1e7946e2ff7e895c6","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Home/HomeButton.prefab"}
+{"path":"ui/home/homebutton.assets/transform/transform_0.json","bytes":15,"sha256":"ccbd589ae421621172fef7dfcc8e26c6c8a1ae83ea9b25537a29f31f4443019d","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":4,"container":"Assets/AddressableResources/Ui/Home/HomeButton.prefab"}
+{"path":"ui/home/homebutton.assets/recttransform/recttransform_0.json","bytes":17,"sha256":"fc9ecedd5ff490b347fa965892d0d3221a8b138a92cfa0b8a86fc406cbd4b48b","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":224,"container":"Assets/AddressableResources/Ui/Home/HomeButton.prefab"}
 {"path":"_bundles/adv_bundle/asset_bundle/x.bundle.json","bytes":21,"sha256":"b239b9fe4f4f6b785b420f6b80aae7dcc8407b98a61d6444e4348ea5c98fd66d","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":142,"name":"x.bundle"}
 {"path":"class/1/every.assets/gameobject/thing.json","bytes":16,"sha256":"0f7bccf1daf8e63d00a89807e7dc2ef1860723ffd165e3778f12fe6c659bf1f9","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/Class/1/Every.asset","name":"Thing"}
 {"path":"class/2/every.assets/component/thing.json","bytes":16,"sha256":"bf5e6ac364c463ab9e96bcd99d1e2e584333bb4d6077bcbadc86c6abd40339f2","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":2,"container":"Assets/AddressableResources/Class/2/Every.asset","name":"Thing"}
@@ -157,7 +157,7 @@ exit code 0
   "manifest": {
     "key": "_sirius/files.jsonl",
     "bytes": 37486,
-    "sha256": "4635726e9e157e83f50b2acce87395257eb49f4197cb2e959017c6672799f8fa"
+    "sha256": "2ed92133810a9d3075ef058ff92416a72f50d6d250a0a03f0683d1c73aa7fb9c"
   },
   "files": 120,
   "bytes": 2448,
@@ -176,7 +176,7 @@ exit code 0
     "full_catalog": true,
     "full_export": true,
     "summary_sha256": "5c4e3e9498e85cf1ff2c08a2db6f4db72a0974583b5d4612939139aeb0dcbada",
-    "journal_sha256": "8e751112b95d16e6d11d1f76e0607aabf0a086393565d8c0d0febc5311058ef2"
+    "journal_sha256": "97bab05a883d937f33847f31af9facbc1e384e37ca5667f3add12590f0f47a2c"
   }
 }
 (no newline at the end)
@@ -184,7 +184,7 @@ exit code 0
 assets/_bundles/adv_bundle/asset_bundle/x.bundle.json 21 b239b9fe4f4f6b785b420f6b80aae7dcc8407b98a61d6444e4348ea5c98fd66d
 assets/_bundles/atlas/class_id12345/classid12345_0.json 20 9199d3236d06769a443cd5fddadbdbae73c201feb41e3da2a41c2547eb4d6e1f
 assets/_bundles/atlas/monobehaviour/monobehaviour_0.json 14 b21e1d5f4d51114ed78f66e4a573136560bb6ae6f9ad049cb6b74842b798ad55
-assets/_sirius/files.jsonl 37486 4635726e9e157e83f50b2acce87395257eb49f4197cb2e959017c6672799f8fa
+assets/_sirius/files.jsonl 37486 2ed92133810a9d3075ef058ff92416a72f50d6d250a0a03f0683d1c73aa7fb9c
 assets/_sirius/summary.json 876 5c4e3e9498e85cf1ff2c08a2db6f4db72a0974583b5d4612939139aeb0dcbada
 assets/_sirius/version.json
 assets/a/b.assets/gameobject/same.json 3 7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed
@@ -336,12 +336,12 @@ exit code 0
 === published/assets/_sirius/files.jsonl
 {"path":"AddressableResources/Adv/Chat/Data/003_rana/data/back.png","bytes":15,"sha256":"d0a91ebfd961cc2b706e3228def53cc2ee46b94d589c89d29f6478f70319cc75","content_type":"image/png","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"image_png","class_id":28,"container":"Assets/AddressableResources/Adv/Chat/Data/003_rana/data/back.png","name":"back"}
 {"path":"AddressableResources/Adv/Chat/Data/003_rana/data/back.assets/sprite/back.png","bytes":16,"sha256":"296e241b77109eac690d5de2c116c152cd3edc12ca0e2b259e31fd9c65d5f606","content_type":"image/png","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"image_png","class_id":213,"container":"Assets/AddressableResources/Adv/Chat/Data/003_rana/data/back.png","name":"back"}
-{"path":"AddressableResources/UI/Home/HomeButton.assets/gameobject/HomeButton.json","bytes":21,"sha256":"6f179939ee3e5375348f76a638a58d264e450331dfb0022a2bd1862c69fbeb87","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab","name":"HomeButton"}
-{"path":"AddressableResources/UI/Home/HomeButton.json","bytes":23,"sha256":"e3fd6044162bfa8de688c76c0c000efe44d9c536e3ededa389c8c6f8b8097a8a","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab","name":"HomeButton"}
-{"path":"AddressableResources/UI/Home/HomeButton.assets/monobehaviour/MonoBehaviour_0.json","bytes":17,"sha256":"c7f046c4cef46c61350ca44de034d8cbb8dad766e13d34e33dcb6fbb0acadded","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
-{"path":"AddressableResources/UI/Home/HomeButton.assets/monobehaviour/MonoBehaviour_1.json","bytes":17,"sha256":"a12f4e2d0d49f9056c0cde1777f2b551f7a1ad5263a537c1e7946e2ff7e895c6","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
-{"path":"AddressableResources/UI/Home/HomeButton.assets/transform/Transform_0.json","bytes":15,"sha256":"ccbd589ae421621172fef7dfcc8e26c6c8a1ae83ea9b25537a29f31f4443019d","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":4,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
-{"path":"AddressableResources/UI/Home/HomeButton.assets/recttransform/RectTransform_0.json","bytes":17,"sha256":"fc9ecedd5ff490b347fa965892d0d3221a8b138a92cfa0b8a86fc406cbd4b48b","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":224,"container":"Assets/AddressableResources/UI/Home/HomeButton.prefab"}
+{"path":"AddressableResources/Ui/Home/HomeButton.assets/gameobject/HomeButton.json","bytes":21,"sha256":"6f179939ee3e5375348f76a638a58d264e450331dfb0022a2bd1862c69fbeb87","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/Ui/Home/HomeButton.prefab","name":"HomeButton"}
+{"path":"AddressableResources/Ui/Home/HomeButton.json","bytes":23,"sha256":"e3fd6044162bfa8de688c76c0c000efe44d9c536e3ededa389c8c6f8b8097a8a","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Home/HomeButton.prefab","name":"HomeButton"}
+{"path":"AddressableResources/Ui/Home/HomeButton.assets/monobehaviour/MonoBehaviour_0.json","bytes":17,"sha256":"c7f046c4cef46c61350ca44de034d8cbb8dad766e13d34e33dcb6fbb0acadded","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Home/HomeButton.prefab"}
+{"path":"AddressableResources/Ui/Home/HomeButton.assets/monobehaviour/MonoBehaviour_1.json","bytes":17,"sha256":"a12f4e2d0d49f9056c0cde1777f2b551f7a1ad5263a537c1e7946e2ff7e895c6","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":114,"container":"Assets/AddressableResources/Ui/Home/HomeButton.prefab"}
+{"path":"AddressableResources/Ui/Home/HomeButton.assets/transform/Transform_0.json","bytes":15,"sha256":"ccbd589ae421621172fef7dfcc8e26c6c8a1ae83ea9b25537a29f31f4443019d","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":4,"container":"Assets/AddressableResources/Ui/Home/HomeButton.prefab"}
+{"path":"AddressableResources/Ui/Home/HomeButton.assets/recttransform/RectTransform_0.json","bytes":17,"sha256":"fc9ecedd5ff490b347fa965892d0d3221a8b138a92cfa0b8a86fc406cbd4b48b","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":224,"container":"Assets/AddressableResources/Ui/Home/HomeButton.prefab"}
 {"path":"_bundles/adv_bundle/asset_bundle/x.bundle.json","bytes":21,"sha256":"b239b9fe4f4f6b785b420f6b80aae7dcc8407b98a61d6444e4348ea5c98fd66d","content_type":"application/json","source":"adv_bundle_0123456789abcdef0123456789abcdef","kind":"typetree_json","class_id":142,"name":"x.bundle"}
 {"path":"AddressableResources/Class/1/Every.assets/gameobject/Thing.json","bytes":16,"sha256":"0f7bccf1daf8e63d00a89807e7dc2ef1860723ffd165e3778f12fe6c659bf1f9","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":1,"container":"Assets/AddressableResources/Class/1/Every.asset","name":"Thing"}
 {"path":"AddressableResources/Class/2/Every.assets/component/Thing.json","bytes":16,"sha256":"bf5e6ac364c463ab9e96bcd99d1e2e584333bb4d6077bcbadc86c6abd40339f2","content_type":"application/json","source":"classes.bundle","kind":"typetree_json","class_id":2,"container":"Assets/AddressableResources/Class/2/Every.asset","name":"Thing"}
@@ -463,7 +463,7 @@ exit code 0
   "manifest": {
     "key": "_sirius/files.jsonl",
     "bytes": 39430,
-    "sha256": "05f70a4d191c527b4518f1a61701030752c6608e822390861e1fd1d0e6ffb158"
+    "sha256": "fa927afcd371e998a6e554940262fe1e79d962d570c1343c375dcbf396519c2c"
   },
   "files": 120,
   "bytes": 2448,
@@ -482,7 +482,7 @@ exit code 0
     "full_catalog": true,
     "full_export": true,
     "summary_sha256": "5c4e3e9498e85cf1ff2c08a2db6f4db72a0974583b5d4612939139aeb0dcbada",
-    "journal_sha256": "8e751112b95d16e6d11d1f76e0607aabf0a086393565d8c0d0febc5311058ef2"
+    "journal_sha256": "97bab05a883d937f33847f31af9facbc1e384e37ca5667f3add12590f0f47a2c"
   }
 }
 (no newline at the end)
@@ -568,14 +568,14 @@ assets/AddressableResources/Model/Body.assets/mesh/Body.obj 15 d9fd4728d1b6476a7
 assets/AddressableResources/Sound/x.acb 14 0b07bee72ad22dcdb13cf28116dad0f28de67099472dd1f49faff1ca937f6912
 assets/AddressableResources/Story/story.txt 18 c4ce03937e9fc4fcf4d506aea0ca36de2ee4e109ea123df1387eda03df33246e
 assets/AddressableResources/Timeline/Opening.json 31 0c86411a2ad113ff986d59a4d01c4a3120f14331e9c1454da6ac1b08cf98ecc3
-assets/AddressableResources/UI/Home/HomeButton.assets/gameobject/HomeButton.json 21 6f179939ee3e5375348f76a638a58d264e450331dfb0022a2bd1862c69fbeb87
-assets/AddressableResources/UI/Home/HomeButton.assets/monobehaviour/MonoBehaviour_0.json 17 c7f046c4cef46c61350ca44de034d8cbb8dad766e13d34e33dcb6fbb0acadded
-assets/AddressableResources/UI/Home/HomeButton.assets/monobehaviour/MonoBehaviour_1.json 17 a12f4e2d0d49f9056c0cde1777f2b551f7a1ad5263a537c1e7946e2ff7e895c6
-assets/AddressableResources/UI/Home/HomeButton.assets/recttransform/RectTransform_0.json 17 fc9ecedd5ff490b347fa965892d0d3221a8b138a92cfa0b8a86fc406cbd4b48b
-assets/AddressableResources/UI/Home/HomeButton.assets/transform/Transform_0.json 15 ccbd589ae421621172fef7dfcc8e26c6c8a1ae83ea9b25537a29f31f4443019d
-assets/AddressableResources/UI/Home/HomeButton.json 23 e3fd6044162bfa8de688c76c0c000efe44d9c536e3ededa389c8c6f8b8097a8a
 assets/AddressableResources/Ui/Atlas.assets/texture2d/btn_a.png 16 4349d67ab63809c46bac166cf16cc7999b5336c034de8e05cba5674e47602ece
 assets/AddressableResources/Ui/Atlas.assets/texture2d/btn_b.png 16 953313942879949fa244b3893dca71ccc258276875831f44ad98f789f880c015
+assets/AddressableResources/Ui/Home/HomeButton.assets/gameobject/HomeButton.json 21 6f179939ee3e5375348f76a638a58d264e450331dfb0022a2bd1862c69fbeb87
+assets/AddressableResources/Ui/Home/HomeButton.assets/monobehaviour/MonoBehaviour_0.json 17 c7f046c4cef46c61350ca44de034d8cbb8dad766e13d34e33dcb6fbb0acadded
+assets/AddressableResources/Ui/Home/HomeButton.assets/monobehaviour/MonoBehaviour_1.json 17 a12f4e2d0d49f9056c0cde1777f2b551f7a1ad5263a537c1e7946e2ff7e895c6
+assets/AddressableResources/Ui/Home/HomeButton.assets/recttransform/RectTransform_0.json 17 fc9ecedd5ff490b347fa965892d0d3221a8b138a92cfa0b8a86fc406cbd4b48b
+assets/AddressableResources/Ui/Home/HomeButton.assets/transform/Transform_0.json 15 ccbd589ae421621172fef7dfcc8e26c6c8a1ae83ea9b25537a29f31f4443019d
+assets/AddressableResources/Ui/Home/HomeButton.json 23 e3fd6044162bfa8de688c76c0c000efe44d9c536e3ededa389c8c6f8b8097a8a
 assets/AddressableResources/Ui/home panel 2.json 25 faa2097d673ef51fbd44829910c85a821f2d7bbcb4df99db8e964c7f9b2fde0f
 assets/AddressableResources/Ui/日本語/Panel.assets/gameobject/100__1 名前.json 24 24d04e82db196a4a36db2c8e2faa2a3799a43b9522d0f4512ffb352fc9381ed6
 assets/AddressableResources/X.assets/gameobject/a_b_c__clone2.json 30 63060a43146bfdc9598975e9a23c579ab40602b1c004012332b0543057a48278
@@ -583,7 +583,7 @@ assets/AddressableResources/X.assets/gameobject/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
 assets/_bundles/adv_bundle/asset_bundle/x.bundle.json 21 b239b9fe4f4f6b785b420f6b80aae7dcc8407b98a61d6444e4348ea5c98fd66d
 assets/_bundles/atlas/class_id12345/ClassID12345_0.json 20 9199d3236d06769a443cd5fddadbdbae73c201feb41e3da2a41c2547eb4d6e1f
 assets/_bundles/atlas/monobehaviour/MonoBehaviour_0.json 14 b21e1d5f4d51114ed78f66e4a573136560bb6ae6f9ad049cb6b74842b798ad55
-assets/_sirius/files.jsonl 39430 05f70a4d191c527b4518f1a61701030752c6608e822390861e1fd1d0e6ffb158
+assets/_sirius/files.jsonl 39430 fa927afcd371e998a6e554940262fe1e79d962d570c1343c375dcbf396519c2c
 assets/_sirius/summary.json 876 5c4e3e9498e85cf1ff2c08a2db6f4db72a0974583b5d4612939139aeb0dcbada
 assets/_sirius/version.json
 assets/com.x/Pkg.json 16 81d22610d3a6ab1acf4d1fac51c8952016ad4b128f173f1feab0ea8cfcb4000d

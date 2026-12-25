@@ -35,7 +35,7 @@
           "path_id": 3,
           "class_id": 1,
           "name": "HomeButton",
-          "container": "Assets/AddressableResources/UI/Home/HomeButton.prefab"
+          "container": "Assets/AddressableResources/Ui/Home/HomeButton.prefab"
         }
       },
       {
@@ -47,7 +47,7 @@
           "path_id": 4,
           "class_id": 114,
           "name": "HomeButton",
-          "container": "Assets/AddressableResources/UI/Home/HomeButton.prefab"
+          "container": "Assets/AddressableResources/Ui/Home/HomeButton.prefab"
         }
       },
       {
@@ -59,7 +59,7 @@
           "path_id": 5,
           "class_id": 114,
           "name": null,
-          "container": "Assets/AddressableResources/UI/Home/HomeButton.prefab"
+          "container": "Assets/AddressableResources/Ui/Home/HomeButton.prefab"
         }
       },
       {
@@ -71,7 +71,7 @@
           "path_id": 6,
           "class_id": 114,
           "name": null,
-          "container": "Assets/AddressableResources/UI/Home/HomeButton.prefab"
+          "container": "Assets/AddressableResources/Ui/Home/HomeButton.prefab"
         }
       },
       {
@@ -83,7 +83,7 @@
           "path_id": 7,
           "class_id": 4,
           "name": null,
-          "container": "Assets/AddressableResources/UI/Home/HomeButton.prefab"
+          "container": "Assets/AddressableResources/Ui/Home/HomeButton.prefab"
         }
       },
       {
@@ -95,7 +95,7 @@
           "path_id": 8,
           "class_id": 224,
           "name": null,
-          "container": "Assets/AddressableResources/UI/Home/HomeButton.prefab"
+          "container": "Assets/AddressableResources/Ui/Home/HomeButton.prefab"
         }
       },
       {

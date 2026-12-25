@@ -67,7 +67,7 @@ jobs:
           cache-on-failure: true
 
       - name: Run regression tests
-        run: cargo test --workspace --release --locked
+        run: cargo test --workspace --release --locked --no-fail-fast
 
       # Testing also writes target/release/sirius-asset-updater, with the features that only dev-dependencies ask for.
       # The packaged binary therefore has to come from this build, and nothing may compile after it.
