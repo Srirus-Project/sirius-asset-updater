@@ -3,6 +3,7 @@ use super::{fixture, http::Request, mask::Mask, program::Finished};
 use regex::Regex;
 use sha2::{Digest, Sha256};
 use std::{
+    collections::HashMap,
     fs,
     path::{Path, PathBuf},
 };
@@ -54,12 +55,22 @@ impl Transcript {
         self.append(title, &text);
     }
 
-    /// The same without the bodies, for a server that keeps them as objects.
+    /// The same without the bodies, for a server that keeps them as objects. An object that is read back
+    /// whole gets the range of its masked body, for the reason that `Mask::message` gives for lengths.
     pub fn request_heads(&mut self, title: &str, requests: &[Request]) {
+        let range = |length: usize| format!("range: bytes=0-{}\n", length.saturating_sub(1));
+        let mut written = HashMap::new();
         let mut text = String::new();
         for request in requests {
             let message = self.mask.message(&(head(request) + "\n"), &request.body);
-            text.push_str(&message[..message.find("\n\n").unwrap() + 1]);
+            let (head, body) = message.split_at(message.find("\n\n").unwrap() + 2);
+            let mut head = head[..head.len() - 1].to_owned();
+            if request.method == "PUT" {
+                written.insert(&request.path, (request.body.len(), body.len()));
+            } else if let Some((sent, masked)) = written.get(&request.path) {
+                head = head.replace(&range(*sent), &range(*masked));
+            }
+            text.push_str(&head);
         }
         self.append(title, &text);
     }
