@@ -44,7 +44,7 @@ Fixture times lie before 2026 and fixture UUIDs start with `00000000-`, so they 
   `release-1.json` and `release-2.json` are two consecutive releases, the second with a failed
   resource. `tests/golden_support/export_tree.rs` turns them into exports. `tree-1.2.9.json` has the files of a
   stable tree that version 1.2.9 published, by their keys; only its UUID and its time were replaced.
-  `upgrade.json` is an export of the next release by the current program, with one file for every key that
+  `upgrade.json` is an export of the release after that by 1.3.0, with one file for every key that
   has moved since.
 - The storage goldens publish these exports, and one opaque file that is larger than a part, to the S3
   server of `crates/testkit/src/s3.rs`. Its access key and the customer key of zero bytes are

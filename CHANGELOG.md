@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 The configurations, receipts, job ledgers and stable publications of 1.2.9 are used as they are, unless a
 point of the next section applies. Files change only where "Changed output" says so. Every new option is off

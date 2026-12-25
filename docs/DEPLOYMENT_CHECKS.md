@@ -60,7 +60,7 @@ archives and Docker build contexts.
 
 ### Lengths of a Global catalog
 
-Since the version after 1.2.9 every downloaded file must have the length that its catalog names; another one is
+Since 1.3.0 every downloaded file must have the length that its catalog names; another one is
 requested again, and in the end the run fails with `transport_failed`. A JP catalog names the lengths of the
 files as the CDN sends them, which a complete download confirmed. For Global catalogs this is known only for the
 files that come with the app. If the CDN sent other lengths, no Global download could finish, so check it
