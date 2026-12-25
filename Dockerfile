@@ -26,7 +26,7 @@ RUN cargo build --release --locked -p sirius-asset-updater
 # The packages are not pinned, because Alpine deletes old versions. A layer from the build cache keeps
 # old root certificates and an old FFmpeg, so build an image for use with
 #   docker build --pull --no-cache-filter runtime .
-FROM alpine:3.24 AS runtime
+FROM alpine:3.25 AS runtime
 RUN apk add --no-cache ca-certificates tzdata ffmpeg && addgroup -S sirius && adduser -S -G sirius sirius
 WORKDIR /app
 COPY --from=builder /app/LICENSE* /app/NOTICE* /usr/share/licenses/sirius-asset-updater/

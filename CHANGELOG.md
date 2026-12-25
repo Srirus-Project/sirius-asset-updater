@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The image is based on Alpine 3.25 and compiled with Rust 1.100. It has FFmpeg 9.1 instead of 8.1. Remuxed MKV
+  files were byte for byte the same in a comparison of ten real videos. The other media formats were not compared.
+
 ## 1.3.0
 
 The configurations, receipts, job ledgers and stable publications of 1.2.9 are used as they are, unless a
