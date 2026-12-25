@@ -1,4 +1,4 @@
-FROM rust:1.96-alpine AS chef
+FROM rust:1.100-alpine AS chef
 # cargo-chef compiles the dependency graph from a recipe, so source-only changes reuse that layer.
 RUN apk add --no-cache musl-dev cmake && cargo install cargo-chef --version 0.1.78 --locked
 WORKDIR /app
