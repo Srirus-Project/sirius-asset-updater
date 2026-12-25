@@ -57,7 +57,9 @@ fn command_reports_only_errors_and_leaves_out_the_key() {
     assert_eq!(command.get_program(), "ffmpeg");
     let args: Vec<_> = command.get_args().collect();
     assert_eq!(args, ["-v", "error", "-nostdin", "-i", "in"]);
-    assert!(command.get_envs().any(|(name, _)| name == "PATH"));
+    // Windows calls it "Path".
+    let is_path = |name: &OsStr| name.eq_ignore_ascii_case("PATH");
+    assert!(command.get_envs().any(|(name, _)| is_path(name)));
     for (name, value) in command.get_envs() {
         assert!(value.is_none() || is_inherited(name), "{name:?}");
     }
