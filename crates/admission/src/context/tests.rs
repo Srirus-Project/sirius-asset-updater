@@ -23,6 +23,12 @@ fn cpu_is_taken_from_the_export_then_the_service_then_the_throttle() {
     assert_eq!(trace.take(), CPU);
     cancel.store(false, Ordering::Relaxed);
     limits.cpu.throttle.enabled = true;
+    if !cfg!(unix) {
+        // There is no throttle, so its setting is refused before anything is taken.
+        assert!(matches!(limits.admission().cpu(), Err(Error::Config)));
+        assert_eq!(trace.take(), "");
+        return;
+    }
     assert!(matches!(limits.admission().cpu(), Err(Error::Cancelled)));
     assert_eq!(trace.take(), "+cpu +service-cpu -service-cpu -cpu");
 }
